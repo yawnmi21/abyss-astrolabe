@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="深淵星盤">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>深淵星盤</title>
+<style>
+:root{--c1:#1c1c1e;--c2:#2c2c2e;--c3:#3a3a3c;--t2:#98989f;--ac:#0a84ff;--gd:#ffd60a;--rc:#8e8e93;--rr:#5ac8fa;--rl:#ff9f0a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:15px -apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+#app{display:flex;flex-direction:column;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+main{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:block}
+#tabs{display:flex;background:rgba(18,18,20,.96);border-top:1px solid #262628;padding-bottom:env(safe-area-inset-bottom)}
+#tabs button{flex:1;height:54px;background:none;border:0;color:#6e6e73;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+#tabs button i{font-style:normal;font-size:19px;line-height:1}
+#tabs button.on{color:var(--ac)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.scroll{overflow-y:auto;height:100%;padding:12px 12px 40px;max-width:640px;margin:0 auto}
+.box{background:var(--c1);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.box h3{margin:0;padding:12px 14px 4px;font-size:12px;color:var(--t2);font-weight:500;letter-spacing:.5px}
+.li{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid #2a2a2c;min-height:44px}
+.box h3+.li{border-top:0}
+.li .m{flex:1;min-width:0}
+.li small,.sub{display:block;color:var(--t2);font-size:12px;margin-top:2px;line-height:1.45}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:0 16px;height:46px;font-size:16px;font-weight:600;cursor:pointer}
+.btn.s{height:34px;font-size:13px;padding:0 12px;border-radius:9px;font-weight:500;background:var(--c2)}
+.btn.p{background:var(--ac)}
+.btn:disabled{opacity:.35;cursor:default}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;background:#2c2c2e;color:#c7c7cc;margin:2px 4px 0 0}
+.seg{display:flex;background:var(--c2);border-radius:9px;padding:2px;margin-bottom:12px}
+.seg button{flex:1;height:32px;border:0;background:none;color:#ddd;font-size:13px;border-radius:7px;cursor:pointer}
+.seg button.on{background:#636366;color:#fff;font-weight:600}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+.chips button{flex:none;height:30px;border-radius:15px;border:0;background:var(--c2);color:#ccc;padding:0 12px;font-size:13px;cursor:pointer}
+.chips button.on{background:#e5e5ea;color:#000}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(4,1fr)}}
+.cd{background:var(--c1);border-radius:14px;padding:12px 6px 10px;text-align:center;position:relative;cursor:pointer;border:1.5px solid transparent}
+.cd.rc{border-color:#3a3a3c}.cd.rr{border-color:#2f6f8c}.cd.rl{border-color:#8c5a12}
+.cd.lock{opacity:.38}
+.cd .nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd .st{position:absolute;top:5px;right:8px;color:var(--gd);font-size:13px}
+.cd .cnt{position:absolute;top:5px;left:8px;color:var(--rl);font-size:11px}
+.ai{display:block;flex:none}
+.cd .ai{margin:0 auto 7px}
+#tabs button i img{width:22px;height:22px;opacity:.45}
+#tabs button.on i img{opacity:1}
+.ic{width:42px;height:42px;border-radius:11px;margin:0 auto 7px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;color:#000}
+/* 戰鬥 HUD */
+#hud{position:absolute;left:0;right:0;top:0;padding:8px 10px 0;pointer-events:none}
+.hr{display:flex;align-items:center;gap:8px;font-size:13px;color:#d1d1d6}
+.hr b{color:#fff;font-variant-numeric:tabular-nums}
+.pill{background:rgba(44,44,46,.85);border-radius:8px;padding:3px 8px;font-size:12px}
+#h-layer{background:#5e2ca5;color:#fff;font-weight:700}
+#h-thr{display:flex;align-items:center;gap:5px}
+#h-thr i{width:8px;height:8px;border-radius:4px;background:#30d158;display:inline-block}
+.hb{pointer-events:auto;cursor:pointer;border:0;color:#fff;font-size:12px}
+.bar{height:8px;background:rgba(255,255,255,.08);border-radius:4px;margin-top:6px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;width:0;transition:width .1s}
+#hpb i{background:linear-gradient(90deg,#ff453a,#ff6b5e)}
+#hpb span{position:absolute;inset:0;font-size:9px;line-height:8px;text-align:center;color:#fff;text-shadow:0 0 2px #000}
+#xpb{height:3px;margin-top:3px}#xpb i{background:#7d7aff}
+#h-sub{margin-top:5px;font-size:11px;color:var(--t2);display:flex;gap:10px;flex-wrap:wrap}
+#slots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px}
+.sq{width:50px;height:50px;border-radius:12px;background:rgba(28,28,30,.9);position:relative;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;cursor:pointer;overflow:hidden}
+.sq.e{color:#48484a;font-size:12px;font-weight:400}
+.sq .cdo{position:absolute;inset:0}
+.sq .lv{position:absolute;right:3px;bottom:1px;font-size:10px;color:#fff;font-weight:600}
+.sq .dots{position:absolute;left:4px;top:3px;font-size:7px;letter-spacing:1px;color:#bf5af2}
+#toast{position:absolute;left:0;right:0;top:26%;text-align:center;pointer-events:none}
+#toast div{display:inline-block;font-size:20px;font-weight:700;text-shadow:0 2px 10px #000;animation:tin 1.7s forwards}
+#toast div.s{font-size:15px;font-weight:600}
+@keyframes tin{0%{opacity:0;transform:translateY(10px) scale(.95)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
+#offer{position:absolute;left:10px;right:10px;top:84px;max-width:420px;margin:0 auto;background:rgba(28,28,30,.92);border-radius:14px;padding:10px;display:none;border:1px solid #3a2a4a}
+#offer .btn{height:auto;min-height:40px;padding:6px 8px;line-height:1.3}
+#tick{position:absolute;left:10px;bottom:70px;font-size:12px;pointer-events:none;color:#ccc}
+#tick div{animation:tin 2.2s forwards;text-shadow:0 1px 4px #000}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62);padding:16px;backdrop-filter:blur(3px)}
+.card{background:var(--c1);border-radius:18px;padding:20px;max-width:360px;width:100%}
+.card h2{margin:0 0 2px;font-size:22px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.kv div{background:var(--c2);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--t2)}
+.kv b{display:block;font-size:17px;color:#fff;margin-top:2px}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px}
+select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;padding:0 8px;font-size:14px}
+.tg{width:50px;height:30px;border-radius:15px;background:#39393d;position:relative;border:0;cursor:pointer;flex:none}
+.tg::after{content:'';position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:13px;background:#fff;transition:left .15s}
+.tg.on{background:#30d158}.tg.on::after{left:22px}
+/* 天賦 */
+#v-tree::after{content:'';position:absolute;left:0;right:0;top:0;height:80px;background:linear-gradient(#04040a 62%,#04040a00);pointer-events:none;z-index:1}
+#ttb{z-index:2;position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:center}
+#ttb input{flex:1;min-width:0;max-width:200px;background:rgba(44,44,46,.92);border:0;border-radius:9px;color:#fff;height:34px;padding:0 10px;font-size:16px;-webkit-user-select:text;user-select:text}
+#tpts{z-index:2;position:absolute;left:10px;top:50px;font-size:12px;color:var(--t2);pointer-events:none}
+#sheet,#tinfo{z-index:3;position:absolute;left:0;right:0;bottom:0;background:rgba(28,28,30,.97);border-radius:18px 18px 0 0;padding:16px 16px 20px;display:none;max-width:560px;margin:0 auto;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+#tinfo h4,#sheet h4{margin:0 0 3px;font-size:18px}
+.ty{font-size:12px;color:var(--t2)}
+#tinfo ul,#sheet ul{margin:8px 0;padding-left:18px;font-size:14px;line-height:1.6}
+.bt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#sheetBg{position:absolute;inset:0;background:rgba(0,0,0,.4);display:none}
+.help p{font-size:14px;line-height:1.65;color:#d1d1d6;margin:0;padding:4px 14px 12px}
+.help b{color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+<main>
+  <section id="v-run" class="view on">
+    <canvas id="cv"></canvas>
+    <div id="hud">
+      <div class="hr"><span class="pill" id="h-layer">第 1 層</span><b id="h-t">0:00</b><span>Lv <b id="h-lv">1</b></span><span class="pill" id="h-thr"><i></i><span>威脅 低</span></span><span style="flex:1"></span><button class="pill hb" id="b-auto">自動 關</button><button class="pill hb" id="b-spd">×1</button></div>
+      <div class="bar" id="hpb"><i></i><span></span></div>
+      <div class="bar" id="xpb"><i></i></div>
+      <div id="h-sub"></div>
+    </div>
+    <div id="offer"></div>
+    <div id="toast"></div>
+    <div id="tick"></div>
+    <div id="slots"></div>
+    <div class="ov" id="ov"></div>
+  </section>
+  <section id="v-tree" class="view">
+    <canvas id="tc"></canvas>
+    <div id="ttb"><input id="tq" placeholder="搜尋天賦名稱或效果"><button class="btn s" id="tcen">置中</button><button class="btn s" id="tclr">清除路線</button></div>
+    <div id="tpts"></div>
+    <div id="tinfo"></div>
+  </section>
+  <section id="v-skill" class="view"><div class="scroll" id="sk"></div><div id="sheetBg"></div><div id="sheet"></div></section>
+  <section id="v-hero" class="view"><div class="scroll" id="he"></div></section>
+  <section id="v-meta" class="view"><div class="scroll" id="me"></div></section>
+  <section id="v-help" class="view"><div class="scroll help" id="hp"></div></section>
+</main>
+<nav id="tabs">
+  <button data-v="run" class="on"><i>◎</i>戰鬥</button>
+  <button data-v="tree"><i>✶</i>天賦</button>
+  <button data-v="skill"><i>◆</i>技能</button>
+  <button data-v="hero"><i>♜</i>英雄</button>
+  <button data-v="meta"><i>✦</i>星核</button>
+  <button data-v="help"><i>？</i>說明</button>
+</nav>
+</div>
+<script>
+'use strict';
+/*ART-BEGIN*/const ART={"skills": {"orb": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff7a45\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"14\" fill=\"#15151d\" stroke-width=\"2\" stroke-opacity=\".5\"/><circle cx=\"32\" cy=\"32\" r=\"18\" fill=\"none\" /><circle cx=\"32\" cy=\"32\" r=\"4\" fill=\"#ff7a45\" stroke=\"none\" /><path d=\"M42 16Q34 6 28 10A6 6 0 1 0 38 17L32 14Z\" fill=\"#ff9f0a\" stroke=\"#ff7a45\" transform=\"rotate(0 32 32)\"/><path d=\"M42 16Q34 6 28 10A6 6 0 1 0 38 17L32 14Z\" fill=\"#ff9f0a\" stroke=\"#ff7a45\" transform=\"rotate(120 32 32)\"/><path d=\"M42 16Q34 6 28 10A6 6 0 1 0 38 17L32 14Z\" fill=\"#ff9f0a\" stroke=\"#ff7a45\" transform=\"rotate(240 32 32)\"/></svg>", "shot": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#d1d1d6\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"14\" fill=\"#15151d\" stroke-width=\"2\" stroke-opacity=\".5\"/><path d=\"M32 51V12M25 20L32 12L39 20M32 51L11 25L12 35M11 25L21 28M32 51L53 25L52 35M53 25L43 28\" fill=\"none\" /></svg>", "chain": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffd60a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"14\" fill=\"#15151d\" stroke-width=\"2\" stroke-opacity=\".5\"/><path d=\"M14 45L19 24L25 34L34 18L36 39L43 32L50 44\" fill=\"none\" /><circle cx=\"14\" cy=\"45\" r=\"5\" fill=\"#121218\" /><circle cx=\"34\" cy=\"17\" r=\"5\" fill=\"#121218\" /><circle cx=\"50\" cy=\"44\" r=\"5\" fill=\"#121218\" /></svg>", "nova": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#64d2ff\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"14\" fill=\"#15151d\" stroke-width=\"2\" stroke-opacity=\".5\"/><path d=\"M32 9L39 19.88L51.92 20.5L46 32L51.92 43.5L39 44.12L32 55L25 44.12L12.08 43.5L18 32L12.08 20.5L25 19.88Z\" fill=\"#102334\" /><circle cx=\"32\" cy=\"32\" r=\"9\" fill=\"none\" /><path d=\"M26 13L32 18L38 13\" fill=\"none\" transform=\"rotate(0 32 32)\"/><path d=\"M26 13L32 18L38 13\" fill=\"none\" transform=\"rotate(60 32 32)\"/><path d=\"M26 13L32 18L38 13\" fill=\"none\" transform=\"rotate(120 32 32)\"/><path d=\"M26 13L32 18L38 13\" fill=\"none\" transform=\"rotate(180 32 32)\"/><path d=\"M26 13L32 18L38 13\" fill=\"none\" transform=\"rotate(240 32 32)\"/><path d=\"M26 13L32 18L38 13\" fill=\"none\" transform=\"rotate(300 32 32)\"/></svg>", "slash": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"#d1d1d6\"> <rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"14\" fill=\"#15151d\" stroke=\"#d1d1d6\" stroke-width=\"2\" stroke-opacity=\".5\"/> <path d=\"M38 10 C24 8 11 18 11 32 C11 45 21 55 34 55 C50 55 60 39 54 24 L45 37 C42 46 29 49 21 42 C10 32 18 12 38 10Z\"/> <circle cx=\"32\" cy=\"32\" r=\"3.5\"/> </svg>", "rain": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff7a45\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"14\" fill=\"#15151d\" stroke-width=\"2\" stroke-opacity=\".5\"/><path d=\"M32 15L23 38A4 4 0 1 1 16 34Z\" fill=\"#ff9f0a\" stroke=\"#ff7a45\" transform=\"translate(-9 -5)\"/><path d=\"M32 15L23 38A4 4 0 1 1 16 34Z\" fill=\"#ff9f0a\" stroke=\"#ff7a45\" transform=\"translate(1 6)\"/><path d=\"M32 15L23 38A4 4 0 1 1 16 34Z\" fill=\"#ff9f0a\" stroke=\"#ff7a45\" transform=\"translate(16 -2)\"/></svg>", "skel": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#d1d1d6\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"14\" fill=\"#15151d\" stroke-width=\"2\" stroke-opacity=\".5\"/><path d=\"M17 42L47 53M17 53L47 42M23 39V34C10 24 20 10 32 10S54 24 41 34V39Z\" fill=\"none\" /><circle cx=\"25\" cy=\"25\" r=\"4\" fill=\"#6cf2a0\" stroke=\"none\" /><circle cx=\"39\" cy=\"25\" r=\"4\" fill=\"#6cf2a0\" stroke=\"none\" /><path d=\"M29 39V34M35 39V34\" fill=\"none\" /></svg>", "poison": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#bf5af2\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"14\" fill=\"#15151d\" stroke-width=\"2\" stroke-opacity=\".5\"/><path d=\"M20 35C1 39 10 51 31 51S63 41 44 35M21 42Q32 46 43 42\" fill=\"none\" /><circle cx=\"28\" cy=\"29\" r=\"6\" fill=\"none\" /><circle cx=\"41\" cy=\"17\" r=\"4\" fill=\"none\" /><circle cx=\"19\" cy=\"15\" r=\"3\" fill=\"#bf5af2\" stroke=\"none\" /></svg>", "meteor": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff7a45\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"14\" fill=\"#15151d\" stroke-width=\"2\" stroke-opacity=\".5\"/><path d=\"M12 35L34 14L31 23L54 10L42 34L50 30L30 51Z\" fill=\"#421d19\" /><circle cx=\"23\" cy=\"41\" r=\"12\" fill=\"#121218\" stroke=\"#ff9f0a\" /><path d=\"M17 41L21 36L26 36\" fill=\"none\" stroke=\"#ff9f0a\" /></svg>"}, "supports": {"brutal": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#d1d1d6\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M14 27L25 14L43 29L32 42ZM28 39L19 50L13 45L23 34M35 22L41 13M43 25L51 21M42 41L49 46\" fill=\"none\" /></svg>", "elem": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff7a45\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M32 13L23 28H41Z\" fill=\"#ff7a45\" /><path d=\"M13 44L22 30L30 44Z\" fill=\"#64d2ff\" stroke=\"#64d2ff\" /><path d=\"M34 44L42 30L51 44Z\" fill=\"#ffd60a\" stroke=\"#ffd60a\" /></svg>", "haste": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#64d2ff\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M16 18L30 32L16 46H24L38 32L24 18Z\" fill=\"#64d2ff\" stroke=\"none\" transform=\"rotate(0 32 32)\"/><path d=\"M34 18L48 32L34 46\" fill=\"none\" stroke=\"#64d2ff\" stroke-width=\"5\"/></svg>", "wide": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#d1d1d6\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><circle cx=\"32\" cy=\"32\" r=\"8\" fill=\"none\" /><path d=\"M32 22V11M27 16L32 11L37 16\" fill=\"none\" transform=\"rotate(0 32 32)\"/><path d=\"M32 22V11M27 16L32 11L37 16\" fill=\"none\" transform=\"rotate(90 32 32)\"/><path d=\"M32 22V11M27 16L32 11L37 16\" fill=\"none\" transform=\"rotate(180 32 32)\"/><path d=\"M32 22V11M27 16L32 11L37 16\" fill=\"none\" transform=\"rotate(270 32 32)\"/></svg>", "conc": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff7a45\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><circle cx=\"32\" cy=\"32\" r=\"4\" fill=\"#ff7a45\" stroke=\"none\" /><path d=\"M32 11V23M27 18L32 23L37 18\" fill=\"none\" transform=\"rotate(0 32 32)\"/><path d=\"M32 11V23M27 18L32 23L37 18\" fill=\"none\" transform=\"rotate(90 32 32)\"/><path d=\"M32 11V23M27 18L32 23L37 18\" fill=\"none\" transform=\"rotate(180 32 32)\"/><path d=\"M32 11V23M27 18L32 23L37 18\" fill=\"none\" transform=\"rotate(270 32 32)\"/></svg>", "split": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#d1d1d6\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M32 51V12M27 18L32 12L37 18M32 39L15 22V30M15 22H23M32 39L49 22V30M49 22H41\" fill=\"none\" /></svg>", "pierce": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#d1d1d6\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><circle cx=\"23\" cy=\"32\" r=\"10\" fill=\"none\" /><circle cx=\"40\" cy=\"32\" r=\"10\" fill=\"none\" /><path d=\"M10 32H54L47 25M54 32L47 39\" fill=\"none\" /></svg>", "chainp": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffd60a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M26 29L37 18A7 7 0 0 1 47 28L36 39Q31 43 27 38\" fill=\"none\" transform=\"rotate(0 32 32)\"/><path d=\"M26 29L37 18A7 7 0 0 1 47 28L36 39Q31 43 27 38\" fill=\"none\" transform=\"rotate(180 32 32)\"/></svg>", "orbs": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff7a45\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><circle cx=\"32\" cy=\"32\" r=\"19\" fill=\"none\" /><circle cx=\"32\" cy=\"32\" r=\"10\" fill=\"none\" /><circle cx=\"32\" cy=\"13\" r=\"4\" fill=\"#ff9f0a\" stroke=\"none\" /><circle cx=\"42\" cy=\"32\" r=\"4\" fill=\"#ff9f0a\" stroke=\"none\" /></svg>", "legion": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#6cf2a0\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M24 25L12 22V35L23 43M40 25L52 22V35L41 43M32 17L42 21V36L32 47L22 36V21Z\" fill=\"#121218\" /><path d=\"M32 25V36\" fill=\"none\" /></svg>", "burst": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff9f0a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M32 11L35.83 22.76L46.85 17.15L41.24 28.17L53 32L41.24 35.83L46.85 46.85L35.83 41.24L32 53L28.17 41.24L17.15 46.85L22.76 35.83L11 32L22.76 28.17L17.15 17.15L28.17 22.76Z\" fill=\"#38220f\" /><circle cx=\"32\" cy=\"32\" r=\"5\" fill=\"#ff9f0a\" stroke=\"none\" /></svg>", "ignite": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff7a45\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M31 11C34 25 11 31 21 45C31 58 55 44 44 26L40 32Q41 19 31 11Z\" fill=\"#481d15\" /><path d=\"M33 30Q19 48 33 48Q43 46 33 30\" fill=\"#ff9f0a\" stroke=\"none\" /></svg>", "chill": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#64d2ff\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M32 32V12M26 17L32 22L38 17\" fill=\"none\" transform=\"rotate(0 32 32)\"/><path d=\"M32 32V12M26 17L32 22L38 17\" fill=\"none\" transform=\"rotate(60 32 32)\"/><path d=\"M32 32V12M26 17L32 22L38 17\" fill=\"none\" transform=\"rotate(120 32 32)\"/><path d=\"M32 32V12M26 17L32 22L38 17\" fill=\"none\" transform=\"rotate(180 32 32)\"/><path d=\"M32 32V12M26 17L32 22L38 17\" fill=\"none\" transform=\"rotate(240 32 32)\"/><path d=\"M32 32V12M26 17L32 22L38 17\" fill=\"none\" transform=\"rotate(300 32 32)\"/></svg>", "shock": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffd60a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M36 11L17 35H30L26 53L47 27H34Z\" fill=\"#ffd60a\" /></svg>", "crit": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffd60a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><circle cx=\"32\" cy=\"32\" r=\"14\" fill=\"none\" /><path d=\"M32 11V23\" fill=\"none\" transform=\"rotate(0 32 32)\"/><path d=\"M32 11V23\" fill=\"none\" transform=\"rotate(90 32 32)\"/><path d=\"M32 11V23\" fill=\"none\" transform=\"rotate(180 32 32)\"/><path d=\"M32 11V23\" fill=\"none\" transform=\"rotate(270 32 32)\"/><circle cx=\"32\" cy=\"32\" r=\"3\" fill=\"#ffd60a\" stroke=\"none\" /></svg>", "lethal": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff453a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M23 45V39C8 27 20 14 32 14S56 27 41 39V45ZM35 15L29 22L34 26M32 45V40\" fill=\"none\" /><circle cx=\"25\" cy=\"31\" r=\"3.5\" fill=\"#ff453a\" stroke=\"none\" /><circle cx=\"39\" cy=\"31\" r=\"3.5\" fill=\"#ff453a\" stroke=\"none\" /></svg>", "leech": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff375f\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M31 13Q12 35 31 39Q48 36 31 13Z\" fill=\"#ff375f\" /><path d=\"M48 27A18 18 0 1 1 15 26L13 36M15 26L22 32\" fill=\"none\" /></svg>", "blood": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff375f\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M32 48L16 32C6 18 25 11 32 23C39 11 58 18 48 32Z\" fill=\"#390f21\" /><path d=\"M44 12L22 51L36 33Z\" fill=\"#ff375f\" stroke=\"none\" /></svg>", "over": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff9f0a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M15 43A20 20 0 1 1 49 43M18 25L22 28M32 15V21M32 36L49 17\" fill=\"none\" /><circle cx=\"32\" cy=\"36\" r=\"5\" fill=\"#ff9f0a\" stroke=\"none\" /></svg>", "near": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#d1d1d6\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><circle cx=\"32\" cy=\"32\" r=\"12\" fill=\"none\" /><circle cx=\"32\" cy=\"32\" r=\"5\" fill=\"#d1d1d6\" stroke=\"none\" /></svg>", "snipe": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#d1d1d6\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><circle cx=\"25\" cy=\"32\" r=\"11\" fill=\"none\" /><path d=\"M10 32H19M31 32H40M25 16V25M25 39V48\" fill=\"none\" /><circle cx=\"50\" cy=\"32\" r=\"3.5\" fill=\"#d1d1d6\" stroke=\"none\" /></svg>", "exec": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff453a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M16 49L42 14M25 18Q39 26 50 27Q49 41 36 45L31 33L20 28Z\" fill=\"#42131c\" /></svg>", "boss": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffd60a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M14 24L24 32L32 25L40 32L50 24L44 42H20ZM22 47H42M32 11V17M24 17H40M29 18V35L32 40L35 35V18\" fill=\"none\" /></svg>", "abyss": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#e040fb\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><path d=\"M13 23C25 7 54 15 50 30C46 46 14 44 15 30C16 19 42 19 42 29C42 35 25 36 26 30M20 43Q31 50 43 43M30 51H34\" fill=\"none\" /></svg>", "echo": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#64d2ff\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" stroke=\"#bf5af2\" stroke-width=\"2\" stroke-opacity=\".4\"/><circle cx=\"25\" cy=\"32\" r=\"14\" fill=\"none\" /><circle cx=\"39\" cy=\"32\" r=\"14\" fill=\"none\" /><circle cx=\"25\" cy=\"32\" r=\"6\" fill=\"none\" /><circle cx=\"39\" cy=\"32\" r=\"6\" fill=\"none\" /></svg>"}, "heroes": {"ash_portrait": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#fffdf5\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"30\" fill=\"#15151d\" stroke=\"#ffd60a\" stroke-width=\"2\"/><path d=\"M12 53L16 45L27 40H37L48 45L52 53M22 45L32 55L42 45\" fill=\"none\" /><path d=\"M17 41Q15 20 32 14Q49 20 47 41L39 39L32 45L25 39Z\" fill=\"#121218\" /><path d=\"M21 33L32 24L43 33M28 34H29M35 34H36\" fill=\"none\" /><path d=\"M22 20L19 10L27 15L32 5L37 15L45 10L42 20Z\" fill=\"#ff9f0a\" stroke=\"#ff9f0a\" /></svg>", "ash_token": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffd60a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"none\" stroke=\"#ffd60a\" stroke-dasharray=\"17 5\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(0 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(45 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(90 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(135 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(180 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(225 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(270 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(315 32 32)\"/><path d=\"M32 12Q34 22 20 29Q10 45 32 51Q53 45 46 25L41 30Q41 20 32 12Z\" fill=\"#291909\" stroke=\"#ff9f0a\" /><path d=\"M32 21L34.83 29.17L43 32L34.83 34.83L32 43L29.17 34.83L21 32L29.17 29.17Z\" fill=\"#fffdf5\" stroke=\"#fffdf5\" /></svg>", "twin_portrait": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#fffdf5\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"30\" fill=\"#15151d\" stroke=\"#ffd60a\" stroke-width=\"2\"/><path d=\"M12 53L16 45L27 40H37L48 45L52 53M22 45L32 55L42 45\" fill=\"none\" /><path d=\"M32 12Q11 14 20 35L32 45L44 35Q53 14 32 12ZM32 13V43M23 29L27 30M37 30L41 29\" fill=\"#121218\" /><path d=\"M32 12A14 14 0 0 0 18 26M13 14L17 18M22 7L24 12M9 25H13\" fill=\"none\" stroke=\"#ffd60a\" /><path d=\"M36 9C55 10 57 31 43 37Q53 20 36 9Z\" fill=\"#64d2ff\" stroke=\"#64d2ff\" /></svg>", "twin_token": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffd60a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"none\" stroke=\"#ffd60a\" stroke-dasharray=\"17 5\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(0 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(45 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(90 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(135 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(180 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(225 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(270 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(315 32 32)\"/><path d=\"M32 16A16 16 0 0 0 32 48Z\" fill=\"#ffd60a\" /><path d=\"M36 16A16 16 0 0 1 36 48Q52 32 36 16Z\" fill=\"#64d2ff\" stroke=\"#64d2ff\" /><circle cx=\"32\" cy=\"32\" r=\"7\" fill=\"#fffdf5\" stroke=\"#121218\" /></svg>", "blood_portrait": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#fffdf5\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"30\" fill=\"#15151d\" stroke=\"#ffd60a\" stroke-width=\"2\"/><path d=\"M12 53L16 45L27 40H37L48 45L52 53M22 45L32 55L42 45\" fill=\"none\" /><path d=\"M17 17L30 10L43 17L40 36L30 44L20 36ZM17 20L30 26L43 20M30 26V37\" fill=\"#121218\" /><path d=\"M23 28L26 30M34 30L37 28\" fill=\"none\" stroke=\"#ffd60a\" /><path d=\"M43 46L47 23L53 16L55 25L49 47ZM39 44L53 48\" fill=\"#fffdf5\" /><path d=\"M30 13L33 18L30 23L27 18Z\" fill=\"#ff375f\" stroke=\"#ff375f\" /></svg>", "blood_token": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffd60a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"none\" stroke=\"#ffd60a\" stroke-dasharray=\"17 5\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(0 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(45 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(90 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(135 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(180 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(225 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(270 32 32)\"/><path d=\"M32 7V11\" fill=\"none\" stroke=\"#ffd60a\" transform=\"rotate(315 32 32)\"/><path d=\"M24 21L32 12L40 21L32 18Z\" fill=\"#fffdf5\" stroke=\"#fffdf5\" transform=\"rotate(0 32 32)\"/><path d=\"M24 21L32 12L40 21L32 18Z\" fill=\"#fffdf5\" stroke=\"#fffdf5\" transform=\"rotate(90 32 32)\"/><path d=\"M24 21L32 12L40 21L32 18Z\" fill=\"#fffdf5\" stroke=\"#fffdf5\" transform=\"rotate(180 32 32)\"/><path d=\"M24 21L32 12L40 21L32 18Z\" fill=\"#fffdf5\" stroke=\"#fffdf5\" transform=\"rotate(270 32 32)\"/><path d=\"M32 19L36.24 27.76L45 32L36.24 36.24L32 45L27.76 36.24L19 32L27.76 27.76Z\" fill=\"#fffdf5\" stroke=\"#fffdf5\" /><circle cx=\"32\" cy=\"32\" r=\"4\" fill=\"#ff375f\" stroke=\"none\" /></svg>"}, "enemies": {"normal": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#d0455e\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 29L14 16L28 8L43 11L54 21L57 35L49 49L35 56L20 53L10 43Z\" fill=\"#14060c\" /><path d=\"M18 21L26 32L18 43M33 21L37 25M33 43L37 39\" fill=\"none\" /><circle cx=\"43\" cy=\"26\" r=\"3\" fill=\"#d0455e\" stroke=\"none\" /><circle cx=\"43\" cy=\"38\" r=\"3\" fill=\"#d0455e\" stroke=\"none\" /></svg>", "fast": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#b45cff\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 10L59 32L6 54L19 32ZM18 22L33 32L18 42\" fill=\"#14060c\" /><circle cx=\"43\" cy=\"32\" r=\"3.5\" fill=\"#b45cff\" stroke=\"none\" /></svg>", "tank": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#c8602e\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 8H50L57 15V49L50 56H8ZM9 18H32L38 9M9 46H32L38 55M35 19V45M17 25V39M54 24V40\" fill=\"#14060c\" /><circle cx=\"43\" cy=\"26\" r=\"3\" fill=\"#c8602e\" stroke=\"none\" /><circle cx=\"43\" cy=\"38\" r=\"3\" fill=\"#c8602e\" stroke=\"none\" /></svg>", "ranged": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff2d78\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 32L32 6L61 32L32 58Z\" fill=\"#14060c\" /><path d=\"M14 32Q32 10 50 32Q32 54 14 32Z\" fill=\"none\" /><circle cx=\"37\" cy=\"32\" r=\"7\" fill=\"#ff2d78\" stroke=\"none\" /></svg>", "bomb": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff3b30\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M32 3L36.66 14.61L46.5 6.89L44.73 19.27L57.11 17.5L49.39 27.34L61 32L49.39 36.66L57.11 46.5L44.73 44.73L46.5 57.11L36.66 49.39L32 61L27.34 49.39L17.5 57.11L19.27 44.73L6.89 46.5L14.61 36.66L3 32L14.61 27.34L6.89 17.5L19.27 19.27L17.5 6.89L27.34 14.61Z\" fill=\"#14060c\" /><circle cx=\"32\" cy=\"32\" r=\"12\" fill=\"none\" /><circle cx=\"32\" cy=\"32\" r=\"7\" fill=\"#ff3b30\" stroke=\"none\" /><path d=\"M49 28L54 32L49 36\" fill=\"none\" /></svg>", "elite": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff2d55\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"none\" stroke-dasharray=\"7 6\" stroke-width=\"2.5\"/><circle cx=\"32\" cy=\"32\" r=\"24\" fill=\"none\" stroke-dasharray=\"13 6\" stroke-width=\"2.5\"/><circle cx=\"32\" cy=\"32\" r=\"19\" fill=\"#14060c\" /><path d=\"M27 19L54 6L43 22M27 45L54 58L43 42\" fill=\"#14060c\" /><path d=\"M22 25L29 32L22 39\" fill=\"none\" /><circle cx=\"43\" cy=\"26\" r=\"3\" fill=\"#ff2d55\" stroke=\"none\" /><circle cx=\"43\" cy=\"38\" r=\"3\" fill=\"#ff2d55\" stroke=\"none\" /></svg>", "boss": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#e040fb\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M32 2L36.1 11.4L43.48 4.28L43.67 14.54L53.21 10.79L49.46 20.33L59.72 20.52L52.6 27.9L62 32L52.6 36.1L59.72 43.48L49.46 43.67L53.21 53.21L43.67 49.46L43.48 59.72L36.1 52.6L32 62L27.9 52.6L20.52 59.72L20.33 49.46L10.79 53.21L14.54 43.67L4.28 43.48L11.4 36.1L2 32L11.4 27.9L4.28 20.52L14.54 20.33L10.79 10.79L20.33 14.54L20.52 4.28L27.9 11.4Z\" fill=\"#14060c\" /><path d=\"M19 17L34 23L47 16L36 32L47 48L34 41L19 47L27 32Z\" fill=\"#14060c\" /><path d=\"M15 24V40M31 28L35 32L31 36\" fill=\"none\" /><circle cx=\"43\" cy=\"26\" r=\"3\" fill=\"#e040fb\" stroke=\"none\" /><circle cx=\"43\" cy=\"38\" r=\"3\" fill=\"#e040fb\" stroke=\"none\" /></svg>"}, "nodes": {"star": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M32 8L36.24 27.76L56 32L36.24 36.24L32 56L27.76 36.24L8 32L27.76 27.76Z\" fill=\"#ffffff\" /></svg>", "notable": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#c7c7cc\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\"#121218\" /><circle cx=\"32\" cy=\"32\" r=\"21\" fill=\"none\" /></svg>", "keystone": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffd60a\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M32 4L56 18V46L32 60L8 46V18Z\" fill=\"#211c10\" /><path d=\"M32 16L43 32L32 48L21 32Z\" fill=\"#ffd60a\" /></svg>", "gate": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#5ac8fa\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M32 2L43.31 20.69L62 32L43.31 43.31L32 62L20.69 43.31L2 32L20.69 20.69Z\" fill=\"#121218\" /><path d=\"M27 43V25L32 19L37 25V43ZM32 23V44\" fill=\"#5ac8fa\" /></svg>", "socket": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#5ac8fa\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 7H57V57H7ZM21 21V43H43V21Z\" fill=\"#121218\" stroke=\"#5ac8fa\" fill-rule=\"evenodd\"/></svg>", "mutate": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#bf5af2\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 5H43L59 21V43L43 59H21L5 43V21Z\" fill=\"#121218\" /><path d=\"M15 40C34 40 28 23 48 23L41 16M48 23L41 30\" fill=\"none\" transform=\"rotate(0 32 32)\"/><path d=\"M15 40C34 40 28 23 48 23L41 16M48 23L41 30\" fill=\"none\" transform=\"rotate(180 32 32)\"/></svg>", "convert": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff7a45\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"27\" fill=\"#121218\" stroke=\"#64d2ff\" /><path d=\"M32 5A27 27 0 0 0 32 59L18 45L46 19Z\" fill=\"#ff7a45\" /><circle cx=\"25\" cy=\"20\" r=\"4\" fill=\"#121218\" stroke=\"none\" /><circle cx=\"39\" cy=\"44\" r=\"5\" fill=\"#64d2ff\" stroke=\"none\" /></svg>", "aura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffd60a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"none\" stroke-opacity=\".55\"/><circle cx=\"32\" cy=\"32\" r=\"22\" fill=\"#121218\" /><path d=\"M32 16V21\" fill=\"none\" transform=\"rotate(0 32 32)\"/><path d=\"M32 16V21\" fill=\"none\" transform=\"rotate(45 32 32)\"/><path d=\"M32 16V21\" fill=\"none\" transform=\"rotate(90 32 32)\"/><path d=\"M32 16V21\" fill=\"none\" transform=\"rotate(135 32 32)\"/><path d=\"M32 16V21\" fill=\"none\" transform=\"rotate(180 32 32)\"/><path d=\"M32 16V21\" fill=\"none\" transform=\"rotate(225 32 32)\"/><path d=\"M32 16V21\" fill=\"none\" transform=\"rotate(270 32 32)\"/><path d=\"M32 16V21\" fill=\"none\" transform=\"rotate(315 32 32)\"/><circle cx=\"32\" cy=\"32\" r=\"5\" fill=\"#ffd60a\" stroke=\"none\" /></svg>", "prism": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M32 5L60 54H4Z\" fill=\"#121218\" /><path d=\"M4 36H32\" fill=\"none\" /><path d=\"M32 36L54 25\" fill=\"none\" stroke=\"#ff7a45\" /><path d=\"M32 36H58\" fill=\"none\" stroke=\"#ffd60a\" /><path d=\"M32 36L58 47\" fill=\"none\" stroke=\"#64d2ff\" /></svg>", "fork": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff9f0a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M32 4L56 13V31Q55 48 32 60Q9 48 8 31V13Z\" fill=\"#121218\" /><path d=\"M32 46V32L20 20M32 32L44 20M20 27V20H27M37 20H44V27\" fill=\"none\" /></svg>", "wormhole": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#e040fb\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"27\" fill=\"#121218\" /><path d=\"M50 36C54 11 17 7 14 30C11 54 45 57 44 33C43 18 22 20 23 33Q25 44 34 37L33 32\" fill=\"none\" /></svg>", "growth": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#6cf2a0\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"27\" fill=\"#121218\" /><path d=\"M18 40A8 8 0 0 1 26 48M17 30A19 19 0 0 1 36 49M17 20A29 29 0 0 1 46 49M35 22Q34 12 49 14Q48 26 35 22Z\" fill=\"none\" /></svg>", "edge": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ff453a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M32 3L61 32L32 61L3 32Z\" fill=\"#121218\" /><path d=\"M21 43L42 22M35 23L43 21L41 29M19 36L28 45M43 43L22 22M29 23L21 21L23 29M36 45L45 36\" fill=\"none\" /></svg>", "tide": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#64d2ff\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"27\" fill=\"#121218\" /><path d=\"M21 31A11 11 0 0 1 43 31M32 11V15M16 18L19 21M48 18L45 21M12 36Q22 29 32 36T52 36M16 45Q24 39 32 45T48 45\" fill=\"none\" /></svg>", "meteor": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffd60a\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"32\" r=\"27\" fill=\"#121218\" /><path d=\"M15 39L22 32L30 32L32 41L25 49L17 47ZM24 26L36 14M33 29L46 16M38 36L50 24\" fill=\"#ffd60a\" /></svg>"}, "ui": {"tab_run": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 27L21 21L36 27V38Q34 49 21 56Q8 49 6 38ZM21 30V45M30 19L44 5H56V17L40 33M38 39L53 54M39 50L50 39\" fill=\"none\" /></svg>", "tab_tree": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 37L23 16L45 24L35 48L13 37M45 24L54 10\" fill=\"none\" /><circle cx=\"13\" cy=\"37\" r=\"5\" fill=\"#ffffff\" stroke=\"none\" /><circle cx=\"23\" cy=\"16\" r=\"5\" fill=\"#ffffff\" stroke=\"none\" /><circle cx=\"45\" cy=\"24\" r=\"5\" fill=\"#ffffff\" stroke=\"none\" /><circle cx=\"35\" cy=\"48\" r=\"5\" fill=\"#ffffff\" stroke=\"none\" /><circle cx=\"54\" cy=\"10\" r=\"5\" fill=\"#ffffff\" stroke=\"none\" /></svg>", "tab_skill": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 26L19 11H45L57 26L32 55ZM7 26H57M32 11L22 26L32 55L42 26Z\" fill=\"none\" /></svg>", "tab_hero": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 32V25A22 20 0 0 1 54 25V32L49 35V49L38 56V39L47 32L32 36L17 32L26 39V56L15 49V35ZM32 6V23\" fill=\"none\" /></svg>", "tab_meta": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M32 11L46 23V41L32 53L18 41V23ZM18 23L32 30L46 23M32 30V53M6 32H10M54 32H58M10 11L14 15M50 15L54 11M10 53L14 49M50 49L54 53\" fill=\"none\" /></svg>", "tab_help": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M23 25C23 13 43 14 41 26C40 32 32 32 32 38M32 46V47\" fill=\"none\" /><circle cx=\"32\" cy=\"32\" r=\"25\" fill=\"none\" /></svg>", "speed": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 14L30 32L8 50ZM33 14L55 32L33 50Z\" fill=\"none\" /></svg>", "auto": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 28A23 23 0 0 1 51 18L54 23M54 10V23H41M54 36A23 23 0 0 1 13 46L10 41M10 54V41H23\" fill=\"none\" /></svg>", "lock": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 27V19A13 13 0 0 1 45 19V27M13 27H51V55H13ZM32 39V45\" fill=\"none\" /><circle cx=\"32\" cy=\"38\" r=\"2\" fill=\"none\" /></svg>", "shard": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 25L25 8L37 23L25 54ZM25 8L21 28L25 54M34 56L43 33L56 24L52 46Z\" fill=\"none\" /></svg>", "stardust": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M23 8L28 24L43 29L28 34L23 50L18 34L4 29L18 24ZM47 6L50 13L57 16L50 19L47 26L44 19L37 16L44 13ZM45 37L48 44L56 47L48 50L45 58L42 50L34 47L42 44Z\" fill=\"none\" /></svg>"}};/*ART-END*/
+// 圖示：Codex 繪製的 SVG，轉成 data URL 供 <img> 與 canvas 使用
+const artURL=(g,id)=>ART[g]&&ART[g][id]?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(ART[g][id]):'';
+const IMG={};const artImg=(g,id)=>{const k=g+'/'+id;let o=IMG[k];if(!o){o=IMG[k]={c:null};const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;c.getContext('2d').drawImage(i,0,0,96,96);o.c=c;treeDirty=true};i.src=artURL(g,id)}return o.c};
+const ico=(g,id,px,st)=>`<img class="ai" alt="" src="${artURL(g,id)}" style="width:${px}px;height:${px}px;${st||''}">`;
+const $=id=>document.getElementById(id);
+const R=Math.random;
+const fmt=n=>{n=Math.floor(n);if(n<1e4)return ''+n;const u=['k','M','B','T','aa','ab','ac','ad'];let i=-1;while(n>=1e3&&i<u.length-1){n/=1e3;i++}return(n<100?n.toFixed(1):Math.floor(n))+u[i]};
+const mmss=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const NUMC='一二三四五六七八九';
+const cn=n=>n<10?NUMC[n-1]:n===10?'十':n<20?'十'+NUMC[n-11]:NUMC[Math.floor(n/10)-1]+'十'+(n%10?NUMC[n%10-1]:'');
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// ================= 文字與數值 =================
+const TAGN={orbit:'軌道',proj:'投射物',chain:'連鎖',area:'區域',ring:'近戰環',minion:'召喚',fire:'火',cold:'冰',light:'雷',phys:'物理',chaos:'混沌'};
+const TAGC={fire:'#ff7a45',cold:'#64d2ff',light:'#ffd60a',phys:'#d1d1d6',chaos:'#bf5af2'};
+const EL=new Set(['fire','cold','light']);
+const RAR={c:'普通',r:'稀有',l:'傳說'};
+const ST={dmg:'增加 {v}% 傷害',dmg_phys:'增加 {v}% 物理傷害',dmg_fire:'增加 {v}% 火焰傷害',dmg_cold:'增加 {v}% 冰冷傷害',dmg_light:'增加 {v}% 閃電傷害',dmg_chaos:'增加 {v}% 混沌傷害',dmg_elem:'增加 {v}% 元素傷害',dmg_proj:'增加 {v}% 投射物傷害',dmg_ring:'增加 {v}% 近戰環傷害',dmg_area:'增加 {v}% 區域傷害',dmg_minion:'增加 {v}% 召喚物傷害',dmg_chain:'增加 {v}% 連鎖傷害',
+ near:'對 130 範圍內的敵人，增加 {v}% 傷害',far:'對 260 範圍外的敵人，增加 {v}% 傷害',aspd:'增加 {v}% 技能速度',area:'增加 {v}% 範圍',proj:'投射物 +{v}',pierce:'穿透 +{v}',chain:'連鎖 +{v}',crit:'暴擊率 +{v}%',critm:'暴擊傷害 +{v}%',hp:'最大生命 +{v}','hp%':'增加 {v}% 最大生命',regen:'每秒回復 {v}% 最大生命（有遞減效果）',armor:'護甲 +{v}（減傷有遞減效果，最多 60%）',leech:'造成傷害的 {v}% 回復為生命（吸血每秒最多 4% 最大生命）',xp:'增加 {v}% 經驗',shard:'增加 {v}% 碎片',cdr:'冷卻時間 −{v}%，最多 60%',dur:'增加 {v}% 異常狀態持續時間',ignite:'擊中時，{v}% 機率點燃敵人 3 秒',chill:'擊中時，{v}% 機率冰緩敵人 2 秒',shock:'擊中時，{v}% 機率使敵人感電 3 秒',dot:'增加 {v}% 點燃傷害',explode:'擊殺時，{v}% 機率爆炸，造成敵人最大生命 10% 的傷害（爆炸擊殺不會再引爆）',exec:'對生命低於 30% 的敵人，增加 {v}% 傷害',surround:'160 範圍內有 15 名以上敵人時，增加 {v}% 傷害',growth:'每擊殺 100 名敵人，增加 {v}% 傷害，最多 200%',late:'開局 10 分鐘後，增加 {v}% 傷害',weaken:'敵人受到的傷害 +{v}%',minion:'召喚物 +{v}',onkill_heal:'擊殺時，回復 {v}% 最大生命',bossdrop:'首領的技能掉落機率增加 {v}%',socket:'所有主技能的輔助孔 +{v}，最多 6 個',
+ layer_inc:'每通過一層，增加 {v}% 傷害',tide_more:'深淵潮期間，傷害更多 {v}%',calm_dr:'深淵潮以外，受到的傷害 −{v}%',
+ cv_pf:'物理技能也享有火焰傷害加成',cv_spd:'技能速度加成的一半也加到傷害',cv_fc:'火焰與冰冷的傷害加成互通',cv_ec:'元素技能也享有混沌傷害加成',cv_mn:'召喚物也享有近戰環、投射物與區域的傷害加成',cv_armor:'每 5 點護甲，增加 1% 傷害',cv_cdr:'每 1% 冷卻縮減，增加 2% 傷害',cv_shard:'碎片加成也加到暴擊傷害',
+ mu_orb:'質變：離心軌道',mu_shot:'質變：回力鏢',mu_chain:'質變：分岔閃電',mu_nova:'質變：冰棘',mu_slash:'質變：雙月斬',mu_rain:'質變：火毯',mu_skel:'質變：骨爆',mu_poison:'質變：瘟疫蔓延',mu_meteor:'質變：流星群',layer_more:'每通過一層，傷害更多 {v}%',layer_hp:'每通過一層，最大生命更多 {v}%',
+ emb_need:'焚身所需擊殺數 −{v}',burn_dur:'焚身持續時間 +{v} 秒',orb_bonus:'環繞火球 +{v}',burn_dr:'焚身期間，受到的傷害 −{v}%',burn_more:'焚身的傷害加成 +{v}%',sun_more:'日相的傷害加成 +{v}%',moon_dr:'月相受到的傷害額外 −{v}%',twin_both:'日相與月相的效果同時生效',blood_heal:'擊殺時回復的生命 +{v}% 最大生命',blood_cap:'低生命傷害加成的上限 +{v}%',cheat_death:'生命歸零時，回復 50% 生命，每局一次',blood_spd:'生命低於 50% 時，增加 {v}% 技能速度'};
+const XN={x_dmg:'傷害',x_near:'對 130 範圍內敵人的傷害',x_far:'對 260 範圍外敵人的傷害',x_proj:'投射物傷害',x_elem:'元素傷害',x_phys:'物理傷害',x_nonminion:'非召喚技能的傷害',x_enemyspd:'敵人的移動速度',x_taken:'受到的傷害',x_regen:'生命回復速度'};
+function descStat(k,v){if(k==='x_regen'&&v===0)return'無法自然回復生命';if(k.startsWith('x_'))return`${XN[k]}${v>1?'更多':'更少'} ${Math.round(Math.abs(v-1)*100)}%`;let s=(ST[k]||k).replace('{v}',Math.abs(v));if(v<0)s=s.replace('增加','減少').replace('+','−');return s}
+
+// ================= 扇區與星團主題 =================
+// 每個主題：[字, 詞頭（兩字一組）, 重要天賦效果, 小天賦效果]
+const SEC=[
+ {n:'刃',c:'#ff6b5e',suf:'之舞 之誓 劍意 迴旋 狂潮 之心 烙印 之道',th:[
+  ['斬','血鋒斬鐵斷鋼裂骨赤刃碎甲狂斬殘鋒',[['dmg_ring',18],['dmg_phys',10]],['dmg_ring',6]],
+  ['近','貼身近戰逼近肉搏纏鬥突進壓迫咫尺',[['near',28]],['near',7]],
+  ['旋','旋風迴刃疾舞劍輪風刃迅斬輪轉捲刃',[['aspd',10],['area',10]],['aspd',3]],
+  ['決','斷頭終結處刑收割了斷絕命斬首裁決',[['exec',35]],['dmg_phys',6]],
+  ['戰','戰吼鬥魂血戰死鬥困獸怒濤背水狂戰',[['surround',30]],['dmg',4]],
+  ['血','嗜血飲血血飢血債赤潮血祭啜血血河',[['leech',0.5],['hp%',8]],['hp%',4]]],
+  ks:['孤注一擲',[['x_near',1.5],['x_far',0.5]]]},
+ {n:'矢',c:'#ffcf5c',suf:'之眼 之翼 之弦 追獵 流星 風暴 之歌 穿雲',th:[
+  ['多','群星萬箭分光散華繁星裂羽千羽重影',[['proj',1]],['dmg_proj',6]],
+  ['穿','貫穿破甲透骨穿心洞穿貫日破陣裂空',[['pierce',1],['dmg_proj',10]],['dmg_proj',6]],
+  ['遠','遠望狙殺天際長空遙擊千里孤峰遠征',[['far',30]],['far',7]],
+  ['連','跳彈折射迴旋彈跳連環反彈鏈擊迴響',[['chain',1]],['dmg_chain',6]],
+  ['疾','疾射連射速發迅矢急襲掠影奔雷流光',[['aspd',12]],['aspd',3]],
+  ['弱','弱點要害精準鷹隼獵心銳眼凝神冷箭',[['crit',4],['critm',20]],['crit',1]]],
+  ks:['箭雨風暴',[['proj',3],['x_proj',0.75]]]},
+ {n:'元素',c:'#5eb4ff',suf:'之心 之環 烙印 之律 風暴 之冠 餘響 之潮',th:[
+  ['焰','熾焰焚天燼火赤炎灼日煉獄焰舞炎魔',[['dmg_fire',20],['ignite',10]],['dmg_fire',7]],
+  ['霜','霜寒凜冬冰晶雪崩寒徹永凍冰封霧凇',[['dmg_cold',20],['chill',15]],['dmg_cold',7]],
+  ['雷','雷殛閃電電光驚雷天雷雷鳴電弧霹靂',[['dmg_light',20],['shock',12]],['dmg_light',7]],
+  ['元','三相元素共鳴稜光虹彩元能相生聚元',[['dmg_elem',15],['area',8]],['dmg_elem',5]],
+  ['燎','燎原野火餘燼焚風火海燃燒火種灰燼',[['ignite',10],['dot',30]],['dot',7]],
+  ['碎','碎冰冰爆霜裂裂晶冰碎寒爆破冰凍裂',[['explode',6],['dmg_cold',10]],['area',3]]],
+  ks:['元素超載',[['x_elem',1.4],['x_phys',0.5]]]},
+ {n:'咒',c:'#b47cff',suf:'之咒 低語 之印 瘴氣 之觸 之息 腐土 禁典',th:[
+  ['疫','瘟疫疫病黑死傳染屍毒疫潮病灶蔓延',[['explode',10]],['dmg_area',6]],
+  ['蝕','腐蝕侵蝕腐朽蝕骨銹蝕潰爛朽壞蝕心',[['dmg_chaos',20],['dot',15]],['dmg_chaos',7]],
+  ['衰','衰弱虛弱枯萎詛咒厄運頹敗凋敝萎靡',[['weaken',7]],['dmg',3]],
+  ['霧','毒霧瘴癘霧沼迷霧煙瘴沼氣毒雲陰霾',[['area',12],['dmg_area',10]],['area',3]],
+  ['毒','劇毒蛇毒蠍尾毒牙鴆羽毒腺致幻蛛網',[['dot',30]],['dot',7]],
+  ['凋','凋零枯骨亡語靈蝕魂蝕冥火暗影陰火',[['shock',12],['dmg_chaos',10]],['dmg_chaos',6]]],
+  ks:['瘟疫之主',[['explode',30],['x_dmg',0.85]]]},
+ {n:'召',c:'#5cf0a0',suf:'軍團 之主 號令 骸骨 亡魂 祭壇 墓園 先鋒',th:[
+  ['軍','亡靈屍骸白骨冥府不死鬼兵陰兵墳塚',[['minion',1]],['dmg_minion',6]],
+  ['骨','骨刃骸鋒死刃冥鋼骨鐮屍爪骨矛骸斧',[['dmg_minion',25]],['dmg_minion',7]],
+  ['令','統御驅使指揮令旗戰鼓督軍征召號角',[['dmg_minion',15],['aspd',6]],['aspd',3]],
+  ['爆','屍爆炸骨腐爆血爆骨爆殉爆爆屍裂屍',[['explode',8],['dmg_minion',10]],['dmg_minion',5]],
+  ['生','永生不朽長眠重生復甦續命還魂歸魂',[['regen',0.2],['hp%',8]],['hp%',4]],
+  ['魂','牧屍渡魂引魂招魂攝魂拘魂鎖魂養屍',[['dmg',10],['dmg_minion',10]],['dmg',3]]],
+  ks:['軍團主宰',[['minion',3],['x_nonminion',0.7]]]},
+ {n:'盾',c:'#d6d6dc',suf:'之軀 壁壘 之盾 守護 堡壘 之甲 磐石 不屈',th:[
+  ['鋼','鋼鐵精金鐵壁銅牆玄鐵重甲鎧甲鍛鋼',[['armor',4]],['armor',0.8]],
+  ['巨','巨人泰坦巨像山岳巨岩厚土大地蒼山',[['hp%',18]],['hp%',5]],
+  ['癒','再生癒合復原生機活泉春風甘霖綠蔭',[['regen',0.25]],['regen',0.05]],
+  ['飲','吸血飲恨血契血肉血盾血鎧嗜殺血誓',[['leech',0.5]],['hp',15]],
+  ['守','堅守死守固守屹立頑抗鎮守守望據守',[['surround',20],['armor',3]],['armor',0.6]],
+  ['恆','不倒不滅不敗長存永恆屹然不移巋然',[['onkill_heal',0.15]],['hp',15]]],
+  ks:['不屈意志',[['hp%',50],['armor',15],['x_dmg',0.8]]]},
+ {n:'時',c:'#5cf0e6',suf:'之輪 之砂 刻度 迴廊 之鐘 永恆 瞬息 之河',th:[
+  ['速','加速疾時迅時急流光陰奔流流轉飛逝',[['cdr',7]],['cdr',1.5]],
+  ['暮','後發蓄勢厚積沉潛遲暮晚鐘黃昏暮色',[['late',40]],['late',8]],
+  ['積','累積聚沙積羽滴水層疊匯流漸強堆疊',[['growth',3]],['dmg',3]],
+  ['瞬','疾速瞬步閃現飛馳電掣風馳迅影驟雨',[['aspd',14]],['aspd',4]],
+  ['滯','延時停滯凝滯遲緩靜止慢流緩時定格',[['dur',30],['chill',8]],['dur',6]],
+  ['知','預知先見啟示占卜天啟洞察卜算未來',[['xp',15]],['xp',4]]],
+  ks:['永劫輪迴',[['layer_more',12],['hp%',-20]]]},
+ {n:'運',c:'#ffa95c',suf:'之骰 之輪 之星 賭注 財富 之幣 天命 奇蹟',th:[
+  ['吉','幸運吉兆鴻運福星好運祥瑞天賜喜鵲',[['crit',6]],['crit',1]],
+  ['命','致命奪命索命追魂碎心穿喉封喉斷魂',[['critm',40]],['critm',8]],
+  ['寶','聚寶金庫寶藏財寶金山藏寶寶庫金礦',[['shard',20]],['shard',5]],
+  ['學','學者智者博學賢者典籍書卷真理求知',[['xp',18]],['xp',5]],
+  ['賭','賭局孤注押注擲骰輪盤豪擲下注梭哈',[['crit',4],['critm',25]],['critm',6]],
+  ['恩','天降神諭降福天恩恩典祝福庇佑福澤',[['bossdrop',25]],['shard',4]]],
+  ks:['豪賭',[['crit',25],['critm',100],['hp%',-30]]]},
+];
+const DEEP=['淵','深淵永劫無盡輪迴劫火歸墟冥河虛空'];
+const W8=Math.PI/4;
+const secAng=s=>s*W8-Math.PI/2;
+
+// ================= 技能 =================
+const SK={
+ orb:{ic:"球",nm:"環繞火球",tags:["orbit","fire"],r:"c",base:26,n0:4,rad:90,d:'火球環繞你旋轉，碰到敵人時造成傷害，並擋下遠程怪的攻擊'},
+ shot:{ic:'散',nm:'散射',tags:['proj','phys'],r:'c',base:14,cd:0.9,n0:3,d:'朝最近的敵人發射扇形投射物，基本穿透 1'},
+ chain:{ic:'鏈',nm:'連鎖閃電',tags:['chain','light'],r:'c',base:15,cd:1.2,n0:3,d:'閃電擊中最近的敵人，並連鎖到附近的敵人'},
+ nova:{ic:'霜',nm:'冰環',tags:['area','cold'],r:'c',base:13,cd:2.2,rad:140,d:'以你為中心爆發冰環，必定冰緩敵人'},
+ slash:{ic:'斬',nm:'環斬',tags:['ring','phys'],r:'c',base:17,cd:1.0,rad:95,d:'揮砍身邊一圈的敵人'},
+ rain:{ic:'雨',nm:'火雨',tags:['area','fire'],r:'r',base:24,cd:1.6,n0:3,rad:50,d:'火焰落在數名敵人身上，0.5 秒後爆炸'},
+ skel:{ic:'骷',nm:'骷髏戰士',tags:['minion','phys'],r:'r',base:10,cd:0.8,n0:3,d:'召喚骷髏追擊敵人'},
+ poison:{ic:'毒',nm:'毒池',tags:['area','chaos'],r:'r',base:7,cd:3,rad:60,dur:4,d:'在敵人身上留下毒池，持續造成傷害'},
+ meteor:{ic:'隕',nm:'隕石',tags:['area','fire'],r:'l',base:140,cd:6,rad:110,d:'隕石落在敵人身上，0.8 秒後造成巨大傷害'},
+};
+const SU={
+ brutal:{nm:'殘暴',r:'c',tags:['phys'],m:{more:1.4},d:'更多 40% 傷害'},
+ elem:{nm:'元素集中',r:'c',tags:['fire','cold','light'],m:{more:1.35},d:'更多 35% 傷害'},
+ haste:{nm:'速射',r:'c',m:{spd:30},d:'增加 30% 技能速度'},
+ wide:{nm:'擴大',r:'c',tags:['area','ring','orbit'],m:{area:40},d:'增加 40% 範圍'},
+ conc:{nm:'濃縮',r:'c',tags:['area','ring'],m:{area:-30,more:1.45},d:'減少 30% 範圍；更多 45% 傷害'},
+ split:{nm:'分裂',r:'c',tags:['proj'],m:{proj:2,more:0.8},d:'投射物 +2；更少 20% 傷害'},
+ pierce:{nm:'穿透',r:'c',tags:['proj'],m:{pierce:2},d:'穿透 +2'},
+ chainp:{nm:'連鎖',r:'r',tags:['proj','chain'],m:{chain:2},d:'連鎖 +2'},
+ orbs:{nm:'星環',r:'c',tags:['orbit'],m:{orb:2},d:'火球 +2'},
+ legion:{nm:'軍團',r:'r',tags:['minion'],m:{minion:3,more:0.75},d:'召喚物 +3；更少 25% 傷害'},
+ burst:{nm:'爆裂',r:'r',m:{explode:20},d:'擊殺時，20% 機率爆炸，造成敵人最大生命 10% 的傷害'},
+ ignite:{nm:'點燃',r:'c',m:{ign:35},d:'擊中時，35% 機率點燃敵人'},
+ chill:{nm:'冰緩',r:'c',m:{chill:40},d:'擊中時，40% 機率冰緩敵人'},
+ shock:{nm:'感電',r:'c',m:{shock:30},d:'擊中時，30% 機率使敵人感電，受到的傷害 +20%'},
+ crit:{nm:'精準',r:'c',m:{crit:20},d:'暴擊率 +20%'},
+ lethal:{nm:'致命',r:'r',m:{critm:75},d:'暴擊傷害 +75%'},
+ leech:{nm:'吸血',r:'c',m:{leech:1},d:'造成傷害的 1% 回復為生命'},
+ blood:{nm:'血祭',r:'l',m:{more:1.6,hpPen:15},d:'更多 60% 傷害；最大生命 −15%'},
+ over:{nm:'過載',r:'l',m:{cd:2,more:2.4},d:'冷卻時間 ×2；更多 140% 傷害'},
+ near:{nm:'近身',r:'c',m:{near:1.5},d:'對 130 範圍內的敵人，更多 50% 傷害'},
+ snipe:{nm:'狙擊',r:'c',m:{far:1.5},d:'對 260 範圍外的敵人，更多 50% 傷害'},
+ exec:{nm:'處決',r:'r',m:{exec:1.8},d:'對生命低於 30% 的敵人，更多 80% 傷害'},
+ boss:{nm:'屠王',r:'r',m:{boss:1.6},d:'對精英與首領，更多 60% 傷害'},
+ abyss:{nm:'深淵共鳴',r:'l',m:{lmore:8},d:'每通過一層，傷害更多 8%'},
+ echo:{nm:'多重施放',r:'l',tags:['area','ring','chain'],m:{cast:1,more:0.7},d:'施放兩次；更少 30% 傷害'},
+};
+const SKK=Object.keys(SK),SUK=Object.keys(SU);
+const HE={
+ ash:{nm:'餘燼祭司',sig:'orb',sec:2,aff:['fire','orbit'],d:'每擊殺 25 名敵人獲得 1 顆餘燼。集滿 10 顆時焚身 8 秒：傷害更多 100%，技能速度 +50%。',
+  asc:[['餘燼之血',[['emb_need',7]]],['長燃',[['burn_dur',4]]],['火之親和',[['dmg_fire',40]]],['灰燼之環',[['orb_bonus',2]]],['焚身不滅',[['burn_dr',30]]],['烈焰傳導',[['ignite',25],['dot',40]]],['劫火',[['layer_more',5]]],['灰海',[['burn_more',100]]]]},
+ twin:{nm:'日蝕雙生',sig:'shot',sec:1,aff:['proj','cold'],d:'每 10 秒切換日相與月相。日相：傷害更多 25%。月相：受到的傷害 −20%。投射物 +1。',
+  asc:[['日冕',[['sun_more',15]]],['月影',[['moon_dr',15]]],['雙子投射',[['proj',1]]],['寒月',[['dmg_cold',40],['chill',15]]],['貫日',[['pierce',2]]],['蝕',[['crit',8],['critm',40]]],['永夜輪迴',[['layer_more',5]]],['日月同輝',[['twin_both',1]]]]},
+ blood:{nm:'血誓者',sig:'slash',sec:5,aff:['ring','phys'],d:'擊殺時回復 0.3% 最大生命（擊殺回復每秒最多 2%）。生命越低傷害越高，最多更多 60%。',
+  asc:[['血債',[['blood_heal',0.2]]],['狂血',[['blood_cap',40]]],['斬裂',[['dmg_ring',40]]],['血甲',[['armor',10]]],['不死之誓',[['cheat_death',1]]],['嗜殺',[['leech',1]]],['血之輪迴',[['layer_more',5]]],['血海',[['blood_spd',40]]]]},
+};
+const SEAL_COST={c:600,r:1500,l:4000};
+// 局外升級（星核）：主要給選項與便利，純數值加成刻意壓低
+const META=[
+ {id:'map',nm:'星圖擴展',d:v=>['只開放第 1～3 環','已開放第 4 環','已開放第 5 環','已開放蟲洞'][v],nx:v=>['開放第 4 環（第 5 個技能槽）','開放第 5 環（第 6 個技能槽）','開放 16 個蟲洞'][v],max:3,c:l=>[30,120,320][l]},
+ {id:'pts',nm:'星核初啟',d:v=>`開局額外 ${v} 個天賦點`,max:5,c:l=>12+18*l*l},
+ {id:'hp',nm:'不朽之軀',d:v=>`最大生命 +${v*3}%`,max:10,c:l=>8+6*l*l},
+ {id:'dmg',nm:'星辰之力',d:v=>`傷害 +${v*3}%`,max:10,c:l=>8+6*l*l},
+ {id:'xp',nm:'星辰智慧',d:v=>`經驗 +${v*5}%`,max:6,c:l=>10+10*l*l},
+ {id:'shard',nm:'聚晶',d:v=>`碎片 +${v*10}%`,max:10,c:l=>6+5*l*l},
+ {id:'drop',nm:'天恩',d:v=>`首領的技能掉落機率 +${v*5}%`,max:6,c:l=>15+12*l*l},
+ {id:'pity',nm:'必然',d:v=>`技能槽空著時，保底掉落只要 ${300-v*30} 秒`,max:4,c:l=>20+20*l*l},
+ {id:'depth',nm:'深潛',d:v=>`起始層數上限 +${v}`,max:5,c:l=>25+25*l*l},
+ {id:'idle',nm:'星核共振',d:v=>v?`離線時持續累積碎片與星塵，最多 ${v*2} 小時`:'離線時不會累積收益',max:4,c:l=>20+30*l*l},
+];
+const PACT=[['血月','怪物生命 +50%','hp',.5],['獠牙','怪物傷害 +30%','dmg',.3],['疾風','怪物移動速度 +20%','spd',.2]];
+const REF_MAX=5,refCost=l=>400*(l+1);
+const MODS=[['怪物移動速度 +10%','spd',.1],['遠程怪增加','rng',.05],['精英出現頻率 +25%','elite',.25],['怪物生命 +20%','hp',.2],['怪物傷害 +15%','dmg',.15],['自爆怪增加','bomb',.04],['怪物數量 +15%','cnt',.15]];
+const AFX=['疾速','護盾','分裂','再生'];
+
+// ================= 天賦樹產生（星座版型） =================
+// 小點少而有意義：星團的衛星星組成「星座」，點滿整座才觸發星座效果；路徑上穿插特殊節點
+const BAND=[[85,330],[370,700],[740,1090],[1130,1520],[1560,1960]];
+const GRIDC=[[2,1],[2,2],[3,2],[3,3],[4,3]];
+const ORB=[26,30,33,35,37],MSM=[3,3,4,4,5];
+const SPACING=[34,34,36,36,38];
+const AURA_R=300;
+// 各扇區的特殊內容：星座效果、轉化、互斥分岔、質變技能
+const SPX=[
+ {cond:[[['surround',25]],[['exec',30]],[['near',25]]],conv:['焚鋼',[['cv_pf',1]]],fork:[['狂刃之路',[['x_near',1.3],['aspd',10]]],['守刃之路',[['armor',10],['hp%',15]]]],mu:['slash']},
+ {cond:[[['far',25]],[['dmg_chain',25]],[['crit',5]]],conv:['疾勢',[['cv_spd',1]]],fork:[['速射之路',[['aspd',20]]],['重弩之路',[['x_proj',1.3],['aspd',-10]]]],mu:['shot']},
+ {cond:[[['dmg_elem',20]],[['explode',5]],[['dur',25]]],conv:['霜焰',[['cv_fc',1]]],fork:[['烈陽之路',[['dmg_fire',40],['ignite',15]]],['寒月之路',[['dmg_cold',40],['chill',20]]]],mu:['orb','nova','chain']},
+ {cond:[[['weaken',5]],[['dot',30]],[['explode',6]]],conv:['蝕元',[['cv_ec',1]]],fork:[['疫潮之路',[['explode',12]]],['蝕骨之路',[['dmg_chaos',40],['weaken',5]]]],mu:['poison']},
+ {cond:[[['aspd',8]],[['dmg_minion',25]],[['onkill_heal',0.1]]],conv:['骨軍',[['cv_mn',1]]],fork:[['萬骸之路',[['minion',2]]],['精骸之路',[['dmg_minion',60]]]],mu:['skel']},
+ {cond:[[['armor',8]],[['hp%',15]],[['regen',0.15]]],conv:['鋼化',[['cv_armor',1]]],fork:[['鐵壁之路',[['armor',20]]],['生生之路',[['regen',0.5]]]],mu:[]},
+ {cond:[[['cdr',5]],[['growth',2]],[['late',35]]],conv:['時之力',[['cv_cdr',1]]],fork:[['迅時之路',[['cdr',10],['aspd',10]]],['遲暮之路',[['late',80]]]],mu:['rain']},
+ {cond:[[['critm',35]],[['shard',15]],[['bossdrop',15]]],conv:['運化',[['cv_shard',1]]],fork:[['豪運之路',[['crit',10],['critm',40]]],['財運之路',[['shard',40],['bossdrop',30]]]],mu:['meteor']},
+];
+const MUT={orb:['離心軌道','環繞火球的軌道半徑 ×1.8，轉速 −30%'],shot:['回力鏢','散射的投射物停下後折返，回程可再次命中'],chain:['分岔閃電','連鎖閃電每次命中時，額外分岔擊中旁邊 1 名敵人（70% 傷害）'],nova:['冰棘','冰環同時向外射出 6 根冰棘（50% 傷害，穿透 1）'],slash:['雙月斬','環斬多揮出一道 1.8 倍半徑的外環（50% 傷害）'],rain:['火毯','火雨爆炸後留下 2 秒燃燒地面'],skel:['骨爆','骷髏每次攻擊都在目標處爆炸，波及周圍（50% 傷害）'],poison:['瘟疫蔓延','毒池持續時間 ×2，並逐漸擴大到 1.6 倍'],meteor:['流星群','隕石落下時另外分出 4 顆小隕石（35% 傷害）']};
+const EDGE=[['血刃',[['x_dmg',1.35],['x_regen',0]]],['狂速',[['aspd',30],['x_taken',1.15]]],['孤注',[['crit',15],['hp%',-15]]],['貪婪',[['x_dmg',1.25],['shard',-40]]]];
+const METP=[[['dmg',20]],[['aspd',12]],[['hp%',20]],[['crit',8]],[['area',20]],[['proj',1]],[['armor',8]],[['xp',20]],[['cdr',6]],[['dmg_elem',25]]];
+const NOAURA=new Set(['key','gate','fork','edge','sock','mu','conv','aura','prism','start','root']);
+const N=[],CL=[];
+(function genTree(){
+ const rnd=mulberry(20261222);const used=new Set();
+ const add=o=>{o.id=N.length;o.adj=[];N.push(o);return o};
+ const link=(a,b)=>{if(a===b||a.adj.includes(b.id))return;a.adj.push(b.id);b.adj.push(a.id)};
+ const pick=a=>a[Math.floor(rnd()*a.length)];
+ const words=s=>s.match(/../g);
+ const uniq=n=>{let m=n,k=2;while(used.has(m))m=n+'・'+cn(k++);used.add(m);return m};
+ const uname=(A,B)=>{for(let i=0;i<40;i++){const n=pick(A)+pick(B);if(!used.has(n)){used.add(n);return n}}return uniq(A[0]+B[0])};
+ const sc=(st,f)=>st.map(([k,v])=>[k,['proj','pierce','chain','minion','socket'].includes(k)||k.startsWith('x_')||k.startsWith('cv_')?v:Math.round(v*f*100)/100]);
+ const near=(c,o)=>c.ent.reduce((b,p)=>((p.x-o.x)**2+(p.y-o.y)**2<(b.x-o.x)**2+(b.y-o.y)**2?p:b));
+ const start=add({x:0,y:0,s:-1,r:0,t:'start',n:'深淵核心',st:[],g:''});
+ const ALL=[];
+ for(let s=0;s<8;s++){
+  const sec=SEC[s],sx=SPX[s],a0=secAng(s),suf=sec.suf.split(' ');
+  const root=add({x:Math.cos(a0)*48,y:Math.sin(a0)*48,s,r:0,t:'root',n:`${sec.n}之門`,st:[],g:''});link(start,root);
+  const cl=[{x:root.x,y:root.y,ring:0,ent:[root],nm:root.n,tc:0}];
+  const muQ=[...sx.mu];const forks=[];
+  for(let k=0;k<5;k++){
+   const[na,nr]=GRIDC[k],[r0,r1]=BAND[k];const cells=[];
+   for(let i=0;i<na;i++)for(let j=0;j<nr;j++)cells.push([i,j]);
+   const gi=Math.floor(na/2);
+   const free=cells.filter(([i,j])=>!(i===gi&&j===nr-1));
+   const role=new Map();const put=r=>{if(free.length)role.set(free.splice(Math.floor(rnd()*free.length),1)[0],r)};
+   if(k===3)put('key');
+   if(k>=1)put('sock');
+   if(k===1)put('conv');
+   if(k===2){put('forkA');put('forkB')}
+   if(k===2||k===3){const want=k===2?Math.ceil(muQ.length/2):muQ.length;for(let q=0;q<want;q++)put('mu')}
+   if(k===3)put('prism');
+   if(k===4){put('aura');put('prism')}
+   for(const c of cells){
+    const[i,j]=c;
+    const ang=a0-W8/2+W8*(i+0.5)/na+(rnd()-.5)*W8*0.22/na;
+    const rad=r0+(r1-r0)*(j+0.5)/nr+(rnd()-.5)*(r1-r0)/nr*0.3;
+    const cx=Math.cos(ang)*rad,cy=Math.sin(ang)*rad;
+    const th=pick(sec.th);const f=1+0.2*k;const ro=role.get(c);let ctr;
+    if(i===gi&&j===nr-1)ctr={t:'gate',n:`${sec.n}・第${cn(k+1)}星門`,st:[],g:'門'};
+    else if(ro==='key')ctr={t:'key',n:sec.ks[0],st:sec.ks[1],g:'◆'};
+    else if(ro==='sock')ctr={t:'sock',n:`${sec.n}之孔・${cn(k)}`,st:[['socket',1]],g:'孔'};
+    else if(ro==='conv')ctr={t:'conv',n:uniq(sx.conv[0]),st:sx.conv[1],g:'轉'};
+    else if(ro==='forkA'||ro==='forkB'){const fk=sx.fork[ro==='forkA'?0:1];ctr={t:'fork',n:uniq(fk[0]),st:fk[1],g:'岔'}}
+    else if(ro==='mu'){const id=muQ.shift();ctr={t:'mu',n:uniq(MUT[id][0]),st:[['mu_'+id,1]],g:'變',sk:id}}
+    else if(ro==='aura')ctr={t:'aura',n:uniq(`${sec.n}域黑洞`),st:[],g:'◎'};
+    else if(ro==='prism')ctr={t:'prism',n:uname(words(th[1]),['稜鏡']),st:[],g:'△'};
+    else if(k>=2&&rnd()<0.18){const A=words(DEEP[1]);const v=k===2?pick([[['layer_more',5]],[['layer_hp',5]]]):k===3?pick([[['layer_more',7]],[['layer_hp',6]]]):pick([[['layer_more',9]],[['layer_hp',8]]]);ctr={t:'note',n:uname(A,suf),st:v,g:DEEP[0]}}
+    else ctr={t:'note',n:uname(words(th[1]),suf),st:sc(th[2],f),g:th[0]};
+    const C=add(Object.assign({x:cx,y:cy,s,r:k+1},ctr));
+    if(C.t==='fork')forks.push(C);
+    // 星座：衛星星單顆只有小效果，整座點滿才觸發星座效果
+    const ci=CL.length;C.cl=ci;
+    const m=MSM[k],off=rnd()*6.283,ring=[];
+    for(let q=0;q<m;q++){const a=off+q*6.283/m;ring.push(add({x:cx+Math.cos(a)*ORB[k],y:cy+Math.sin(a)*ORB[k],s,r:k+1,t:'star',n:`${C.n}・${cn(q+1)}`,st:sc([th[3]],1.5*[1.3,1.1,1,1,1][k]),g:'',cl:ci}))}
+    ring.forEach((p,q)=>link(p,ring[(q+1)%m]));link(C,ring[0]);
+    CL.push({c:C.id,nm:C.n+'座',m:[C.id,...ring.map(p=>p.id)],st:sc(pick(sx.cond),f)});
+    cl.push({x:cx,y:cy,ring:k+1,ent:ring,nm:C.t==='note'?C.n:uname(words(th[1]),suf),tc:0,ci:i,cj:j,sm:th[3]});
+   }
+  }
+  if(forks.length===2){forks[0].ex=forks[1].id;forks[1].ex=forks[0].id}
+  const ok=(a,b)=>Math.abs(a.ring-b.ring)<=1;
+  const d2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
+  const inT=new Set([0]),E=[];
+  while(inT.size<cl.length){let best=null,bd=1e18;for(const a of inT)for(let b=0;b<cl.length;b++){if(inT.has(b)||!ok(cl[a],cl[b]))continue;const d=d2(cl[a],cl[b]);if(d<bd){bd=d;best=[a,b]}}inT.add(best[1]);E.push(best)}
+  const has=new Set(E.map(([a,b])=>a<b?a+'-'+b:b+'-'+a));
+  for(let b=1;b<cl.length;b++){let best=-1,bd=1e18;for(let a=1;a<cl.length;a++){if(a===b||!ok(cl[a],cl[b])||has.has(a<b?a+'-'+b:b+'-'+a))continue;const d=d2(cl[a],cl[b]);if(d<bd){bd=d;best=a}}
+   if(best>0&&rnd()<0.45&&Math.sqrt(bd)<480){has.add(best<b?best+'-'+b:b+'-'+best);E.push([best,b])}}
+  for(const[a,b]of E)trunk(cl[a],cl[b],s);
+  ALL[s]=cl;
+ }
+ for(let s=0;s<8;s++){const t=(s+1)%8;for(let k=1;k<=5;k++){const[na,nr]=GRIDC[k-1];const j=Math.floor(rnd()*nr);
+  const A=ALL[s].find(c=>c.ring===k&&c.ci===na-1&&c.cj===j),B=ALL[t].find(c=>c.ring===k&&c.ci===0&&c.cj===j);if(A&&B)trunk(A,B,s)}}
+ // 蟲洞：成對連通遠方的扇區
+ const portal=c=>{const d=Math.hypot(c.x,c.y);const p=add({x:c.x+c.x/d*62,y:c.y+c.y/d*62,s:SEC.findIndex((_,i)=>ALL[i].includes(c)),r:c.ring,t:'worm',n:uniq(c.nm+'之蟲洞'),st:[['dmg',5]],g:'◉'});link(p,near(c,p));return p};
+ const wpair=(A,B)=>{const a=portal(A),b=portal(B);link(a,b);a.wp=b.id;b.wp=a.id};
+ for(let s=0;s<4;s++)wpair(pick(ALL[s].filter(c=>c.ring===5)),pick(ALL[s+4].filter(c=>c.ring===5)));
+ for(let s=1;s<8;s+=2)wpair(pick(ALL[s].filter(c=>c.ring===3)),pick(ALL[(s+3)%8].filter(c=>c.ring===4)));
+ // 稜鏡：複製最近的重要天賦
+ for(const n of N)if(n.t==='prism'){let b=null,bd=1e18;for(const o of N)if(o.t==='note'){const d=(o.x-n.x)**2+(o.y-n.y)**2;if(d<bd){bd=d;b=o}}n.cp=b.id}
+ function trunk(A,B,s){
+  const pa=near(A,B),pb=near(B,A);const dx=pb.x-pa.x,dy=pb.y-pa.y,dist=Math.hypot(dx,dy);
+  const ring=Math.max(A.ring,B.ring);const sp=SPACING[Math.max(0,Math.min(A.ring,B.ring)-1)];const n=Math.max(0,Math.round(dist/sp)-1);
+  const bend=(rnd()-.5)*0.35*dist;const mx=(pa.x+pb.x)/2-dy/dist*bend,my=(pa.y+pb.y)/2+dx/dist*bend;
+  const mids=new Set(n>=2?[Math.floor((n+1)/2)]:[]);if(n>=5)mids.add(Math.max(1,Math.floor((n+1)/4)));
+  let prev=pa;const smp=A.sm||B.sm||SEC[s].th[0][3];const f=1+0.2*(ring-1);
+  for(let q=1;q<=n;q++){const t=q/(n+1),u=1-t;const x=u*u*pa.x+2*u*t*mx+t*t*pb.x,y=u*u*pa.y+2*u*t*my+t*t*pb.y;
+   A.tc++;let o={x,y,s,r:ring,t:'small',n:`${A.nm}之徑・${cn(A.tc)}`,st:[[smp[0],Math.round(smp[1]*1.5*100)/100]],g:'',tr:1};
+   let leaf=null;
+   if(mids.has(q)){const u2=rnd();
+    if(u2<0.35)Object.assign(o,{t:'grow',n:uniq(A.nm+'・新芽'),st:pick([[['layer_inc',Math.round(3*f)]],[['growth',Math.round(10*f)/10]]]),g:'芽'});
+    else if(u2<0.65)Object.assign(o,{t:'tide',n:uniq(A.nm+'・潮汐'),st:[['tide_more',Math.round(10*f)],['calm_dr',3]],g:'潮'});
+    else if(u2<0.85){const e=pick(EDGE);leaf={x:x-dy/dist*30,y:y+dx/dist*30,s,r:ring,t:'edge',n:uniq(A.nm+'・'+e[0]),st:e[1],g:'刃'}}
+    else Object.assign(o,{t:'meteor',n:uniq(A.nm+'・流星'),st:[],g:'★'})}
+   const nd=add(o);link(prev,nd);prev=nd;if(leaf)link(nd,add(leaf))}
+  link(prev,pb);
+ }
+})();
+const EDGES=[];N.forEach(n=>n.adj.forEach(b=>{if(b>n.id)EDGES.push([n.id,b])}));
+const ndesc=n=>{
+ if(n.t==='gate')return[`開啟第 ${n.r+1} 個技能槽（同一環的星門只算一次）`];
+ if(n.t==='aura')return[`半徑 ${AURA_R} 內已點的一般天賦，效果 ×1.5（不影響基石、星門、分岔、雙刃等特殊節點）`];
+ if(n.t==='prism')return[`複製最近的重要天賦「${N[n.cp].n}」的效果（該天賦也要點）`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,v))];
+ if(n.t==='mu')return[MUT[n.sk][1],`需要裝備「${SK[n.sk].nm}」才有效`];
+ if(n.t==='meteor'){const m=G&&!G.dead&&G.met&&G.met[n.id];return['每局隨機獲得以下其中一種效果'+(m?`，本局：${m.map(([k,v])=>descStat(k,v)).join('、')}`:'')]}
+ const a=n.st.map(([k,v])=>descStat(k,v));
+ if(n.t==='fork')a.push(`與「${N[n.ex].n}」互斥，只能二選一`);
+ if(n.t==='worm')a.push(`連通遠方的「${N[n.wp].n}」`);
+ return a};
+const TYN={start:'起點',root:'扇區入口',small:'路徑',star:'星座星',note:'重要天賦',key:'基石',gate:'星門',sock:'輔助孔',conv:'轉化',fork:'互斥分岔',mu:'質變',aura:'黑洞',prism:'稜鏡',grow:'成長星',tide:'潮汐',edge:'雙刃',meteor:'流星',worm:'蟲洞'};
+const NOTES=N.filter(n=>n.t!=='small'&&n.t!=='star'&&n.t!=='root'&&n.t!=='start').length;
+const blocked=(set,y)=>N[y].r>ringCap()||(N[y].t==='worm'&&ML('map')<3)||(N[y].ex!=null&&set.has(N[y].ex));
+
+function bfsPath(src,target){
+ if(src.has(target))return[];
+ const prev=new Int32Array(N.length).fill(-2);const q=[];
+ for(const s of src){prev[s]=-1;q.push(s)}
+ for(let i=0;i<q.length;i++){const x=q[i];if(x===target)break;for(const y of N[x].adj)if(prev[y]===-2&&!blocked(src,y)){prev[y]=x;q.push(y)}}
+ if(prev[target]===-2)return null;
+ const p=[];for(let x=target;!src.has(x);x=prev[x])p.push(x);return p.reverse();
+}
+
+// ================= 存檔 =================
+const SAVE='abyss-astro-p1';
+let S=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}})()||{};
+S=Object.assign({hero:'ash',route:{},unl:[],fav:[],onlyFav:false,shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,auto:false,dust:0,meta:{},pact:[],refine:{},seen:0},S);
+const ML=id=>S.meta[id]||0;
+if(S.treeV!==3){S.route={};S.treeV=3}
+const save=()=>{S.seen=Date.now();try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
+const route=()=>S.route[S.hero]||(S.route[S.hero]=[]);
+const unl=id=>S.unl.includes(id)||Object.values(HE).some(h=>h.sig===id);
+const fav=id=>S.fav.includes(id);
+const ringCap=()=>3+Math.min(2,ML('map'));
+const hlv=h=>Math.min(50,Math.floor(Math.sqrt((S.hxp[h]||0)/2)));
+const bestL=h=>S.best[h]||0;
+const maxStart=h=>Math.max(1,Math.floor(bestL(h)/2)+ML('depth'));
+const spdList=()=>Object.values(S.best).some(b=>b>=6)?[1,2,4,8]:[1,2,4];
+
+// ================= 戰鬥 =================
+const LAYER=180;
+let G=null,P={},LAST=null,autoT=0;
+const XKEYS=Object.keys(XN);
+function calcP(){
+ P={};for(const k in ST)P[k]=0;for(const k of XKEYS)P[k]=1;
+ const addSt=(st,f=1)=>{for(const[k,v]of st){if(k.startsWith('x_'))P[k]*=1+(v-1)*f;else P[k]+=v*f}};
+ const al=G.alloc,mul=new Map();
+ for(const id of al){const a=N[id];if(a.t!=='aura')continue;for(const id2 of al){const b=N[id2];if(!NOAURA.has(b.t)&&(a.x-b.x)**2+(a.y-b.y)**2<AURA_R*AURA_R)mul.set(id2,1.5)}}
+ for(const id of al){const n=N[id],f=mul.get(id)||1;addSt(n.st,f);
+  if(n.t==='prism'&&al.has(n.cp))addSt(N[n.cp].st);
+  if(n.t==='meteor'){if(!G.met[id])G.met[id]=METP[Math.floor(R()*METP.length)];addSt(G.met[id])}}
+ for(const c of CL)if(c.m.every(i=>al.has(i)))addSt(c.st);
+ HE[S.hero].asc.slice(0,G.asc).forEach(a=>addSt(a[1]));
+ const hl=hlv(S.hero);P.dmg+=hl+ML('dmg')*3;P['hp%']+=hl+ML('hp')*3;P.xp+=ML('xp')*5;P.shard+=ML('shard')*10;P.bossdrop+=ML('drop')*5;
+}
+const sockets=()=>Math.min(6,2+P.socket);
+function eff(sl){
+ const sk=SK[sl.id];const e={more:1,spd:0,area:0,proj:0,pierce:0,chain:0,orb:0,minion:0,cd:1,ign:0,chill:0,shock:0,crit:0,critm:0,leech:0,explode:0,cast:1,near:1,far:1,exec:1,boss:1,hpPen:0,lmore:0};
+ for(const id of sl.sup){const u=SU[id];if(u.tags&&!u.tags.some(t=>sk.tags.includes(t)))continue;
+  for(const k in u.m){if(['more','cd','near','far','exec','boss'].includes(k))e[k]*=u.m[k];else e[k]+=u.m[k]}}
+ return e;
+}
+const Lc=()=>Math.floor(G.d);
+function recalc(){
+ calcP();
+ let pen=0;G.slots.forEach(sl=>{sl.ef=eff(sl);pen+=sl.ef.hpPen;sl.lvm=Math.pow(1.1,sl.lv-1+sl.sup.reduce((a,u)=>a+(S.refine[u]||0),0))});
+ const old=G.mhp||1;G.mhp=Math.max(10,(100+P.hp+G.lv*5)*Math.max(0.1,1+P['hp%']/100)*Math.pow(1+P.layer_hp/100,Lc())*(1-Math.min(60,pen)/100));
+ G.hp=G.hp?G.hp*G.mhp/old:G.mhp;
+ const rings=new Set();for(const id of G.alloc)if(N[id].t==='gate')rings.add(N[id].r);
+ const want=1+rings.size;
+ while(G.slotN<want){G.slotN++;openSlot(G.slotN)}
+ syncMinions();
+}
+function newSlot(id){const h=HE[S.hero];const lv=Math.max(1,Math.floor(G.lv/10))+(SK[id].tags.some(t=>h.aff.includes(t))?2:0);return{id,lv:Math.min(30,lv),sup:[],cd:0.5,cdm:1,ef:null,lvm:1}}
+function openSlot(k){
+ if(!G.silent)toast(`第 ${k} 個技能槽開啟`,'#5ac8fa');
+ for(const L of S.load){if(L.slot===k&&L.id&&(S.seal[L.id]||0)>0&&!G.slots.some(s=>s.id===L.id)){S.seal[L.id]--;G.slots.push(newSlot(L.id));toast(`刻印：${SK[L.id].nm} 上陣`,'#ff9f0a');save();break}}
+ trackEmpty();
+}
+function trackEmpty(){const e=G.slots.length<G.slotN;if(e&&G.emptyT==null)G.emptyT=G.t;if(!e)G.emptyT=null}
+function startRun(D){
+ const h=HE[S.hero];D=D||1;
+ G={t:0,d0:D-1,d:D-1,L:D,lv:1,xp:0,kills:0,alloc:new Set([0]),E:[],Pj:[],Bo:[],Fx:[],Pt:[],Del:[],Gr:[],Mn:[],slots:[],slotN:1,emptyT:null,eliteT:20,spawnAcc:0,shards:0,bossKill:0,newUnl:[],emb:0,ekill:0,burn:0,sur:0,hm:1,dead:false,expQ:[],mhp:0,hp:0,asc:Math.min(8,D-1),mods:[],mv:{spd:0,rng:0,elite:0,hp:0,dmg:0,bomb:0,cnt:0},lvAt:{},thr:0,cz:{contact:0,ranged:0,bomb:0,boss:0},cheated:false,surge:false,silent:false,met:{},dust:0,rw:1,shB:1,offer:null,trans:0};
+ for(const i of S.pact){const p=PACT[i];G.mv[p[2]]+=p[3]}G.rw=1+0.4*S.pact.length;
+ G.slots.push(newSlot(h.sig));
+ recalc();
+ for(let i=0;i<ML('pts');i++){const id=nextNode();if(id!=null)G.alloc.add(id)}recalc();
+ if(D>1){G.silent=true;for(let i=1;i<D;i++)addMod();const tl=(S.lvl[S.hero]||{})[D]||1;while(G.lv<tl)levelUp();for(let i=1;i<D;i++)bossDrop(true);G.silent=false}
+ G.lvAt[D]=G.lv;
+ recalc();G.hp=G.mhp;S.runs++;S.startD[S.hero]=D;save();
+ $('ov').style.display='none';
+ if(D>1)toast(`從第 ${D} 層開始`,'#bf5af2');
+}
+function addMod(i,f){const m=MODS[i!=null?i:Math.floor(R()*MODS.length)];f=f||1;const t=f>1?`${m[0]}（×${f}）`:m[0];G.mods.push(t);G.mv[m[1]]+=m[2]*f;return t}
+// 每層一個深淵地貌：名稱 + 背景色
+const BIOME=[['星淵外緣','#0d0b16'],['灰燼迴廊','#160c08'],['霜骨深谷','#08121a'],['雷鳴裂隙','#14120a'],['腐朽沼澤','#0c140a'],['血月祭壇','#18080c'],['虛空之喉','#0e0818'],['歸墟','#050508']];
+const biome=L=>BIOME[(L-1)%BIOME.length];
+// 換層時二選一：穩（一般詞綴）或險（詞綴加倍，本局星塵 +30%、碎片 +20%）；8 秒沒選自動選穩
+function offerMod(){G.offer={i:Math.floor(R()*MODS.length),t:8};drawOffer()}
+function pickMod(risky){const o=G.offer;if(!o)return;G.offer=null;const t=addMod(o.i,risky?2:1);if(risky){G.rw+=0.3;G.shB+=0.2}tick(`深淵詞綴：${t}${risky?'・星塵 +30%':''}`,risky?'#ff9f0a':'#ff6482');recalc();drawOffer()}
+function drawOffer(){const el=$('offer');const o=G&&G.offer;if(!o||G.silent){el.style.display='none';return}const m=MODS[o.i];
+ el.style.display='block';el.innerHTML=`<div class="ty" style="margin-bottom:6px">選擇本層的深淵詞綴 · ${Math.ceil(o.t)} 秒後自動選「穩」</div><div style="display:flex;gap:6px"><button class="btn s" data-k="0" style="flex:1">穩：${m[0]}</button><button class="btn s" data-k="1" style="flex:1;background:#5a2a00">險：${m[0]} ×2<br><small style="color:#ffcf70">星塵 +30%・碎片 +20%</small></button></div>`;
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>pickMod(b.dataset.k==='1'))}
+const TQ=[];
+function toast(s,c,small){if(G&&G.silent)return;TQ.push([s,c,small]);if(TQ.length>4)TQ.splice(0,TQ.length-4)}
+let toastT=0;
+function tick(s,c){if(G&&G.silent)return;const t=$('tick');const d=document.createElement('div');d.textContent=s;d.style.color=c||'#ccc';t.appendChild(d);while(t.children.length>4)t.firstChild.remove();setTimeout(()=>d.remove(),2300)}
+
+// 第 6 層後成長率放緩，讓有複利成長的配置追得上；之後靠深淵侵蝕收尾
+const hpM=d=>Math.pow(1.8,d)*(1+0.3*Math.min(d,4));
+const dmgM=d=>Math.pow(1.5,d)*(1+0.2*Math.min(d,4));
+const xpNeed=L=>Math.max(3,Math.floor(9.08*Math.pow(L,0.35)*Math.pow(1.0185,L)));
+function spawn(kind,x,y){
+ const a=R()*Math.PI*2,dd=400+R()*40;const g=G,d=g.d,M=g.mv;
+ let e={x:x!=null?x:Math.cos(a)*dd,y:y!=null?y:Math.sin(a)*dd,k:0,ty:'n',r:9,hp:10*hpM(d)*(1+M.hp),spd:45*(1+M.spd),dmg:1.2*dmgM(d)*(1+M.dmg),xp:1+0.6*d,c:'#d0455e',hc:{},ch:0,sh:0,ig:0,igd:0,fl:0,dr:0,reg:0,fcd:2,age:0};
+ if(kind==='elite'){Object.assign(e,{k:1,r:16,hp:e.hp*8,spd:e.spd*0.85,dmg:e.dmg*1.5,xp:e.xp*15});
+  if(d>=1){e.af=AFX[Math.floor(R()*4)];if(e.af==='疾速')e.spd*=1.5;if(e.af==='護盾')e.dr=0.5;if(e.af==='再生')e.reg=0.03}}
+ else if(kind==='boss')Object.assign(e,{k:2,r:28,hp:e.hp*45,spd:e.spd*0.7,dmg:e.dmg*2.5,xp:e.xp*100,c:'#e040fb'});
+ else if(kind==='fast')Object.assign(e,{ty:'fast',r:7,hp:e.hp*0.6,spd:e.spd*1.8,c:'#b45cff'});
+ else{const q=R(),pr=(d>=1?.06:0)+M.rng,pb=(d>=2?.04:0)+M.bomb;
+  if(q<pr)Object.assign(e,{ty:'rng',c:'#ff2d78',spd:e.spd*0.9,fcd:1+R()*2});
+  else if(q<pr+pb)Object.assign(e,{ty:'bomb',r:8,hp:e.hp*0.7,spd:e.spd*2.1,c:'#ff3b30'});
+  else if(q<pr+pb+.15)Object.assign(e,{ty:'fast',r:7,hp:e.hp*0.6,spd:e.spd*1.8,c:'#b45cff'});
+  else if(q<pr+pb+.25)Object.assign(e,{ty:'tank',r:13,hp:e.hp*3,spd:e.spd*0.67,c:'#c8602e',dmg:e.dmg*1.5,xp:e.xp*2})}
+ e.mhp=e.hp;g.E.push(e);return e;
+}
+const GS=48;const grid=new Map();
+function buildGrid(){grid.clear();for(const e of G.E){if(e.hp<=0)continue;const k=(Math.floor(e.x/GS)+500)*2048+Math.floor(e.y/GS)+500;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(e)}}
+function around(x,y,r,f){const x0=Math.floor((x-r-30)/GS),x1=Math.floor((x+r+30)/GS),y0=Math.floor((y-r-30)/GS),y1=Math.floor((y+r+30)/GS);
+ for(let gx=x0;gx<=x1;gx++)for(let gy=y0;gy<=y1;gy++){const a=grid.get((gx+500)*2048+gy+500);if(!a)continue;for(const e of a){if(e.hp<=0)continue;const dx=e.x-x,dy=e.y-y,rr=r+e.r;if(dx*dx+dy*dy<=rr*rr)f(e)}}}
+function nearest(x,y,range,skip){let b=null,bd=range*range;for(const e of G.E){if(e.hp<=0||(skip&&skip.has(e)))continue;const d=(e.x-x)**2+(e.y-y)**2;if(d<bd){bd=d;b=e}}return b}
+
+function hit(e,base,sl,ef){
+ if(e.hp<=0)return 0;
+ const sk=SK[sl.id],fm=sk.tags[0],el=sk.tags[1];const d=Math.hypot(e.x,e.y);const lc=Lc();
+ let inc=P.dmg+(P['dmg_'+el]||0)+(EL.has(el)?P.dmg_elem:0)+(P['dmg_'+fm]||0)+P.layer_inc*lc;
+ if(d<130)inc+=P.near;if(d>260)inc+=P.far;if(e.hp<e.mhp*.3)inc+=P.exec;if(G.sur>=15)inc+=P.surround;
+ inc+=Math.min(200,P.growth*Math.floor(G.kills/100));if(G.t>600)inc+=P.late;
+ if(P.cv_pf&&el==='phys')inc+=P.dmg_fire;if(P.cv_fc){if(el==='fire')inc+=P.dmg_cold;if(el==='cold')inc+=P.dmg_fire}
+ if(P.cv_ec&&EL.has(el))inc+=P.dmg_chaos;if(P.cv_mn&&fm==='minion')inc+=P.dmg_ring+P.dmg_proj+P.dmg_area;
+ if(P.cv_spd)inc+=spdB()*0.5;if(P.cv_armor)inc+=P.armor/5;if(P.cv_cdr)inc+=Math.min(60,P.cdr)*2;
+ let m=ef.more*P.x_dmg*G.hm*Math.pow((1+P.layer_more/100)*(1+ef.lmore/100),lc);
+ if(G.surge)m*=1+P.tide_more/100;
+ if(EL.has(el))m*=P.x_elem;if(el==='phys')m*=P.x_phys;if(fm==='proj')m*=P.x_proj;if(fm!=='minion')m*=P.x_nonminion;
+ if(d<130)m*=P.x_near*ef.near;if(d>260)m*=P.x_far*ef.far;if(e.hp<e.mhp*.3)m*=ef.exec;if(e.k>0)m*=ef.boss;
+ let v=base*sl.lvm*Math.max(0.1,1+inc/100)*m*(1+P.weaken/100+(e.sh>0?.2:0))*(1-e.dr);
+ if(R()*100<5+P.crit+ef.crit)v*=(150+P.critm+ef.critm+(P.cv_shard?P.shard:0))/100;
+ e.hp-=v;e.fl=0.08;
+ if(R()*100<P.ignite+ef.ign){e.ig=3;e.igd=Math.max(e.igd,v*0.4/3*(1+P.dot/100))}
+ if(sl.id==='nova'||R()*100<P.chill+ef.chill)e.ch=2*(1+P.dur/100);
+ if(R()*100<P.shock+ef.shock)e.sh=3*(1+P.dur/100);
+ const lch=P.leech+ef.leech;if(lch>0&&G.lb<G.mhp*0.04){const h=Math.min(v*lch/100,G.mhp*0.04-G.lb);G.lb+=h;G.hp=Math.min(G.mhp,G.hp+h)}
+ if(e.hp<=0)kill(e,ef);
+ return v;
+}
+function kill(e,ef){
+ const g=G;g.kills++;g.xp+=e.xp*(1+P.xp/100);
+ if(S.hero==='ash'&&!g.burn&&++g.ekill>=25-P.emb_need){g.ekill=0;if(++g.emb>=10){g.emb=0;g.burn=8+P.burn_dur;toast('焚身','#ff9f0a')}}
+ // shortcut: 擊殺回復每秒上限 2% 最大生命，避免高擊殺數直接無敵
+ const kh=(S.hero==='blood'?0.3+P.blood_heal:0)+P.onkill_heal;if(kh>0&&g.khb<g.mhp*0.02){const v=Math.min(g.mhp*kh/100,g.mhp*0.02-g.khb);g.khb+=v;g.hp=Math.min(g.mhp,g.hp+v)}
+ if(ef!==0&&R()*100<P.explode+(ef?ef.explode:0))g.expQ.push(e);
+ burst(e.x,e.y,e.c,e.k?14:4);
+ if(e.af==='分裂')for(let i=0;i<3;i++)spawn('fast',e.x+(R()-.5)*20,e.y+(R()-.5)*20);
+ if(e.k===1)g.shards+=2;
+ if(e.k===2)bossDrop();
+}
+function burst(x,y,c,n){if(G.silent)return;if(G.Pt.length>350)n=Math.min(n,1);for(let i=0;i<n;i++){const a=R()*6.28,s=40+R()*120;G.Pt.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,l:0.4+R()*0.3,c})}}
+
+function rollFrom(pool){const w={c:70,r:25,l:5};let tot=0;for(const id of pool)tot+=w[(SK[id]||SU[id]).r];let x=R()*tot;for(const id of pool){x-=w[(SK[id]||SU[id]).r];if(x<=0)return id}return pool[0]}
+function unlock(id,nm){if(!unl(id)){S.unl.push(id);G.newUnl.push(nm);toast(`解鎖：${nm}`,'#30d158')}}
+function bossDrop(quiet){
+ G.bossKill++;if(!quiet){G.shards+=Math.round(15*(1+0.15*Lc()));G.dust+=Math.round(1*G.rw)}
+ const pity=G.emptyT!=null&&G.t-G.emptyT>=300-ML('pity')*30;
+ const mul=1+P.bossdrop/100;
+ if(pity||G.bossKill===1||R()<0.2*mul){const free=SKK.filter(k=>!G.slots.some(s=>s.id===k));const id=rollFrom((pity||G.bossKill===1)&&free.length?free:SKK);unlock(id,SK[id].nm);acceptMain(id)}
+ if(R()<0.4*mul){const id=rollFrom(SUK);unlock(id,SU[id].nm);acceptSup(id)}
+ save();
+}
+function acceptMain(id){
+ const sk=SK[id];const have=G.slots.find(s=>s.id===id);
+ if(have){have.lv=Math.min(40,have.lv+3);tick(`${sk.nm} 重複掉落，等級 +3`,'#5ac8fa');recalc();return}
+ if(S.onlyFav&&!fav(id)){G.shards+=10;tick(`${sk.nm} 不在偏好，轉成 10 碎片`);return}
+ if(G.slots.length<G.slotN){G.slots.push(newSlot(id));toast(`獲得主技能：${sk.nm}`,'#ff9f0a');recalc();trackEmpty();return}
+ if(fav(id)){const i=G.slots.findIndex((s,j)=>j>0&&!fav(s.id));if(i>0){const old=G.slots[i];const ns=newSlot(id);ns.lv=Math.max(ns.lv,Math.floor(old.lv/2));ns.sup=old.sup.filter(u=>!SU[u].tags||SU[u].tags.some(t=>sk.tags.includes(t)));G.slots[i]=ns;toast(`${sk.nm} 取代 ${SK[old.id].nm}`,'#ff9f0a');recalc();return}}
+ G.shards+=10;tick(`${sk.nm} 沒有空槽，轉成 10 碎片`);
+}
+function acceptSup(id){
+ const u=SU[id];const ok=G.slots.filter(s=>s.sup.length<sockets()&&!s.sup.includes(id)&&(!u.tags||u.tags.some(t=>SK[s.id].tags.includes(t))));
+ if(S.onlyFav&&!fav(id)||!ok.length){G.shards+=4;tick(`輔助 ${u.nm} 無處可插，轉成 4 碎片`);return}
+ ok.sort((a,b)=>(fav(b.id)-fav(a.id))||(a.sup.length-b.sup.length));
+ ok[0].sup.push(id);tick(`輔助 ${u.nm} → ${SK[ok[0].id].nm}`,'#bf5af2');recalc();
+}
+
+function nextNode(){
+ for(const id of route()){if(G.alloc.has(id))continue;const p=bfsPath(G.alloc,id);if(p&&p.length)return p[0]}
+ const hs=HE[S.hero].sec;const dist=new Map(),prev=new Map(),q=[];
+ for(const s of G.alloc){dist.set(s,0);q.push(s)}
+ let best=null,bs=1e9;const gr=new Set();for(const i of G.alloc)if(N[i].t==='gate')gr.add(N[i].r);
+ for(let i=0;i<q.length;i++){const x=q[i],d=dist.get(x);if(d>60)break;
+  if(!G.alloc.has(x)){const n=N[x];let sc=d+(n.s!==hs?6:0)+({gate:gr.has(n.r)?20:-40,sock:P.socket<4?-6:20,note:-4,key:40,conv:-3,fork:-3,mu:G.slots.some(s=>s.id===n.sk)?-8:30,aura:-3,prism:G.alloc.has(n.cp)?-4:6,grow:-3,tide:-3,edge:12,meteor:-2,worm:2}[n.t]||0);
+   if(n.cl!=null&&G.alloc.has(CL[n.cl].c))sc-=3;if(sc<bs){bs=sc;best=x}}
+  for(const y of N[x].adj)if(!dist.has(y)&&!blocked(G.alloc,y)){dist.set(y,d+1);prev.set(y,x);q.push(y)}}
+ if(best==null)return null;let x=best;while(!G.alloc.has(prev.get(x)))x=prev.get(x);return x;
+}
+function levelUp(){
+ G.lv++;
+ if(G.lv%2===0){const id=nextNode();
+  if(id!=null){G.alloc.add(id);const n=N[id];if(n.t!=='small'&&n.t!=='star')tick(`✶ ${n.n}`,SEC[n.s].c);if(n.cl!=null){const c=CL[n.cl];if(c.m.every(i=>G.alloc.has(i)))tick(`✦ 星座完成：${c.nm}`,'#fff')}}}
+ if(G.lv%10===0)G.slots.forEach(s=>{if(s.lv<30)s.lv++});
+ recalc();if(VIEW==='tree')treeDirty=true;
+}
+function syncMinions(){
+ const keep=[];
+ G.slots.forEach((sl,i)=>{if(sl.id!=='skel')return;const n=Math.max(1,SK.skel.n0+P.minion+sl.ef.minion);const mine=G.Mn.filter(m=>m.si===i);
+  for(let j=0;j<n;j++)keep.push(mine[j]||{si:i,x:(R()-.5)*40,y:(R()-.5)*40,cd:0,tg:null})});
+ G.Mn=keep;
+}
+const spdB=()=>P.aspd+(G.burn?50:0)+(S.hero==='blood'&&G.hp<G.mhp*.5?P.blood_spd:0);
+function cdOf(sl){const ef=sl.ef;return SK[sl.id].cd*ef.cd/(1+(spdB()+ef.spd)/100)*(1-Math.min(60,P.cdr)/100)}
+function cast(sl,i){
+ const sk=SK[sl.id],ef=sl.ef;const am=Math.sqrt(Math.max(0.25,1+(P.area+ef.area)/100));
+ switch(sl.id){
+ case 'shot':{const t=nearest(0,0,480);if(!t)return false;const n=sk.n0+P.proj+ef.proj+(S.hero==='twin'?1:0);const a0=Math.atan2(t.y,t.x),spr=Math.min(1.4,0.13*(n-1));
+  for(let j=0;j<n;j++){const a=a0+(n>1?-spr/2+spr*j/(n-1):0);G.Pj.push({x:0,y:0,vx:Math.cos(a)*480,vy:Math.sin(a)*480,l:1.1,pr:1+P.pierce+ef.pierce,cn:P.chain+ef.chain,sl,hit:new Set(),rt:P.mu_shot?1:0})}return true}
+ case 'chain':{let t=nearest(0,0,320);if(!t)return false;const hitS=new Set();const pts=[[0,0]];let n=1+sk.n0+P.chain+ef.chain;
+  while(t&&n-->0){hitS.add(t);pts.push([t.x,t.y]);const px=t.x,py=t.y;hit(t,sk.base,sl,ef);
+   if(P.mu_chain){const x2=nearest(px,py,120,hitS);if(x2){hitS.add(x2);hit(x2,sk.base*0.7,sl,ef);G.Fx.push({k:'line',pts:[[px,py],[x2.x,x2.y]],c:'#9fd8ff',t:0,l:0.18})}}
+   t=nearest(px,py,170,hitS)}
+  G.Fx.push({k:'line',pts,c:'#9fd8ff',t:0,l:0.18});return true}
+ case 'nova':{const r=sk.rad*am;around(0,0,r,e=>hit(e,sk.base,sl,ef));if(P.mu_nova)for(let j=0;j<6;j++){const a=j*Math.PI/3+R();G.Pj.push({x:0,y:0,vx:Math.cos(a)*420,vy:Math.sin(a)*420,l:0.7,pr:1,cn:0,sl,hit:new Set(),bm:0.5})}G.Fx.push({k:'ring',x:0,y:0,r,c:'#9fe8ff',t:0,l:0.35});return true}
+ case 'slash':{const r=sk.rad*am;around(0,0,r,e=>hit(e,sk.base,sl,ef));if(P.mu_slash){around(0,0,r*1.8,e=>{if(Math.hypot(e.x,e.y)>r)hit(e,sk.base*0.5,sl,ef)});G.Fx.push({k:'arc',x:0,y:0,r:r*1.8,c:'#ffb3a8',t:0,l:0.2})}G.Fx.push({k:'arc',x:0,y:0,r,c:'#ffb3a8',t:0,l:0.2});return true}
+ case 'rain':{const n=sk.n0+ef.proj;if(!G.E.length)return false;for(let j=0;j<n;j++){const e=G.E[Math.floor(R()*G.E.length)];if(e.hp>0)G.Del.push({x:e.x,y:e.y,r:sk.rad*am,t:0.5,b:sk.base,sl,c:'#ff9f0a',fire:P.mu_rain>0})}return true}
+ case 'meteor':{const e=nearest(0,0,420);if(!e)return false;G.Del.push({x:e.x,y:e.y,r:sk.rad*am,t:0.8,b:sk.base,sl,c:'#ff453a'});
+  if(P.mu_meteor)for(let j=0;j<4;j++){const o=G.E[Math.floor(R()*G.E.length)];G.Del.push({x:o.x,y:o.y,r:sk.rad*am*0.6,t:0.8+R()*0.4,b:sk.base*0.35,sl,c:'#ff453a'})}return true}
+ case 'poison':{if(!G.E.length)return false;const e=G.E[Math.floor(R()*G.E.length)];const T=sk.dur*(1+P.dur/100)*(P.mu_poison?2:1);G.Gr.push({x:e.x,y:e.y,r:sk.rad*am,r0:sk.rad*am,t:T,T,gw:P.mu_poison>0,tk:0,b:sk.base,sl});return true}
+ }
+ return false;
+}
+
+function step(dt){
+ const g=G;g.t+=dt;g.d=g.d0+g.t/LAYER;
+ const L=Math.floor(g.d)+1;
+ if(L>g.L){g.L=L;g.lvAt[L]=g.lv;spawn('boss');
+  g.dust+=Math.round((3+Math.floor(L/2))*g.rw);
+  if(g.offer)pickMod(false);g.trans=1.4;
+  if(g.asc<8){g.asc++;tick(`昇華：${HE[S.hero].asc[g.asc-1][0]}`,'#ffd60a')}
+  toast(`第 ${L} 層・${biome(L)[0]}`,'#bf5af2');toast('首領出現','#ff453a',1);offerMod();recalc()}
+ if(g.offer&&(g.offer.t-=dt)<=0)pickMod(false);
+ if(g.trans>0)g.trans-=dt;
+ // 英雄機制
+ if(g.burn>0)g.burn=Math.max(0,g.burn-dt);
+ g.khb=Math.max(0,(g.khb||0)-g.mhp*0.02*dt);g.lb=Math.max(0,(g.lb||0)-g.mhp*0.04*dt);
+ let hm=1,tk=1;
+ if(S.hero==='ash'&&g.burn){hm*=2+P.burn_more/100;tk*=1-P.burn_dr/100}
+ const sun=Math.floor(g.t/10)%2===0,both=P.twin_both>0;
+ if(S.hero==='twin'){if(sun||both)hm*=1.25+P.sun_more/100;if(!sun||both)tk*=0.8-P.moon_dr/100}
+ if(S.hero==='blood')hm*=1+(0.6+P.blood_cap/100)*(1-g.hp/g.mhp);
+ tk*=P.x_taken;if(!g.surge)tk*=1-Math.min(50,P.calm_dr)/100;
+ g.hm=hm;
+ // 生成：深淵潮每 90 秒的最後 30 秒
+ const surge=(g.t%90)>=60;if(surge&&!g.surge)toast('深淵潮','#ff453a',1);g.surge=surge;
+ g.spawnAcc+=dt*(1.2+0.9*g.d)*(1+g.mv.cnt)*(surge?1+1.5*Math.min(1,(g.d/3)**2):1);
+ while(g.spawnAcc>=1){g.spawnAcc--;if(g.E.length<300)spawn()}
+ if((g.eliteT-=dt)<=0){g.eliteT=20/(1+g.mv.elite);spawn('elite')}
+ buildGrid();
+ const es=P.x_enemyspd;let sur=0,dmgIn=0;const cz=g.cz;for(const k in cz)cz[k]*=Math.pow(0.5,dt/2);
+ for(const e of g.E){
+  if(e.hp<=0)continue;e.age+=dt;
+  if(e.ig>0){e.ig-=dt;e.hp-=e.igd*dt;if(e.hp<=0){kill(e,null);continue}}
+  if(e.reg)e.hp=Math.min(e.mhp,e.hp+e.mhp*e.reg*dt);
+  if(e.ch>0)e.ch-=dt;if(e.sh>0)e.sh-=dt;if(e.fl>0)e.fl-=dt;
+  if(e.k===2&&!e.enr&&e.age>60){e.enr=1;e.dmg*=2;e.spd*=1.5;toast('首領狂暴','#ff453a',1)}
+  if(e.enr&&(e.sum=(e.sum||0)+dt)>5){e.sum=0;for(let i=0;i<6;i++)spawn()}
+  const d=Math.hypot(e.x,e.y)||1;if(d<160)sur++;
+  const stop=14+e.r;
+  if(e.ty==='rng'&&d<230&&(e.fcd-=dt)<=0){e.fcd=2.5;g.Bo.push({x:e.x,y:e.y,vx:-e.x/d*170,vy:-e.y/d*170,dmg:e.dmg*1.5})}
+  if(d>stop){const v=e.spd*es*(e.ch>0?0.7:1)*(e.ty==='rng'&&d<230?0.6:1)*dt;const mv=Math.min(v,d-stop);e.x-=e.x/d*mv;e.y-=e.y/d*mv}
+  else if(e.ty==='bomb'){const v=e.dmg*6;dmgIn+=v;cz.bomb+=v;e.hp=0;g.Fx.push({k:'ring',x:e.x,y:e.y,r:40,c:'#ff9f0a',t:0,l:0.3,f:1});burst(e.x,e.y,'#ff9f0a',8)}
+  else{const v=e.dmg*dt;dmgIn+=v;if(e.k===2)cz.boss+=v;else cz.contact+=v}
+ }
+ g.sur=sur;
+ // 環繞火球可以擋下遠程彈
+ const obs=[];for(const sl of g.slots)if(sl.ob)for(const o of sl.ob)obs.push(o);
+ for(const b of g.Bo){b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x*b.x+b.y*b.y<196){dmgIn+=b.dmg;cz.ranged+=b.dmg;b.dead=1}else for(const o of obs)if((o[0]-b.x)**2+(o[1]-b.y)**2<196){b.dead=1;break}}
+ g.Bo=g.Bo.filter(b=>!b.dead);
+ for(const e of g.E){if(e.hp<=0)continue;around(e.x,e.y,e.r,o=>{if(o===e)return;const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||.01,ov=e.r+o.r-d;if(ov>0){const p=ov*0.25;e.x+=dx/d*p;e.y+=dy/d*p}})}
+ // 深淵侵蝕：第 20 層起
+ const ero=Math.max(0,g.d-20);g.ero=ero;
+ const red=armorRed(Math.max(0,P.armor-ero*4));
+ const taken=dmgIn*(1-red)*tk;
+ if(!g.god)g.hp-=taken;g.dmgIn=taken;
+ g.thr=g.thr*0.98+0.02*(taken/dt/g.mhp);
+ g.hp=Math.min(g.mhp,g.hp+g.mhp*(0.006+regenEff()/100)*P.x_regen*Math.max(0,1-ero*0.08)*dt);
+ if(g.hp<=0&&P.cheat_death&&!g.cheated){g.cheated=true;g.hp=g.mhp*0.5;toast('不死之誓','#ff453a')}
+ if(g.hp<=0){endRun();return}
+ // 技能
+ g.slots.forEach((sl,i)=>{
+  if(sl.id==='orb'){const sk=SK.orb,ef=sl.ef;const n=sk.n0+ef.orb+P.orb_bonus;const am=Math.sqrt(Math.max(.25,1+(P.area+ef.area)/100));const rr=20+(sk.rad*am*(P.mu_orb?1.8:1)-20)*(0.5+0.5*Math.sin(g.t*2)),spd=3.4*(1+(spdB()+ef.spd)/100)*(P.mu_orb?0.7:1);
+   sl.ob=[];for(let j=0;j<n;j++){const a=g.t*spd+j*6.283/n;const ox=Math.cos(a)*rr,oy=Math.sin(a)*rr;sl.ob.push([ox,oy]);
+    around(ox,oy,18*am,e=>{if((e.hc[i]||0)<g.t){e.hc[i]=g.t+0.3;hit(e,sk.base,sl,ef)}})}
+   return}
+  if(sl.id==='skel'){const sk=SK.skel;for(const m of g.Mn){if(m.si!==i)continue;
+    if(!m.tg||m.tg.hp<=0||R()<dt*2)m.tg=nearest(m.x,m.y,500);
+    if(m.cd>0)m.cd-=dt;
+    if(m.tg){const dx=m.tg.x-m.x,dy=m.tg.y-m.y,d=Math.hypot(dx,dy)||1;if(d>m.tg.r+6){const v=Math.min(170*dt,d);m.x+=dx/d*v;m.y+=dy/d*v}else if(m.cd<=0){m.cd=cdOf(sl);const tg=m.tg;hit(tg,sk.base,sl,sl.ef);if(P.mu_skel){around(tg.x,tg.y,40,e=>{if(e!==tg)hit(e,sk.base*0.5,sl,sl.ef)});G.Fx.push({k:'ring',x:tg.x,y:tg.y,r:40,c:'#6cf2a0',t:0,l:0.2,f:1})}}}
+    else{m.x*=0.98;m.y*=0.98}}return}
+  sl.cd-=dt;if(sl.cd<=0){let ok=false;for(let c=0;c<sl.ef.cast;c++)ok=cast(sl,i)||ok;sl.cd=sl.cdm=ok?cdOf(sl):0.2}
+ });
+ for(const p of g.Pj){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.l<=0&&p.rt){p.rt=0;p.vx=-p.vx;p.vy=-p.vy;p.l=1.1;p.hit=new Set();p.pr=Math.max(p.pr,1)}if(p.l<=0)continue;
+  let tgt=null;around(p.x,p.y,5,e=>{if(!tgt&&!p.hit.has(e))tgt=e});
+  if(tgt){p.hit.add(tgt);hit(tgt,SK[p.sl.id].base*(p.bm||1),p.sl,p.sl.ef);
+   if(p.pr>0)p.pr--;else if(p.cn>0){p.cn--;const nt=nearest(p.x,p.y,220,p.hit);if(nt){const a=Math.atan2(nt.y-p.y,nt.x-p.x);p.vx=Math.cos(a)*480;p.vy=Math.sin(a)*480;p.l=0.8}else p.l=0}else p.l=0}}
+ g.Pj=g.Pj.filter(p=>p.l>0);
+ for(const d of g.Del){d.t-=dt;if(d.t<=0){around(d.x,d.y,d.r,e=>hit(e,d.b,d.sl,d.sl.ef));if(d.fire)g.Gr.push({x:d.x,y:d.y,r:d.r,t:2,tk:0,b:d.b*0.3,sl:d.sl,c:1});g.Fx.push({k:'ring',x:d.x,y:d.y,r:d.r,c:d.c,t:0,l:0.3,f:1})}}
+ g.Del=g.Del.filter(d=>d.t>0);
+ for(const gr of g.Gr){gr.t-=dt;gr.tk-=dt;if(gr.gw)gr.r=gr.r0*(1+0.6*(1-gr.t/gr.T));if(gr.tk<=0){gr.tk=0.25;around(gr.x,gr.y,gr.r,e=>hit(e,gr.b*0.25,gr.sl,gr.sl.ef))}}
+ g.Gr=g.Gr.filter(x=>x.t>0);
+ let guard=0;while(g.expQ.length&&guard++<120){const e=g.expQ.shift();const dm=e.mhp*0.1;g.Fx.push({k:'ring',x:e.x,y:e.y,r:70,c:'#ff6b3d',t:0,l:0.25,f:1});
+  around(e.x,e.y,70,o=>{if(o.hp<=0)return;o.hp-=dm*(1+P.weaken/100)*(1-o.dr);o.fl=.08;if(o.hp<=0)kill(o,0)})}
+ g.expQ.length=0;
+ g.E=g.E.filter(e=>e.hp>0);
+ while(g.xp>=xpNeed(g.lv)){g.xp-=xpNeed(g.lv);levelUp()}
+}
+// 護甲與回復有遞減效果，數值越高效益越低
+const armorRed=a=>0.6*(1-Math.exp(-a/50));
+const regenEff=()=>3*(1-Math.exp(-P.regen/3));
+const CAUSE={contact:'被怪物包圍',ranged:'被遠程怪擊倒',bomb:'被自爆怪炸死',boss:'被首領擊倒'};
+function endRun(){
+ const g=G;g.dead=true;const h=S.hero;
+ const layer=Math.floor(g.d)+1,ob=bestL(h);
+ g.offer=null;drawOffer();let sh=(g.shards+3*Math.floor(g.t/60))*(1+P.shard/100)*g.shB*(1+0.1*g.d0)*(1+0.25*S.pact.length);S.dust+=g.dust;
+ const rec=layer>ob;if(rec)sh+=50*(layer-ob);sh=Math.floor(sh);
+ S.shards+=sh;S.best[h]=Math.max(ob,layer);
+ const lv=S.lvl[h]||(S.lvl[h]={});for(const k in g.lvAt)lv[k]=Math.max(lv[k]||0,g.lvAt[k]);
+ const ohl=hlv(h);S.hxp[h]=(S.hxp[h]||0)+g.t/60*(1+0.1*layer);
+ let cz='contact';for(const k in g.cz)if(g.cz[k]>g.cz[cz])cz=k;
+ LAST={t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,boss:g.bossKill,unl:g.newUnl,rec,cause:CAUSE[cz],hup:hlv(h)>ohl};
+ save();autoT=S.auto?3:0;showOv();
+}
+
+// ================= 戰鬥畫面 =================
+const cv=$('cv'),cx=cv.getContext('2d');let DPR=1;
+function fit(c){const w=c.clientWidth,h=c.clientHeight;DPR=Math.min(2,window.devicePixelRatio||1);if(c.width!==Math.round(w*DPR)||c.height!==Math.round(h*DPR)){c.width=Math.round(w*DPR);c.height=Math.round(h*DPR)}return[w,h]}
+// 敵人：深紅/紫系，形狀代表類型（圓=普通、三角=快速、方=坦克、菱=遠程、尖刺=自爆）
+function epath(ty,r,k){cx.beginPath();
+ if(k===2){for(let i=0;i<16;i++){const a=i*Math.PI/8,rr=i%2?r*0.78:r;i?cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):cx.moveTo(rr,0)}cx.closePath();return}
+ if(ty==='fast'){cx.moveTo(r*1.3,0);cx.lineTo(-r*0.8,r*0.85);cx.lineTo(-r*0.4,0);cx.lineTo(-r*0.8,-r*0.85);cx.closePath()}
+ else if(ty==='tank'){cx.rect(-r*0.85,-r*0.85,r*1.7,r*1.7)}
+ else if(ty==='rng'){cx.moveTo(r*1.2,0);cx.lineTo(0,r*0.8);cx.lineTo(-r*1.2,0);cx.lineTo(0,-r*0.8);cx.closePath()}
+ else if(ty==='bomb'){for(let i=0;i<12;i++){const a=i*Math.PI/6,rr=i%2?r*0.55:r*1.15;i?cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):cx.moveTo(rr,0)}cx.closePath()}
+ else cx.arc(0,0,r,0,7)}
+const EIMG={n:'normal',fast:'fast',tank:'tank',rng:'ranged',bomb:'bomb'};
+function drawEnemy(e,sc){
+ cx.save();cx.translate(e.x,e.y);cx.rotate(Math.atan2(-e.y,-e.x));
+ if(e.k===2&&e.enr){cx.fillStyle='rgba(255,45,85,.22)';cx.beginPath();cx.arc(0,0,e.r+10,0,7);cx.fill()}
+ const st=e.fl>0?'#fff':e.ig>0?'#ff7043':e.ch>0?'#7fd3ff':e.c;
+ const im=artImg('enemies',e.k===2?'boss':e.k===1?'elite':EIMG[e.ty]);
+ if(im){const z=e.r*2.7;cx.drawImage(im,-z/2,-z/2,z,z);if(st!==e.c){cx.globalAlpha=e.fl>0?0.7:0.4;cx.fillStyle=st;cx.beginPath();cx.arc(0,0,e.r*0.9,0,7);cx.fill();cx.globalAlpha=1}}
+ else{epath(e.ty,e.r,e.k);cx.fillStyle=e.fl>0?'#fff':'#14060c';cx.fill();cx.strokeStyle=st;cx.lineWidth=e.k?3:2.2;cx.stroke()}
+ if(e.ty==='bomb'){cx.globalAlpha=0.45+0.35*Math.sin(G.t*12);cx.fillStyle='#ff3b30';cx.beginPath();cx.arc(0,0,e.r*0.45,0,7);cx.fill();cx.globalAlpha=1}
+ cx.restore();
+ if(e.k===1){cx.strokeStyle=e.af==='護盾'?'#5ac8fa':e.af==='分裂'?'#30d158':e.af==='再生'?'#ff375f':e.af==='疾速'?'#fff':'#d4a514';cx.lineWidth=2;cx.setLineDash([4,3]);cx.beginPath();cx.arc(e.x,e.y,e.r+5,0,7);cx.stroke();cx.setLineDash([])}
+ if(e.k){cx.fillStyle='rgba(0,0,0,.75)';cx.fillRect(e.x-e.r,e.y-e.r-10,e.r*2,4);cx.fillStyle=e.k===2?'#e040fb':'#ff2d55';cx.fillRect(e.x-e.r,e.y-e.r-10,e.r*2*Math.max(0,e.hp/e.mhp),4)}
+}
+// 英雄：白金核心 + 金色符文環 + 地面光圈，敵人永遠不用這組顏色
+function drawHero(sc){
+ const ac=G.burn?'#ff9f0a':'#ffd60a';
+ const hg=cx.createRadialGradient(0,0,6,0,0,46);hg.addColorStop(0,G.burn?'rgba(255,160,10,.55)':'rgba(255,230,150,.35)');hg.addColorStop(1,'rgba(255,230,150,0)');cx.fillStyle=hg;cx.beginPath();cx.arc(0,0,46,0,7);cx.fill();
+ cx.save();cx.rotate(G.t*0.8);cx.strokeStyle=ac;cx.lineWidth=1.6;cx.beginPath();cx.arc(0,0,24,0,7);cx.stroke();
+ cx.fillStyle=ac;for(let i=0;i<3;i++){const a=i*Math.PI*2/3;cx.save();cx.translate(Math.cos(a)*24,Math.sin(a)*24);cx.rotate(a);cx.beginPath();cx.moveTo(4,0);cx.lineTo(0,3);cx.lineTo(-4,0);cx.lineTo(0,-3);cx.closePath();cx.fill();cx.restore()}cx.restore();
+ const tok=artImg('heroes',S.hero+'_token');
+ if(tok)cx.drawImage(tok,-21,-21,42,42);else{cx.fillStyle='#fffdf5';cx.strokeStyle=ac;cx.lineWidth=3;cx.beginPath();cx.arc(0,0,14,0,7);cx.fill();cx.stroke()}
+ // 低血量警示
+ if(G.hp<G.mhp*0.35){cx.strokeStyle=`rgba(255,45,85,${0.4+0.4*Math.sin(G.t*10)})`;cx.lineWidth=3;cx.beginPath();cx.arc(0,0,30,0,7);cx.stroke()}
+}
+function drawRun(rdt){
+ const[w,h]=fit(cv);cx.setTransform(DPR,0,0,DPR,0,0);
+ const gr=cx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h)*0.7);gr.addColorStop(0,G?biome(G.L)[1]:'#0d0b16');gr.addColorStop(1,'#030305');cx.fillStyle=gr;cx.fillRect(0,0,w,h);
+ if(G&&G.surge){cx.fillStyle='rgba(255,40,40,.05)';cx.fillRect(0,0,w,h)}
+ if(!G)return;
+ const sc=Math.min(w,h-150)/2/360;cx.setTransform(DPR*sc,0,0,DPR*sc,DPR*w/2,DPR*(h/2+10));
+ cx.lineWidth=1/sc;cx.strokeStyle='rgba(255,255,255,.04)';for(const r of[130,260]){cx.beginPath();cx.arc(0,0,r,0,7);cx.stroke()}
+ for(const gq of G.Gr){cx.fillStyle=gq.c?'rgba(255,110,40,.16)':'rgba(140,90,220,.16)';cx.beginPath();cx.arc(gq.x,gq.y,gq.r,0,7);cx.fill()}
+ for(const d of G.Del){cx.strokeStyle=d.c;cx.lineWidth=2/sc;cx.beginPath();cx.arc(d.x,d.y,d.r*(1-d.t),0,7);cx.stroke()}
+ for(const e of G.E)drawEnemy(e,sc);
+ // 敵方子彈：暗核 + 洋紅外框，一眼可辨「要躲」
+ cx.lineWidth=1.6/sc;cx.strokeStyle='#ff2d55';cx.fillStyle='#1a0006';for(const b of G.Bo){cx.beginPath();cx.arc(b.x,b.y,4.5,0,7);cx.fill();cx.stroke()}
+ cx.strokeStyle='#fff';cx.lineWidth=1.2/sc;cx.fillStyle='#6cf2a0';for(const m of G.Mn){cx.beginPath();cx.arc(m.x,m.y,5.5,0,7);cx.fill();cx.stroke()}
+ // 我方投射物：亮暖色 + 拖尾
+ cx.strokeStyle='rgba(255,233,196,.35)';cx.lineWidth=3/sc;cx.beginPath();for(const p of G.Pj){cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.vx*0.03,p.y-p.vy*0.03)}cx.stroke();
+ cx.fillStyle='#fff6e0';for(const p of G.Pj){cx.beginPath();cx.arc(p.x,p.y,3.2,0,7);cx.fill()}
+ for(const sl of G.slots)if(sl.ob){cx.fillStyle=G.burn?'#fff3b0':'#ff9f0a';for(const[x,y]of sl.ob){cx.beginPath();cx.arc(x,y,10,0,7);cx.fill()}}
+ drawHero(sc);
+ if(G.trans>0){const k=G.trans/1.4;cx.globalAlpha=Math.sin(k*Math.PI)*0.55;cx.fillStyle='#000';cx.fillRect(-2000,-2000,4000,4000);cx.globalAlpha=Math.min(1,k);cx.strokeStyle='#bf5af2';cx.lineWidth=3;for(let j=0;j<4;j++){const r=(1-k)*0+((j*120+(1-k)*480)%480);cx.beginPath();cx.arc(0,0,480-r,0,7);cx.stroke()}cx.globalAlpha=1}
+ for(const f of G.Fx){f.t+=rdt;const a=Math.max(0,1-f.t/f.l);cx.globalAlpha=a;cx.strokeStyle=f.c;cx.lineWidth=(f.k==='arc'?6:2.5)/sc;
+  if(f.k==='line'){cx.beginPath();f.pts.forEach(([x,y],j)=>j?cx.lineTo(x,y):cx.moveTo(x,y));cx.stroke()}
+  else{cx.beginPath();cx.arc(f.x,f.y,f.r*(f.f?1:0.6+0.4*f.t/f.l),0,7);cx.stroke()}}
+ cx.globalAlpha=1;G.Fx=G.Fx.filter(f=>f.t<f.l);
+ for(const p of G.Pt){p.t+=rdt;p.x+=p.vx*rdt;p.y+=p.vy*rdt;cx.globalAlpha=Math.max(0,1-p.t/p.l);cx.fillStyle=p.c;cx.fillRect(p.x-1.5,p.y-1.5,3,3)}
+ cx.globalAlpha=1;G.Pt=G.Pt.filter(p=>p.t<p.l);
+}
+const skIcon=id=>ico('skills',id,40,'border-radius:9px');
+let slotSig='';
+function hud(){
+ if(!G)return;
+ $('h-layer').textContent=`第 ${Math.floor(G.d)+1} 層`;if(G.offer){const t=$('offer').querySelector('.ty');if(t)t.textContent=`選擇本層的深淵詞綴 · ${Math.ceil(G.offer.t)} 秒後自動選「穩」`}$('h-t').textContent=mmss(G.t);$('h-lv').textContent=G.lv;
+ const th=G.thr*100,tc=th<3?['#30d158','低']:th<10?['#ffd60a','中']:['#ff453a','高'];
+ $('h-thr').firstChild.style.background=tc[0];$('h-thr').lastChild.textContent='威脅 '+tc[1];
+ $('hpb').firstChild.style.width=Math.max(0,G.hp/G.mhp*100)+'%';$('hpb').lastChild.textContent=`${fmt(Math.max(0,G.hp))} / ${fmt(G.mhp)}`;
+ $('xpb').firstChild.style.width=(G.xp/xpNeed(G.lv)*100)+'%';
+ const nb=(Math.floor(G.d)+1-G.d)*LAYER;const sub=[`<span style="color:#d4b0ff">${biome(G.L)[0]}</span>`,`下一層 ${mmss(nb)}`];
+ if(S.hero==='ash')sub.push(G.burn?`焚身 ${Math.ceil(G.burn)} 秒`:`餘燼 ${G.emb}/10`);
+ if(S.hero==='twin')sub.push(P.twin_both?'日月同輝':Math.floor(G.t/10)%2===0?'日相':'月相');
+ if(G.mods.length)sub.push(`深淵詞綴 ×${G.mods.length}`);
+ if(G.ero>0)sub.push(`<span style="color:#ff453a">深淵侵蝕 ${Math.round(G.ero*8)}%</span>`);
+ sub.push(`碎片 ${G.shards}`);
+ $('h-sub').innerHTML=sub.join('<span style="opacity:.3">·</span>');
+ let html='';for(let i=0;i<6;i++){const sl=G.slots[i];
+  if(sl){const fr=SK[sl.id].cd?Math.max(0,Math.min(1,sl.cd/sl.cdm)):0;
+   html+=`<div class="sq" data-i="${i}"><div class="cdo" style="background:conic-gradient(rgba(0,0,0,.6) ${fr*360}deg,transparent 0)"></div>${skIcon(sl.id)}<span class="dots">${'●'.repeat(sl.sup.length)}<span style="color:#48484a">${'●'.repeat(Math.max(0,sockets()-sl.sup.length))}</span></span><span class="lv">${sl.lv}</span></div>`}
+  else html+=`<div class="sq e">${i<G.slotN?'空':ico('ui','lock',20,'opacity:.35')}</div>`}
+ $('slots').innerHTML=html;
+}
+document.querySelectorAll('#tabs button').forEach(b=>{b.querySelector('i').innerHTML=ico('ui','tab_'+b.dataset.v,22).replace(' class="ai"','')});
+$('slots').onclick=()=>{SKV.tab='run';go('skill')};
+function showOv(){
+ const o=$('ov');o.style.display='flex';const h=HE[S.hero];const bl=bestL(S.hero);
+ const maxD=maxStart(S.hero);const lv=S.lvl[S.hero]||{};
+ const opts=[];for(let d=1;d<=maxD;d++)if(d===1||lv[d])opts.push(d);
+ const cur=Math.min(S.startD[S.hero]||1,opts[opts.length-1]);
+ let r='';
+ if(LAST)r=`<div class="ty" style="margin-top:12px">上一局${LAST.rec?' · <span style="color:#ffd60a">新紀錄</span>':''}${LAST.cause?' · '+LAST.cause:''}</div><div class="kv"><div>到達<b>第 ${LAST.layer} 層</b></div><div>存活<b>${mmss(LAST.t)}</b></div><div>等級<b>${LAST.lv}</b></div><div>碎片<b>+${LAST.sh}</b></div><div>星塵<b>+${LAST.dust||0}</b></div><div>擊殺<b>${fmt(LAST.k)}</b></div></div>${LAST.unl.length?`<div class="sub">新解鎖：${LAST.unl.join('、')}</div>`:''}${LAST.hup?`<div class="sub" style="color:#ffd60a">英雄等級提升到 ${hlv(S.hero)}</div>`:''}`;
+ o.innerHTML=`<div class="card"><h2>${h.nm}</h2><div class="ty">英雄等級 ${hlv(S.hero)} · 最深第 ${bl} 層 · 碎片 ${S.shards} · 星塵 ${S.dust}</div>${r}
+  <div class="row"><span style="flex:1">起始層數</span><select id="sd">${opts.map(d=>`<option value="${d}" ${d===cur?'selected':''}>第 ${d} 層${d>1?`（碎片 +${(d-1)*10}%）`:''}</option>`).join('')}</select></div>
+  <div class="row" style="align-items:flex-start"><span style="flex:1">深淵契約<small class="sub">每條：星塵 +40%、碎片 +25%</small></span></div><div class="chips" style="padding:6px 0 0">${PACT.map((p,i)=>`<button class="${S.pact.includes(i)?'on':''}" data-pc="${i}" title="${p[1]}">${p[0]}・${p[1]}</button>`).join('')}</div>
+  <div class="row"><span style="flex:1">死亡後自動開始下一局</span><button class="tg ${S.auto?'on':''}" id="atg"></button></div>
+  <button class="btn" id="go" style="width:100%;margin-top:16px">${autoT>0?`${Math.ceil(autoT)} 秒後開始`:'開始'}</button></div>`;
+ $('go').onclick=()=>{autoT=0;startRun(+$('sd').value)};
+ o.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pc;S.pact=S.pact.includes(i)?S.pact.filter(x=>x!==i):[...S.pact,i];save();showOv()});
+ $('atg').onclick=()=>{S.auto=!S.auto;save();if(!S.auto)autoT=0;showOv();syncBtns()};
+}
+function syncBtns(){$('b-spd').textContent='×'+S.spd;$('b-auto').textContent='自動 '+(S.auto?'開':'關');$('b-auto').style.color=S.auto?'#30d158':'#fff'}
+$('b-spd').onclick=()=>{const l=spdList();S.spd=l[(l.indexOf(S.spd)+1)%l.length]||1;save();syncBtns()};
+$('b-auto').onclick=()=>{S.auto=!S.auto;save();syncBtns()};
+if(!spdList().includes(S.spd))S.spd=1;syncBtns();
+
+// ================= 天賦樹畫面 =================
+const tc=$('tc'),tx=tc.getContext('2d');
+const TV={x:0,y:0,z:0.2,sel:-1,q:''};let treeDirty=true;
+function curAlloc(){return G&&!G.dead?G.alloc:new Set([0])}
+function star(ctx,x,y,r,n,inner){ctx.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,rr=i%2?r*inner:r;i?ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):ctx.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath()}
+const LBP={key:4,gate:3,mu:3,fork:3,aura:3,note:2,conv:2,prism:2,sock:1,edge:1,grow:1,tide:1,meteor:1,worm:1};
+const TYC={conv:'#ff7a45',fork:'#ff9f0a',mu:'#bf5af2',aura:'#ffd60a',prism:'#ffffff',grow:'#6cf2a0',tide:'#64d2ff',edge:'#ff453a',meteor:'#ffd60a',worm:'#e040fb'};
+const TART={star:'star',note:'notable',key:'keystone',gate:'gate',sock:'socket',mu:'mutate',conv:'convert',aura:'aura',prism:'prism',fork:'fork',worm:'wormhole',grow:'growth',edge:'edge',tide:'tide',meteor:'meteor'};
+const TSZ={star:16,note:32,key:48,gate:44,sock:28,mu:36,conv:36,aura:38,prism:36,fork:36,worm:26,grow:24,edge:24,tide:24,meteor:24};
+const BIGT=new Set(['conv','fork','mu','aura','prism']);
+const LBY=n=>n.t==='key'?36:BIGT.has(n.t)||n.t==='note'||n.t==='gate'||n.t==='sock'?26:20;
+function drawTree(){
+ treeDirty=false;const[w,h]=fit(tc);tx.setTransform(DPR,0,0,DPR,0,0);tx.fillStyle='#04040a';tx.fillRect(0,0,w,h);
+ const z=TV.z;tx.setTransform(DPR*z,0,0,DPR*z,DPR*(w/2-TV.x*z),DPR*(h/2-TV.y*z));
+ // 星雲
+ SEC.forEach((s,i)=>{const a=secAng(i),x=Math.cos(a)*1100,y=Math.sin(a)*1100;const g=tx.createRadialGradient(x,y,0,x,y,1100);g.addColorStop(0,s.c+'1c');g.addColorStop(1,s.c+'00');tx.fillStyle=g;tx.beginPath();tx.arc(x,y,1100,0,7);tx.fill()});
+ tx.lineWidth=1/z;tx.strokeStyle='rgba(255,255,255,.05)';for(let k=0;k<5;k++){tx.beginPath();tx.arc(0,0,BAND[k][1]+20,0,7);tx.stroke()}
+ tx.setLineDash([6/z,10/z]);tx.strokeStyle='rgba(255,255,255,.04)';for(let s=0;s<8;s++){const a=secAng(s)+W8/2;tx.beginPath();tx.moveTo(Math.cos(a)*80,Math.sin(a)*80);tx.lineTo(Math.cos(a)*1980,Math.sin(a)*1980);tx.stroke()}tx.setLineDash([]);
+ const al=curAlloc(),rt=route(),qs=new Set(rt);
+ const minx=TV.x-w/2/z-40,maxx=TV.x+w/2/z+40,miny=TV.y-h/2/z-40,maxy=TV.y+h/2/z+40;
+ const vis=n=>n.x>minx&&n.x<maxx&&n.y>miny&&n.y<maxy;
+ const pass=(f,c,lw)=>{tx.strokeStyle=c;tx.lineWidth=lw;tx.beginPath();for(const[a,b]of EDGES){const A=N[a],B=N[b];if(A.t==='worm'&&B.t==='worm')continue;if(!vis(A)&&!vis(B))continue;if(!f(a,b))continue;tx.moveTo(A.x,A.y);tx.lineTo(B.x,B.y)}tx.stroke()};
+ pass(()=>true,'#262632',Math.max(1.5,1/z));
+ pass((a,b)=>(qs.has(a)||al.has(a))&&(qs.has(b)||al.has(b))&&!(al.has(a)&&al.has(b)),'#a8860c',Math.max(3,2/z));
+ pass((a,b)=>al.has(a)&&al.has(b),'#ffe9a8',Math.max(3.5,2.4/z));
+ // 蟲洞：選取或已點時才畫出遠方連線
+ for(const n of N)if(n.t==='worm'&&n.id<n.wp&&(TV.sel===n.id||TV.sel===n.wp||al.has(n.id)||al.has(n.wp))){const B=N[n.wp];tx.strokeStyle='#e040fb88';tx.lineWidth=Math.max(2,1.5/z);tx.setLineDash([10/z,8/z]);tx.beginPath();tx.moveTo(n.x,n.y);tx.quadraticCurveTo((n.x+B.x)*0.15,(n.y+B.y)*0.15,B.x,B.y);tx.stroke();tx.setLineDash([])}
+ // 完成的星座：外圈光暈
+ for(const c of CL){const C=N[c.c];if(!vis(C)||!c.m.every(i=>al.has(i)))continue;tx.strokeStyle=SEC[C.s].c+'55';tx.lineWidth=3;tx.beginPath();tx.arc(C.x,C.y,ORB[C.r-1]+12,0,7);tx.stroke()}
+ // 選取的黑洞：顯示作用半徑
+ for(const n of N)if(n.t==='aura'&&(TV.sel===n.id||al.has(n.id))&&vis(n)){tx.fillStyle='rgba(255,214,10,.05)';tx.strokeStyle='rgba(255,214,10,.35)';tx.lineWidth=1.5/z;tx.setLineDash([6/z,6/z]);tx.beginPath();tx.arc(n.x,n.y,AURA_R,0,7);tx.fill();tx.stroke();tx.setLineDash([])}
+ const q=TV.q,lbl=z>0.55,gly=z>0.3;
+ tx.textAlign='center';tx.textBaseline='middle';
+ const labs=[];
+ for(const n of N){if(!vis(n))continue;
+  const col=n.s<0?'#ffffff':SEC[n.s].c;const on=al.has(n.id),inq=qs.has(n.id);
+  const blk=!on&&blocked(al,n.id);let im=null;
+  if(TART[n.t]&&(im=artImg('nodes',TART[n.t]))){const z=TSZ[n.t]||22,tc=n.t==='note'||n.t==='star'?col:TYC[n.t]||col;
+   if(on){tx.fillStyle=tc+'40';tx.beginPath();tx.arc(n.x,n.y,z*0.75,0,7);tx.fill()}
+   else if(inq){tx.strokeStyle='#d4a514';tx.lineWidth=2.5;tx.beginPath();tx.arc(n.x,n.y,z*0.62,0,7);tx.stroke()}
+   tx.globalAlpha=on?1:blk?0.18:inq?0.75:0.42;tx.drawImage(im,n.x-z/2,n.y-z/2,z,z);tx.globalAlpha=1;
+   if(n.t==='note'&&gly){tx.fillStyle=on?'#fff':col;tx.font='bold 13px sans-serif';tx.fillText(n.g,n.x,n.y+1)}
+   if(n.g==='淵'&&n.t==='note'){tx.strokeStyle='#ff375f';tx.lineWidth=2;tx.beginPath();tx.arc(n.x,n.y,z*0.52,0,7);tx.stroke()}
+   if(blk){tx.strokeStyle='#ff453a';tx.lineWidth=2;tx.beginPath();tx.moveTo(n.x-z/3,n.y-z/3);tx.lineTo(n.x+z/3,n.y+z/3);tx.stroke()}}
+  else if(n.t==='small'){tx.fillStyle=on?col:inq?'#6b5510':'#33333f';tx.beginPath();tx.arc(n.x,n.y,4,0,7);tx.fill()}
+  else if(n.t==='star'){star(tx,n.x,n.y,on?8:7,4,0.4);tx.fillStyle=on?col:inq?'#a8860c':'#4a4a5c';tx.fill()}
+  else if(TYC[n.t]){const big=BIGT.has(n.t),r=big?14:10,tc=TYC[n.t];
+   if(on){tx.fillStyle=tc+'33';tx.beginPath();tx.arc(n.x,n.y,r+8,0,7);tx.fill()}
+   tx.beginPath();if(n.t==='prism'){tx.moveTo(n.x,n.y-r-2);tx.lineTo(n.x+r+1,n.y+r*0.8);tx.lineTo(n.x-r-1,n.y+r*0.8);tx.closePath()}else if(n.t==='edge'||n.t==='mu'){star(tx,n.x,n.y,r+2,n.t==='mu'?8:4,n.t==='mu'?0.82:0.62)}else tx.arc(n.x,n.y,r,0,7);
+   tx.fillStyle=on?tc:'#101018';tx.fill();tx.strokeStyle=blk?'#55303a':inq&&!on?'#d4a514':tc;tx.lineWidth=2.5;tx.stroke();
+   if(gly){tx.fillStyle=on?'#000':blk?'#55303a':tc;tx.font=`bold ${big?13:10}px sans-serif`;tx.fillText(n.g,n.x,n.y+(n.t==='prism'?3:1))}
+   if(blk){tx.strokeStyle='#ff453a';tx.lineWidth=2;tx.beginPath();tx.moveTo(n.x-r,n.y-r);tx.lineTo(n.x+r,n.y+r);tx.stroke()}}
+  else if(n.t==='note'){
+   if(on){tx.fillStyle=col+'33';tx.beginPath();tx.arc(n.x,n.y,22,0,7);tx.fill()}
+   tx.fillStyle=on?col:'#14141c';tx.beginPath();tx.arc(n.x,n.y,13,0,7);tx.fill();
+   tx.strokeStyle=inq&&!on?'#d4a514':n.g==='淵'?'#ff375f':col+(on?'':'99');tx.lineWidth=2.5;tx.stroke();
+   if(gly){tx.fillStyle=on?'#000':col;tx.font='bold 13px sans-serif';tx.fillText(n.g,n.x,n.y+1)}}
+  else if(n.t==='key'){
+   if(on){tx.fillStyle='rgba(255,214,10,.2)';tx.beginPath();tx.arc(n.x,n.y,34,0,7);tx.fill()}
+   tx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;i?tx.lineTo(n.x+Math.cos(a)*22,n.y+Math.sin(a)*22):tx.moveTo(n.x+22,n.y)}tx.closePath();
+   tx.fillStyle=on?'#ffd60a':'#1c1708';tx.fill();tx.strokeStyle=inq&&!on?'#d4a514':'#d4b45a';tx.lineWidth=3;tx.stroke();
+   if(gly){tx.fillStyle=on?'#000':'#ffd60a';tx.font='bold 15px sans-serif';tx.fillText('◆',n.x,n.y+1)}}
+  else if(n.t==='gate'){
+   if(on){tx.fillStyle=col+'40';tx.beginPath();tx.arc(n.x,n.y,30,0,7);tx.fill()}
+   star(tx,n.x,n.y,20,4,0.42);tx.fillStyle=on?col:'#101018';tx.fill();tx.strokeStyle=inq&&!on?'#d4a514':col;tx.lineWidth=2.5;tx.stroke()}
+  else if(n.t==='sock'){tx.fillStyle=on?'#5ac8fa':'#0f1a20';tx.strokeStyle=inq&&!on?'#d4a514':'#5ac8fa';tx.lineWidth=2.5;tx.beginPath();tx.rect(n.x-10,n.y-10,20,20);tx.fill();tx.stroke();
+   if(gly){tx.fillStyle=on?'#000':'#5ac8fa';tx.font='bold 11px sans-serif';tx.fillText('孔',n.x,n.y+1)}}
+  else if(n.t==='root'){tx.fillStyle='#04040a';tx.strokeStyle=col;tx.lineWidth=2;tx.beginPath();tx.arc(n.x,n.y,8,0,7);tx.fill();tx.stroke()}
+  else{const g=tx.createRadialGradient(0,0,0,0,0,40);g.addColorStop(0,'#fff');g.addColorStop(0.4,'rgba(200,190,255,.6)');g.addColorStop(1,'rgba(120,90,255,0)');tx.fillStyle=g;tx.beginPath();tx.arc(0,0,40,0,7);tx.fill()}
+  if(q&&(n.n.includes(q)||ndesc(n).some(s=>s.includes(q)))){tx.strokeStyle='#ff375f';tx.lineWidth=3/z;tx.beginPath();tx.arc(n.x,n.y,26,0,7);tx.stroke()}
+  if(n.id===TV.sel){tx.strokeStyle='#fff';tx.lineWidth=2/z;tx.beginPath();tx.arc(n.x,n.y,n.t==='small'||n.t==='star'?11:28,0,7);tx.stroke()}
+  if(lbl&&LBP[n.t]&&n.r<=ringCap())labs.push(n);
+ }
+ // 尚未擴展的外環蓋上暗幕
+ if(ringCap()<5){const r0=BAND[ringCap()][0]-25;tx.fillStyle='rgba(4,4,10,.78)';tx.beginPath();tx.arc(0,0,2300,0,7);tx.arc(0,0,r0,0,7,true);tx.fill();
+  tx.fillStyle='#8e8e93';tx.font=`${Math.max(14,13/z)}px sans-serif`;tx.fillText(`第 ${ringCap()+1} 環以外：到「星核」購買星圖擴展後開放`,0,-r0-30)}
+ // 標籤：依重要度排序，在螢幕座標避開重疊與頂部工具列
+ labs.sort((A,B)=>LBP[B.t]-LBP[A.t]||(TV.sel===B.id)-(TV.sel===A.id));const placed=[];
+ for(const n of labs){const fs=n.t==='key'?13:11;tx.font=`${fs}px sans-serif`;const tw=tx.measureText(n.n).width*z,th=fs*z+2;
+  const sx=(n.x-TV.x)*z+w/2,sy=(n.y+LBY(n)-TV.y)*z+h/2;const r=[sx-tw/2-2,sy-th/2,sx+tw/2+2,sy+th/2];
+  if(r[1]<82)continue;if(placed.some(p=>r[0]<p[2]&&r[2]>p[0]&&r[1]<p[3]&&r[3]>p[1]))continue;placed.push(r);
+  tx.fillStyle=n.t==='key'?'#ffd60a':'#c7c7cc';tx.fillText(n.n,n.x,n.y+LBY(n))}
+ if(z<0.2){tx.font=`bold ${22/z}px sans-serif`;SEC.forEach((s,i)=>{const a=secAng(i),r=2150;tx.fillStyle=s.c+'cc';tx.fillText(s.n,Math.cos(a)*r,Math.sin(a)*r)})}
+ tx.textAlign='left';tx.textBaseline='alphabetic';
+ const used=G&&!G.dead?G.alloc.size-1:0;
+ $('tpts').textContent=`每 2 級 1 點 · 路線 ${rt.length} 點${G&&!G.dead?` · 已點 ${used}`:''} · 全樹 ${N.length} 點、${NOTES} 個重要天賦`;
+}
+function tInfo(){
+ const el=$('tinfo');const n=N[TV.sel];if(!n){el.style.display='none';return}
+ const rt=route(),qi=rt.indexOf(n.id),al=curAlloc();
+ let st,act='';
+ if(al.has(n.id))st='已點';
+ else if(qi>=0){st=`路線第 ${qi+1} 點`;act=`<button class="btn s" id="trm">從這點起移除路線</button>`}
+ else{const p=bfsPath(new Set([...al,...rt]),n.id);st=p?`加入路線需要 ${p.length} 點`:blocked(new Set([...al,...rt]),n.id)?'已選了互斥的另一條路':'無法到達';if(p)act=`<button class="btn s p" id="tadd">加入路線（+${p.length}）</button>`}
+ el.style.display='block';
+ el.innerHTML=`<h4 style="color:${n.s<0?'#fff':n.t==='key'?'#ffd60a':SEC[n.s].c}">${n.n}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+'扇區 · 第 '+n.r+' 環':''} · ${st}</div><ul>${ndesc(n).map(s=>`<li>${s}</li>`).join('')||'<li>起點</li>'}</ul>${n.cl!=null?(()=>{const c=CL[n.cl],have=new Set([...al,...rt]),k=c.m.filter(i=>have.has(i)).length;return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${k===c.m.length?'（已完成）':''}</div><div class="ty">點滿整座星座：${c.st.map(([a,b])=>descStat(a,b)).join('、')}</div>`})():''}<div class="bt">${act}<button class="btn s" id="tx">關閉</button></div>`;
+ if($('tadd'))$('tadd').onclick=()=>{const p=bfsPath(new Set([...curAlloc(),...route()]),n.id);if(p){route().push(...p);save();treeDirty=true;tInfo()}};
+ if($('trm'))$('trm').onclick=()=>{route().splice(route().indexOf(n.id));save();treeDirty=true;tInfo()};
+ $('tx').onclick=()=>{TV.sel=-1;treeDirty=true;tInfo()};
+}
+(function treeInput(){
+ const pts=new Map();let moved=0,pd=0,pz=0;
+ tc.addEventListener('pointerdown',e=>{tc.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size===2){const[a,b]=[...pts.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);pz=TV.z}});
+ tc.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId);const dx=e.clientX-o[0],dy=e.clientY-o[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===1){moved+=Math.abs(dx)+Math.abs(dy);TV.x-=dx/TV.z;TV.y-=dy/TV.z;treeDirty=true}
+  else if(pts.size===2){moved=99;const[a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);TV.z=Math.max(0.06,Math.min(3,pz*d/pd));treeDirty=true}});
+ const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+  if(moved<8&&pts.size===0){const r=tc.getBoundingClientRect();const wx=TV.x+(e.clientX-r.left-r.width/2)/TV.z,wy=TV.y+(e.clientY-r.top-r.height/2)/TV.z;
+   let best=-1,bd=Math.max(24,18/TV.z)**2;for(const n of N){const d=(n.x-wx)**2+(n.y-wy)**2;if(d<bd){bd=d;best=n.id}}TV.sel=best;treeDirty=true;tInfo()}};
+ tc.addEventListener('pointerup',up);tc.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
+ tc.addEventListener('wheel',e=>{e.preventDefault();const r=tc.getBoundingClientRect();const mx=e.clientX-r.left-r.width/2,my=e.clientY-r.top-r.height/2;const wx=TV.x+mx/TV.z,wy=TV.y+my/TV.z;TV.z=Math.max(0.06,Math.min(3,TV.z*Math.exp(-e.deltaY*0.0015)));TV.x=wx-mx/TV.z;TV.y=wy-my/TV.z;treeDirty=true},{passive:false});
+})();
+$('tq').oninput=e=>{TV.q=e.target.value.trim();treeDirty=true};
+$('tcen').onclick=()=>{TV.x=0;TV.y=0;TV.z=0.2;treeDirty=true};
+$('tclr').onclick=()=>{if(confirm('清除這位英雄的天賦路線？')){S.route[S.hero]=[];save();treeDirty=true;tInfo()}};
+
+// ================= 技能畫面 =================
+const SKV={tab:'main',tag:'all',onlyU:false,onlyF:false};
+function supIcon(id){return ico('supports',id,20,'display:inline-block;vertical-align:middle')}
+function card(id,isMain){
+ const s=isMain?SK[id]:SU[id],u=unl(id);
+ const bg=isMain?TAGC[s.tags[1]]:({c:'#8e8e93',r:'#5ac8fa',l:'#ff9f0a'})[s.r];
+ return`<div class="cd r${s.r} ${u?'':'lock'}" data-id="${id}">${fav(id)?'<span class="st">★</span>':''}${isMain&&S.seal[id]?`<span class="cnt">刻印 ${S.seal[id]}</span>`:''}${ico(isMain?'skills':'supports',id,46)}<div class="nm">${u?s.nm:'？？？'}</div><div class="sub">${RAR[s.r]}</div></div>`;
+}
+function rSkill(){
+ let h=`<div class="seg">${[['run','本局'],['main','主技能'],['sup','輔助'],['seal','刻印']].map(([k,n])=>`<button data-tab="${k}" class="${SKV.tab===k?'on':''}">${n}</button>`).join('')}</div>`;
+ if(SKV.tab==='run'){
+  if(!G||G.dead)h+=`<div class="box"><div class="li"><div class="m">還沒開始戰鬥<small>開局後，這裡會顯示本局的技能、輔助與深淵詞綴</small></div></div></div>`;
+  else{
+   h+=`<div class="box"><h3>技能槽 ${G.slots.length}/${G.slotN} · 輔助孔 ${sockets()} 個</h3>${G.slots.map((s,i)=>`<div class="li">${ico('skills',s.id,40)}<div class="m"><b class="">${SK[s.id].nm}</b> <span class="sub" style="display:inline">Lv ${s.lv}</span><div>${s.sup.map(u=>`<span class="tag" style="color:#d4b0ff">${SU[u].nm}</span>`).join('')||'<span class="sub">沒有輔助</span>'}</div></div></div>`).join('')}</div>`;
+   h+=`<div class="box"><h3>深淵詞綴</h3>${G.mods.length?G.mods.map(m=>`<div class="li"><div class="m">${m}</div></div>`).join(''):'<div class="li"><div class="m sub">還沒有詞綴，第 2 層開始每層加一條</div></div>'}</div>`;
+   h+=`<div class="box"><h3>昇華 ${G.asc}/8</h3>${HE[S.hero].asc.map((a,i)=>`<div class="li" style="${i<G.asc?'':'opacity:.35'}"><div class="m">${a[0]}<small>${a[1].map(([k,v])=>descStat(k,v)).join('；')}</small></div></div>`).join('')}</div>`;
+  }
+ } else if(SKV.tab==='main'||SKV.tab==='sup'){
+  const isM=SKV.tab==='main',pool=isM?SKK:SUK,src=isM?SK:SU;
+  const tags=isM?['all','fire','cold','light','phys','chaos','orbit','proj','area','ring','minion']:['all','phys','fire','proj','area','orbit','minion','none'];
+  const TN=Object.assign({all:'全部',none:'通用'},TAGN);
+  h+=`<div class="chips">${tags.map(t=>`<button data-tag="${t}" class="${SKV.tag===t?'on':''}">${TN[t]}</button>`).join('')}<button data-tg="u" class="${SKV.onlyU?'on':''}">已解鎖</button><button data-tg="f" class="${SKV.onlyF?'on':''}">★ 偏好</button></div>`;
+  const list=pool.filter(id=>{const s=src[id];if(SKV.onlyU&&!unl(id))return false;if(SKV.onlyF&&!fav(id))return false;if(SKV.tag==='all')return true;if(SKV.tag==='none')return!s.tags;return s.tags?s.tags.includes(SKV.tag)||(!isM&&SKV.tag==='fire'&&s.tags.includes('cold')&&false):false});
+  const nU=pool.filter(unl).length;
+  h+=`<div class="sub" style="margin:0 2px 8px">已解鎖 ${nU}/${pool.length} · 點卡片看詳情</div><div class="grid">${list.map(id=>card(id,isM)).join('')||'<div class="sub">沒有符合的技能</div>'}</div>`;
+  h+=`<div class="box" style="margin-top:12px"><div class="li"><div class="m">只收偏好<small>開啟後，沒標 ★ 的掉落一律轉成碎片</small></div><button class="tg ${S.onlyFav?'on':''}" id="ofav"></button></div></div>`;
+ } else {
+  const sealable=SKK.filter(id=>(S.seal[id]||0)>0);
+  h+=`<div class="box"><h3>技能碎片</h3><div class="li"><div class="m"><b style="font-size:22px">${S.shards}</b><small>來自首領、精英、存活時間與新紀錄</small></div></div></div>`;
+  h+=`<div class="box"><h3>刻印欄 · 技能槽開啟時直接放入，用完就消失</h3>${S.load.map((L,i)=>`<div class="li"><div class="m">刻印 ${i+1}</div><select data-ld="${i}"><option value="">不使用</option>${sealable.map(id=>`<option value="${id}" ${L.id===id?'selected':''}>${SK[id].nm} ×${S.seal[id]}</option>`).join('')}</select><select data-ls="${i}">${[2,3,4,5,6].map(k=>`<option value="${k}" ${L.slot===k?'selected':''}>第 ${k} 槽</option>`).join('')}</select></div>`).join('')}</div>`;
+  const cr=SKK.filter(unl);
+  h+=`<div class="box"><h3>合成刻印（普通 600 · 稀有 1500 · 傳說 4000）</h3>${cr.map(id=>`<div class="li">${ico('skills',id,36)}<div class="m">${SK[id].nm}<small>持有 ${S.seal[id]||0}</small></div><button class="btn s p" data-craft="${id}" ${S.shards<SEAL_COST[SK[id].r]?'disabled':''}>${SEAL_COST[SK[id].r]}</button></div>`).join('')}</div>`;
+ }
+ $('sk').innerHTML=h;
+}
+function openSheet(id){
+ const isM=!!SK[id],s=isM?SK[id]:SU[id],u=unl(id);
+ let compat='';
+ if(isM)compat=`可用輔助：${SUK.filter(k=>!SU[k].tags||SU[k].tags.some(t=>s.tags.includes(t))).filter(unl).map(k=>SU[k].nm).join('、')||'（尚未解鎖任何可用輔助）'}`;
+ else compat=`可輔助：${s.tags?SKK.filter(k=>s.tags.some(t=>SK[k].tags.includes(t))).map(k=>SK[k].nm).join('、'):'全部主技能'}`;
+ $('sheet').innerHTML=`<h4 class="r-${s.r}" style="color:${({c:'#fff',r:'#5ac8fa',l:'#ff9f0a'})[s.r]}">${u?s.nm:'未解鎖'}</h4><div class="ty">${isM?'主技能':'輔助技能'} · ${RAR[s.r]}${s.tags?' · '+s.tags.map(t=>TAGN[t]).join('、'):' · 通用'}</div>
+  <ul><li>${u?s.d:'首領掉落後永久解鎖'}</li>${u?`<li class="sub" style="display:list-item">${compat}</li>`:''}</ul>
+  <div class="bt"><button class="btn s" id="sfav">${fav(id)?'取消偏好':'★ 設為偏好'}</button>${isM&&u?`<button class="btn s p" id="scraft" ${S.shards<SEAL_COST[s.r]?'disabled':''}>合成刻印（${SEAL_COST[s.r]}）</button>`:''}<button class="btn s" id="sclose">關閉</button></div>`;
+ $('sheet').style.display=$('sheetBg').style.display='block';
+ $('sfav').onclick=()=>{S.fav=fav(id)?S.fav.filter(x=>x!==id):[...S.fav,id];save();rSkill();openSheet(id)};
+ if($('scraft'))$('scraft').onclick=()=>{const c=SEAL_COST[s.r];if(S.shards>=c){S.shards-=c;S.seal[id]=(S.seal[id]||0)+1;save();rSkill();openSheet(id)}};
+ $('sclose').onclick=closeSheet;
+}
+function closeSheet(){$('sheet').style.display=$('sheetBg').style.display='none'}
+$('sheetBg').onclick=closeSheet;
+$('sk').addEventListener('click',e=>{
+ const c=e.target.closest('.cd');if(c){openSheet(c.dataset.id);return}
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.tab){SKV.tab=b.dataset.tab;SKV.tag='all'}
+ else if(b.dataset.tag)SKV.tag=b.dataset.tag;
+ else if(b.dataset.tg==='u')SKV.onlyU=!SKV.onlyU;
+ else if(b.dataset.tg==='f')SKV.onlyF=!SKV.onlyF;
+ else if(b.dataset.craft){const id=b.dataset.craft,c=SEAL_COST[SK[id].r];if(S.shards>=c){S.shards-=c;S.seal[id]=(S.seal[id]||0)+1}}
+ else if(b.id==='ofav')S.onlyFav=!S.onlyFav;
+ save();rSkill()});
+$('sk').addEventListener('change',e=>{const t=e.target;if(t.dataset.ld!=null)S.load[+t.dataset.ld].id=t.value;if(t.dataset.ls!=null)S.load[+t.dataset.ls].slot=+t.value;save()});
+
+// ================= 星核（局外升級） =================
+function rMeta(){
+ const busy=G&&!G.dead;
+ let h=`<div class="box"><div class="li">${ico('ui','stardust',30)}<div class="m"><b style="font-size:20px">${S.dust}</b> 星塵<small>每抵達新的一層，以及擊敗首領時獲得。深淵契約可以加成。</small></div>${ico('ui','shard',26)}<div style="text-align:right"><b>${S.shards}</b><small>碎片</small></div></div></div>`;
+ if(busy)h+=`<div class="sub" style="padding:0 4px 10px">戰鬥進行中：購買的升級從下一局開始生效。</div>`;
+ h+=`<div class="box"><h3>星核祭壇</h3>${META.map(m=>{const l=ML(m.id),mx=l>=m.max,c=mx?0:m.c(l);
+  return`<div class="li"><div class="m"><b>${m.nm}</b> <span class="sub" style="display:inline">${l}/${m.max}</span><small>${m.d(l)}${mx?'':`<br><span style="color:#5ac8fa">下一級：${m.nx?m.nx(l):m.d(l+1)}</span>`}</small></div>${mx?'<span class="sub">已滿</span>':`<button class="btn s p" data-mt="${m.id}" ${S.dust<c?'disabled':''}>${c} 星塵</button>`}</div>`}).join('')}</div>`;
+ const su=SUK.filter(unl);
+ h+=`<div class="box"><h3>輔助精煉（碎片）· 每級讓插著它的主技能 +1 級</h3>${su.length?su.map(id=>{const l=S.refine[id]||0,mx=l>=REF_MAX,c=refCost(l);
+  return`<div class="li">${supIcon(id)}<div class="m"><b>${SU[id].nm}</b> <span class="sub" style="display:inline">精煉 ${l}/${REF_MAX}</span><small>${SU[id].d}</small></div>${mx?'<span class="sub">已滿</span>':`<button class="btn s" data-rf="${id}" ${S.shards<c?'disabled':''}>${c} 碎片</button>`}</div>`}).join(''):'<div class="li"><small>還沒有解鎖任何輔助技能，首領有機率掉落。</small></div>'}</div>`;
+ $('me').innerHTML=h;
+ $('me').querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{const m=META.find(x=>x.id===b.dataset.mt),l=ML(m.id),c=m.c(l);if(l>=m.max||S.dust<c)return;S.dust-=c;S.meta[m.id]=l+1;save();treeDirty=true;rMeta()});
+ $('me').querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const id=b.dataset.rf,l=S.refine[id]||0,c=refCost(l);if(l>=REF_MAX||S.shards<c)return;S.shards-=c;S.refine[id]=l+1;save();if(G&&!G.dead)recalc();rMeta()});
+}
+// 離線收益：需要星核共振
+(function offline(){const lv=ML('idle');if(!lv||!S.seen)return;const mins=Math.min(lv*120,(Date.now()-S.seen)/60000);if(mins<5)return;
+ const b=Math.max(1,...Object.values(S.best));const sh=Math.floor(mins*(1+b)*0.4),du=Math.floor(mins/20*(1+b/5));
+ S.shards+=sh;S.dust+=du;save();setTimeout(()=>toast(`離線收益：碎片 +${sh}、星塵 +${du}`,'#5ac8fa'),600)})();
+
+// ================= 英雄畫面 =================
+function rHero(){
+ const busy=G&&!G.dead;
+ $('he').innerHTML=Object.entries(HE).map(([k,h])=>{const sel=S.hero===k,hl=hlv(k);const need=2*(hl+1)**2,have=S.hxp[k]||0;
+  return`<div class="box" style="${sel?'box-shadow:0 0 0 2px '+SEC[h.sec].c:''}"><div class="li">${ico('heroes',k+'_portrait',52)}<div class="m"><b style="font-size:17px">${h.nm}</b>${sel?' <span class="tag">使用中</span>':''}<small>英雄等級 ${hl}${hl<50?`（${Math.floor(have)}/${need} 分鐘）`:''} · 最深第 ${bestL(k)} 層 · 傷害與生命 +${hl}%</small></div><button class="btn s ${sel?'':'p'}" data-hero="${k}" ${busy||sel?'disabled':''}>${sel?'已選':'選擇'}</button></div>
+  <div class="li"><div class="m"><small style="color:#d1d1d6">本命技能：${SK[h.sig].nm} · 親和：${h.aff.map(t=>TAGN[t]).join('、')}（技能等級 +2）</small><small>${h.d}</small></div></div>
+  <div class="li"><div class="m"><small>昇華（每通過一層得 1 點）：${h.asc.map(a=>a[0]).join(' → ')}</small></div></div></div>`}).join('')+(busy?'<div class="sub" style="text-align:center">戰鬥中不能更換英雄</div>':'');
+}
+$('he').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.hero)return;S.hero=b.dataset.hero;LAST=null;save();rHero();showOv();treeDirty=true});
+
+// ================= 說明 =================
+function rHelp(){
+ const sec=(t,ps)=>`<div class="box"><h3>${t}</h3>${ps.map(p=>`<p>${p}</p>`).join('')}</div>`;
+ $('hp').innerHTML=
+ sec('玩法',['英雄固定在畫面中央，自動施放技能。怪物從四面八方進攻，越來越強。金白色的是你，深紅與紫色的是敵人。','升級不選能力，<b>每 2 級得到 1 個天賦點</b>。天賦點會照你預排的路線自動點下去；路線用完時，會自動往附近的星門、輔助孔、星座與重要天賦走。'])+
+ sec('深淵層',['每 3 分鐘往下沉一層，每層是不同的深淵地貌。進入新的一層時：出現一隻<b>首領</b>、得到 1 點<b>昇華</b>，並選一條<b>深淵詞綴</b>。','詞綴二選一：<b>穩</b>＝一般詞綴；<b>險</b>＝詞綴效果加倍，換本局星塵 +30%、碎片 +20%。8 秒沒選會自動選穩。','每 90 秒的最後 30 秒是<b>深淵潮</b>，怪物大量湧出。首領 60 秒內沒被擊殺會<b>狂暴</b>。','從第 20 層開始有<b>深淵侵蝕</b>：每層降低回復與護甲。','層數也是紀錄：到過越深，能從越深的地方開始。'])+
+ sec('天賦樹',['8 個扇區、5 環。每個星團是一座<b>星座</b>：中心是重要天賦，周圍的星座星單顆只給小效果，<b>整座點滿</b>才觸發星座效果。','特殊節點：<b>質變</b>改變技能的行為；<b>轉化</b>讓加成互通；<b>黑洞</b>強化半徑內的天賦；<b>稜鏡</b>複製最近的重要天賦；<b>互斥分岔</b>兩條路只能選一條；<b>蟲洞</b>連通遠方扇區；<b>成長星</b>隨層數或擊殺變強；<b>潮汐</b>在深淵潮時切換效果；<b>雙刃</b>大加成附帶代價；<b>流星</b>每局隨機一種效果。','第 4、5 環與蟲洞要在<b>星核</b>購買星圖擴展後開放。','點節點可以加入或移除路線，可以搜尋名稱或效果。'])+
+ sec('技能',['每局只帶英雄的<b>本命技能</b>。其他主技能與輔助技能只會從首領掉落，第一次掉落就永久解鎖。','每局第一隻首領必定掉一個你沒裝的主技能；技能槽空太久時，下一隻首領也保證補上。','技能槽由天賦樹上的<b>星門</b>開啟，每環算一次，最多 6 槽。','輔助只能插在有相同標籤的主技能上。重複掉落的主技能等級 +3，最高 40 級。'])+
+ sec('偏好與刻印',['在技能頁把技能設為 ★ 偏好。滿槽時，偏好技能會取代非偏好的技能，並繼承一半等級。','碎片可以合成<b>刻印</b>，指定放在第幾個技能槽，槽開啟時直接上陣，用完就消失。'])+
+ sec('星核（局外成長）',['<b>星塵</b>：每抵達新的一層、擊敗首領時獲得，在星核祭壇購買永久升級：星圖擴展、開局天賦點、保底掉落、起始層數、離線收益等。','<b>輔助精煉</b>：花碎片讓輔助技能永久升級，插著它的主技能每級 +1 級。','<b>深淵契約</b>：開局前可以加上怪物強化，換更多星塵與碎片。','<b>英雄等級</b>：依存活時間累積，每級傷害與生命 +1%，最高 50 級。','<b>自動開局</b>：開啟後死亡會自動開始下一局，適合掛機。'])+
+ sec('試玩版',['目前有 3 位英雄、9 個主技能、25 個輔助技能。存檔在這台裝置的瀏覽器裡。','<button class="btn s" id="wipe">重置全部進度</button>']);
+ $('wipe').onclick=()=>{if(confirm('刪除全部進度？')){localStorage.removeItem(SAVE);location.reload()}};
+}
+
+// ================= 分頁與主迴圈 =================
+let VIEW='run';
+function go(v){VIEW=v;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+ if(v==='tree'){treeDirty=true;tInfo()}if(v==='skill'){closeSheet();rSkill()}if(v==='hero')rHero();if(v==='meta')rMeta();if(v==='help')rHelp()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+let last=performance.now(),acc=0,treeT=0,hudT=0;
+function frame(now){
+ const rdt=Math.min(0.1,(now-last)/1000);last=now;
+ if(G&&!G.dead){acc+=rdt*S.spd;let n=0;while(acc>=1/60&&n<20){step(1/60);acc-=1/60;n++;if(G.dead)break}if(n>=20)acc=0}
+ else if(autoT>0){autoT-=rdt;if(autoT<=0){autoT=0;if(S.auto)startRun(S.startD[S.hero]||1)}else if(VIEW==='run'&&$('go'))$('go').textContent=`${Math.ceil(autoT)} 秒後開始`}
+ if((toastT-=rdt)<=0&&TQ.length){const[s,c,sm]=TQ.shift();const t=$('toast');t.innerHTML='';const d=document.createElement('div');d.textContent=s;d.style.color=c||'#fff';if(sm)d.className='s';t.appendChild(d);toastT=0.9}
+ if(VIEW==='run'){drawRun(rdt);if((hudT+=rdt)>0.1){hudT=0;hud()}}
+ if(VIEW==='tree'){if(G&&!G.dead&&(treeT+=rdt)>0.5){treeT=0;treeDirty=true}if(treeDirty)drawTree()}
+ requestAnimationFrame(frame);
+}
+window.addEventListener('resize',()=>{treeDirty=true});
+// iOS 會直接凍結/關閉背景分頁：切走時先存檔
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});window.addEventListener('pagehide',save);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+showOv();requestAnimationFrame(frame);
+// 測試用：__probe(英雄, 秒數, 起始層) 快速模擬一局
+window.__probe=(hero,sec,D)=>{const oh=S.hero;S.hero=hero||S.hero;G=null;startRun(D||1);const out=[];const so=[];let lastL=G.L;
+ for(let i=0;i<sec*60&&!G.dead;i++){const sn=G.slotN;step(1/60);if(G.slotN!==sn)so.push(`槽${G.slotN}@${mmss(G.t)}/Lv${G.lv}`);if(G.L!==lastL){lastL=G.L;out.push(`L${G.L} ${mmss(G.t)} Lv${G.lv} E${G.E.length} thr${(G.thr*100).toFixed(1)} ${G.slots.map(s=>SK[s.id].nm+s.lv+'['+s.sup.length+']').join(',')}`)}}
+ const r={end:`第${Math.floor(G.d)+1}層 ${mmss(G.t)} Lv${G.lv}${G.dead?' 死亡':''}`,so:so.join(' '),out};S.hero=oh;G=null;return r};
+</script>
+</body>
+</html>
