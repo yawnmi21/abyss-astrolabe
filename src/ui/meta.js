@@ -2,7 +2,9 @@
 import '../state.js';
 import { toast } from '../game.js';
 import { ML, save } from '../save.js';
-import { META } from '../skills.js';
+import { META, forgeCost } from '../skills.js';
+import { GLYPH, GLYPH_MAX, glyphCost } from '../talents.js';
+import { glyphText } from './tree.js';
 import { $, ico } from '../util.js';
 
 // ================= 星核（局外升級） =================
@@ -12,7 +14,13 @@ export function rMeta(){
  if(busy)h+=`<div class="sub" style="padding:0 4px 10px">戰鬥進行中：購買的升級從下一局開始生效。</div>`;
  h+=`<div class="box"><h3>星核祭壇</h3>${META.map(m=>{const l=ML(m.id),mx=l>=m.max,c=mx?0:m.c(l);
   return`<div class="li"><div class="m"><b>${m.nm}</b> <span class="sub" style="display:inline">${l}/${m.max}</span><small>${m.d(l)}${mx?'':`<br><span style="color:#5ac8fa">下一級：${m.nx?m.nx(l):m.d(l+1)}</span>`}</small></div>${mx?'<span class="sub">已滿</span>':`<button class="btn s p" data-mt="${m.id}" ${S.dust<c?'disabled':''}>${c} 星塵</button>`}</div>`}).join('')}</div>`;
+ const own=Object.keys(GLYPH).filter(k=>S.glyphs[k]),no=Object.keys(GLYPH).length-own.length;
+ h+=`<div class="box"><h3>星核 · 插在天賦樹的星核孔，效果看半徑內的星輝</h3>${own.map(k=>{const l=S.glyphs[k],mx=l>=GLYPH_MAX,c=glyphCost(l);
+  return`<div class="li"><div class="m"><b>${GLYPH[k].nm}</b> <span class="sub" style="display:inline">Lv ${l}/${GLYPH_MAX}</span><small>${glyphText(k,l)}</small></div>${mx?'<span class="sub">已滿</span>':`<button class="btn s" data-gu="${k}" ${S.dust<c?'disabled':''}>${c} 星塵</button>`}</div>`}).join('')}
+  ${no?`<div class="li"><div class="m"><b>鑄造星核</b><small>隨機得到一個還沒有的星核（還有 ${no} 種）。刷新最深紀錄（第 3 層起）也會得到。</small></div><button class="btn s p" id="gforge" ${S.dust<forgeCost(own.length)?'disabled':''}>${forgeCost(own.length)} 星塵</button></div>`:''}</div>`;
  $('me').innerHTML=h;
+ $('me').querySelectorAll('[data-gu]').forEach(b=>b.onclick=()=>{const k=b.dataset.gu,l=S.glyphs[k],c=glyphCost(l);if(l>=GLYPH_MAX||S.dust<c)return;S.dust-=c;S.glyphs[k]=l+1;save();treeDirty=true;rMeta()});
+ if($('gforge'))$('gforge').onclick=()=>{const own=Object.keys(GLYPH).filter(k=>S.glyphs[k]),no=Object.keys(GLYPH).filter(k=>!S.glyphs[k]),c=forgeCost(own.length);if(!no.length||S.dust<c)return;S.dust-=c;const k=no[Math.floor(Math.random()*no.length)];S.glyphs[k]=1;save();toast(`鑄造星核：${GLYPH[k].nm}`,'#5ac8fa');rMeta()};
  $('me').querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{const m=META.find(x=>x.id===b.dataset.mt),l=ML(m.id),c=m.c(l);if(l>=m.max||S.dust<c)return;S.dust-=c;S.meta[m.id]=l+1;save();treeDirty=true;rMeta()});
 }
 // 離線收益：需要星核共振

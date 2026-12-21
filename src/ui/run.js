@@ -70,12 +70,12 @@ export const skIcon=id=>ico('skills',id,40,'border-radius:9px');
 slotSig='';
 export function hud(){
  if(!G)return;
- $('h-layer').textContent=`第 ${Math.floor(G.d)+1} 層`;if(G.offer){const t=$('offer').querySelector('.ty');if(t)t.textContent=`選擇本層的深淵詞綴 · ${Math.ceil(G.offer.t)} 秒後自動選「穩」`}$('h-t').textContent=mmss(G.t);$('h-lv').textContent=G.lv;
+ $('h-layer').textContent=`第 ${G.L} 層`;if(G.offer){const t=$('offer').querySelector('.ty');if(t)t.textContent=`選擇本層的深淵詞綴 · ${Math.ceil(G.offer.t)} 秒後自動選「穩」`}$('h-t').textContent=mmss(G.t);$('h-lv').textContent=G.lv;
  const th=G.thr*100,tc=th<3?['#30d158','低']:th<10?['#ffd60a','中']:['#ff453a','高'];
  $('h-thr').firstChild.style.background=tc[0];$('h-thr').lastChild.textContent='威脅 '+tc[1];
  $('hpb').firstChild.style.width=Math.max(0,G.hp/G.mhp*100)+'%';$('hpb').lastChild.textContent=`${fmt(Math.max(0,G.hp))} / ${fmt(G.mhp)}`;
  $('xpb').firstChild.style.width=(G.xp/xpNeed(G.lv)*100)+'%';
- const nb=(Math.floor(G.d)+1-G.d)*LAYER;const sub=[`<span style="color:#d4b0ff">${biome(G.L)[0]}</span>`,`下一層 ${mmss(nb)}`];
+ const sub=[`<span style="color:#d4b0ff">${biome(G.L)[0]}</span>`,G.bossUp?'<span style="color:#ff453a">擊敗首領以下潛</span>':`首領 ${mmss(LAYER-G.lt)}`];
  if(S.hero==='ash')sub.push(G.burn?`焚身 ${Math.ceil(G.burn)} 秒`:`餘燼 ${G.emb}/10`);
  if(S.hero==='twin')sub.push(P.twin_both?'日月同輝':Math.floor(G.t/10)%2===0?'日相':'月相');
  if(G.mods.length)sub.push(`深淵詞綴 ×${G.mods.length}`);
@@ -97,7 +97,7 @@ export function showOv(){
  const opts=[];for(let d=1;d<=maxD;d++)if(d===1||lv[d])opts.push(d);
  const cur=Math.min(S.startD[S.hero]||1,opts[opts.length-1]);
  let r='';
- if(LAST)r=`<div class="ty" style="margin-top:12px">上一局${LAST.rec?' · <span style="color:#ffd60a">新紀錄</span>':''}${LAST.cause?' · '+LAST.cause:''}</div><div class="kv"><div>到達<b>第 ${LAST.layer} 層</b></div><div>存活<b>${mmss(LAST.t)}</b></div><div>等級<b>${LAST.lv}</b></div><div>碎片<b>+${LAST.sh}</b></div><div>星塵<b>+${LAST.dust||0}</b></div><div>擊殺<b>${fmt(LAST.k)}</b></div></div>${LAST.unl.length?`<div class="sub">新解鎖：${LAST.unl.join('、')}</div>`:''}${LAST.hup?`<div class="sub" style="color:#ffd60a">英雄等級提升到 ${hlv(S.hero)}</div>`:''}`;
+ if(LAST)r=`<div class="ty" style="margin-top:12px">上一局${LAST.rec?' · <span style="color:#ffd60a">新紀錄</span>':''}${LAST.cause?' · '+LAST.cause:''}</div><div class="kv"><div>到達<b>第 ${LAST.layer} 層</b></div><div>存活<b>${mmss(LAST.t)}</b></div><div>等級<b>${LAST.lv}</b></div><div>碎片<b>+${LAST.sh}</b></div><div>星塵<b>+${LAST.dust||0}</b></div><div>擊殺<b>${fmt(LAST.k)}</b></div></div>${LAST.unl.length?`<div class="sub">新解鎖：${LAST.unl.join('、')}</div>`:''}${LAST.gl&&LAST.gl.length?`<div class="sub" style="color:#5ac8fa">獲得星核：${LAST.gl.join('、')}（到天賦樹的星核孔插入）</div>`:''}${LAST.hup?`<div class="sub" style="color:#ffd60a">英雄等級提升到 ${hlv(S.hero)}</div>`:''}`;
  o.innerHTML=`<div class="card"><h2>${h.nm}</h2><div class="ty">英雄等級 ${hlv(S.hero)} · 最深第 ${bl} 層 · 碎片 ${S.shards} · 星塵 ${S.dust}</div>${r}
   <div class="row"><span style="flex:1">起始層數</span><select id="sd">${opts.map(d=>`<option value="${d}" ${d===cur?'selected':''}>第 ${d} 層${d>1?`（碎片 +${(d-1)*10}%）`:''}</option>`).join('')}</select></div>
   <div class="row" style="align-items:flex-start"><span style="flex:1">深淵契約<small class="sub">每條：星塵 +40%、碎片 +25%</small></span></div><div class="chips" style="padding:6px 0 0">${PACT.map((p,i)=>`<button class="${S.pact.includes(i)?'on':''}" data-pc="${i}" title="${p[1]}">${p[0]}・${p[1]}</button>`).join('')}</div>

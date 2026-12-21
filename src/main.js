@@ -41,4 +41,4 @@ showOv();requestAnimationFrame(frame);
 // 測試用：__probe(英雄, 秒數, 起始層) 快速模擬一局
 window.__probe=(hero,sec,D)=>{const oh=S.hero;S.hero=hero||S.hero;G=null;startRun(D||1);const out=[];const so=[];let lastL=G.L;
  for(let i=0;i<sec*60&&!G.dead;i++){const sn=G.slotN;step(1/60);if(G.slotN!==sn)so.push(`槽${G.slotN}@${mmss(G.t)}/Lv${G.lv}`);if(G.L!==lastL){lastL=G.L;out.push(`L${G.L} ${mmss(G.t)} Lv${G.lv} E${G.E.length} thr${(G.thr*100).toFixed(1)} ${G.slots.map(s=>SK[s.id].nm+s.lv+'['+s.sup.length+']').join(',')}`)}}
- const r={end:`第${Math.floor(G.d)+1}層 ${mmss(G.t)} Lv${G.lv}${G.dead?' 死亡':''}`,so:so.join(' '),out};S.hero=oh;G=null;return r};
+ const r={end:`第${G.L}層 ${mmss(G.t)} Lv${G.lv}${G.dead?' 死亡':''}`,so:so.join(' '),out};S.hero=oh;G=null;return r};

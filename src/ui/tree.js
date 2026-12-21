@@ -4,7 +4,9 @@ import { ML, ringCap, route, save } from '../save.js';
 import { recommend, spendPts } from '../game.js';
 import { SEC, W8, secAng } from '../sectors.js';
 import { descStat } from '../text.js';
-import { AURA_R, BAND, CL, EDGES, N, NOTES, ORB, TYN, bfsPath, blocked, ndesc } from '../tree.js';
+import { BAND, CL, EDGES, N, ORB, TYN, bfsPath, blockWhy, ndesc, optOf, setInfo } from '../tree.js';
+import { AFF, GLYPH, SECAFF, glyphR } from '../talents.js';
+import { recalc } from '../game.js';
 import { fit } from './run.js';
 import { $, artImg } from '../util.js';
 
@@ -13,10 +15,10 @@ export const tc=$('tc'),tx=tc.getContext('2d');
 export const TV={x:0,y:0,z:0.2,sel:-1,q:''};treeDirty=true;
 export function curAlloc(){return G&&!G.dead?G.alloc:new Set([0])}
 export function star(ctx,x,y,r,n,inner){ctx.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,rr=i%2?r*inner:r;i?ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):ctx.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath()}
-export const LBP={key:4,gate:3,mu:3,fork:3,aura:3,note:2,conv:2,prism:2,sock:1,edge:1,grow:1,tide:1,meteor:1,worm:1};
-export const TYC={conv:'#ff7a45',fork:'#ff9f0a',mu:'#bf5af2',aura:'#ffd60a',prism:'#ffffff',grow:'#6cf2a0',tide:'#64d2ff',edge:'#ff453a',meteor:'#ffd60a',worm:'#e040fb'};
-export const TART={star:'star',note:'notable',key:'keystone',gate:'gate',sock:'socket',mu:'mutate',conv:'convert',aura:'aura',prism:'prism',fork:'fork',worm:'wormhole',grow:'growth',edge:'edge',tide:'tide',meteor:'meteor'};
-export const TSZ={star:16,note:32,key:48,gate:44,sock:28,mu:36,conv:36,aura:38,prism:36,fork:36,worm:26,grow:24,edge:24,tide:24,meteor:24};
+export const LBP={key:4,gate:3,mu:3,fork:3,mast:3,glyph:3,note:2,conv:2,prism:2,worm:1};
+export const TYC={mast:'#6cf2a0',glyph:'#5ac8fa',conv:'#ff7a45',fork:'#ff9f0a',mu:'#bf5af2',aura:'#ffd60a',prism:'#ffffff',grow:'#6cf2a0',tide:'#64d2ff',edge:'#ff453a',meteor:'#ffd60a',worm:'#e040fb'};
+export const TART={mast:'growth',glyph:'socket',star:'star',note:'notable',key:'keystone',gate:'gate',sock:'socket',mu:'mutate',conv:'convert',aura:'aura',prism:'prism',fork:'fork',worm:'wormhole',grow:'growth',edge:'edge',tide:'tide',meteor:'meteor'};
+export const TSZ={mast:36,glyph:36,star:16,note:32,key:48,gate:44,sock:28,mu:36,conv:36,aura:38,prism:36,fork:36,worm:26,grow:24,edge:24,tide:24,meteor:24};
 export const BIGT=new Set(['conv','fork','mu','aura','prism']);
 export const LBY=n=>n.t==='key'?36:BIGT.has(n.t)||n.t==='note'||n.t==='gate'||n.t==='sock'?26:20;
 export function drawTree(){
@@ -26,7 +28,7 @@ export function drawTree(){
  SEC.forEach((s,i)=>{const a=secAng(i),x=Math.cos(a)*1100,y=Math.sin(a)*1100;const g=tx.createRadialGradient(x,y,0,x,y,1100);g.addColorStop(0,s.c+'1c');g.addColorStop(1,s.c+'00');tx.fillStyle=g;tx.beginPath();tx.arc(x,y,1100,0,7);tx.fill()});
  tx.lineWidth=1/z;tx.strokeStyle='rgba(255,255,255,.05)';for(let k=0;k<5;k++){tx.beginPath();tx.arc(0,0,BAND[k][1]+20,0,7);tx.stroke()}
  tx.setLineDash([6/z,10/z]);tx.strokeStyle='rgba(255,255,255,.04)';for(let s=0;s<8;s++){const a=secAng(s)+W8/2;tx.beginPath();tx.moveTo(Math.cos(a)*80,Math.sin(a)*80);tx.lineTo(Math.cos(a)*1980,Math.sin(a)*1980);tx.stroke()}tx.setLineDash([]);
- const al=curAlloc(),rt=route(),qs=new Set(rt);
+ const al=curAlloc(),rt=route(),qs=new Set(rt),ps=new Set([...al,...rt]);
  const minx=TV.x-w/2/z-40,maxx=TV.x+w/2/z+40,miny=TV.y-h/2/z-40,maxy=TV.y+h/2/z+40;
  const vis=n=>n.x>minx&&n.x<maxx&&n.y>miny&&n.y<maxy;
  const pass=(f,c,lw)=>{tx.strokeStyle=c;tx.lineWidth=lw;tx.beginPath();for(const[a,b]of EDGES){const A=N[a],B=N[b];if(A.t==='worm'&&B.t==='worm')continue;if(!vis(A)&&!vis(B))continue;if(!f(a,b))continue;tx.moveTo(A.x,A.y);tx.lineTo(B.x,B.y)}tx.stroke()};
@@ -38,17 +40,19 @@ export function drawTree(){
  // 完成的星座：外圈光暈
  for(const c of CL){const C=N[c.c];if(!vis(C)||!c.m.every(i=>al.has(i)))continue;tx.strokeStyle=SEC[C.s].c+'55';tx.lineWidth=3;tx.beginPath();tx.arc(C.x,C.y,ORB[C.r-1]+12,0,7);tx.stroke()}
  // 選取的黑洞：顯示作用半徑
- for(const n of N)if(n.t==='aura'&&(TV.sel===n.id||al.has(n.id))&&vis(n)){tx.fillStyle='rgba(255,214,10,.05)';tx.strokeStyle='rgba(255,214,10,.35)';tx.lineWidth=1.5/z;tx.setLineDash([6/z,6/z]);tx.beginPath();tx.arc(n.x,n.y,AURA_R,0,7);tx.fill();tx.stroke();tx.setLineDash([])}
+ const gs=S.gsock[S.hero]||{};
+ for(const n of N)if(n.t==='glyph'&&gs[n.id]&&(TV.sel===n.id||ps.has(n.id))&&vis(n)){const g=GLYPH[gs[n.id]],c=g.c<0?'#ffd60a':AFF[g.c].c;tx.fillStyle=c+'0d';tx.strokeStyle=c+'66';tx.lineWidth=1.5/z;tx.setLineDash([6/z,6/z]);tx.beginPath();tx.arc(n.x,n.y,glyphR(S.glyphs[gs[n.id]]||1),0,7);tx.fill();tx.stroke();tx.setLineDash([])}
  const q=TV.q,lbl=z>0.55,gly=z>0.3;
  tx.textAlign='center';tx.textBaseline='middle';
  const labs=[];
  for(const n of N){if(!vis(n))continue;
-  const col=n.s<0?'#ffffff':SEC[n.s].c;const on=al.has(n.id),inq=qs.has(n.id);
-  const blk=!on&&blocked(al,n.id);let im=null;
+  const col=n.s<0?'#ffffff':n.t==='small'||n.t==='root'?AFF[SECAFF[n.s]].c:SEC[n.s].c;const on=al.has(n.id),inq=qs.has(n.id);
+  // 規劃中（已點＋路線）還點不到：變暗；互斥被選走才打紅叉
+  const why=!on&&!inq&&blockWhy(ps,n.id),blk=!!why&&why.startsWith('已選');let im=null;
   if(TART[n.t]&&(im=artImg('nodes',TART[n.t]))){const z=TSZ[n.t]||22,tc=n.t==='note'||n.t==='star'?col:TYC[n.t]||col;
    if(on){tx.fillStyle=tc+'40';tx.beginPath();tx.arc(n.x,n.y,z*0.75,0,7);tx.fill()}
    else if(inq){tx.strokeStyle='#d4a514';tx.lineWidth=2.5;tx.beginPath();tx.arc(n.x,n.y,z*0.62,0,7);tx.stroke()}
-   tx.globalAlpha=on?1:blk?0.18:inq?0.75:0.42;tx.drawImage(im,n.x-z/2,n.y-z/2,z,z);tx.globalAlpha=1;
+   tx.globalAlpha=on?1:why?0.18:inq?0.75:0.42;tx.drawImage(im,n.x-z/2,n.y-z/2,z,z);tx.globalAlpha=1;
    if(n.t==='note'&&gly){tx.fillStyle=on?'#fff':col;tx.font='bold 13px sans-serif';tx.fillText(n.g,n.x,n.y+1)}
    if(n.g==='淵'&&n.t==='note'){tx.strokeStyle='#ff375f';tx.lineWidth=2;tx.beginPath();tx.arc(n.x,n.y,z*0.52,0,7);tx.stroke()}
    if(blk){tx.strokeStyle='#ff453a';tx.lineWidth=2;tx.beginPath();tx.moveTo(n.x-z/3,n.y-z/3);tx.lineTo(n.x+z/3,n.y+z/3);tx.stroke()}}
@@ -93,24 +97,40 @@ export function drawTree(){
  if(z<0.2){tx.font=`bold ${22/z}px sans-serif`;SEC.forEach((s,i)=>{const a=secAng(i),r=2150;tx.fillStyle=s.c+'cc';tx.fillText(s.n,Math.cos(a)*r,Math.sin(a)*r)})}
  tx.textAlign='left';tx.textBaseline='alphabetic';
  const used=G&&!G.dead?G.alloc.size-1:0;
- $('tpts').innerHTML=`每 2 級 1 點 · 路線 ${rt.length} 點${G&&!G.dead?` · 已點 ${used}`+(G.pts>0?` · <b style="color:#ffd60a">${G.pts} 點未分配，請延長路線</b>`:''):''}`;
+ const inf=setInfo(ps);
+ $('tpts').innerHTML=`${AFF.map((A,i)=>`<b style="color:${A.c}">${A.n} ${inf.aff[i]}</b>`).join(' ')} · 路線 ${rt.length} 點${G&&!G.dead?` · 已點 ${used}`+(G.pts>0?` · <b style="color:#ffd60a">${G.pts} 點未分配，請延長路線</b>`:''):''}`;
 }
 // 外環（需星圖擴展）與蟲洞（需星圖擴展 3 級）未開放前看不到內容
 export const lockedN=n=>n.r>ringCap()||(n.t==='worm'&&ML('map')<3);
 export function tInfo(){
  const el=$('tinfo');const n=N[TV.sel];if(!n){el.style.display='none';return}
- if(lockedN(n)){el.style.display='block';el.innerHTML=`<h4 style="color:#8e8e93">未解鎖的星域</h4><div class="ty">到「星核」購買星圖擴展 Lv ${n.t==='worm'&&n.r<=ringCap()?3:n.r-3} 後開放</div><div class="bt"><button class="btn s" id="tx">關閉</button></div>`;$('tx').onclick=()=>{TV.sel=-1;treeDirty=true;tInfo()};return}
- const rt=route(),qi=rt.indexOf(n.id),al=curAlloc();
+ const close=()=>{TV.sel=-1;treeDirty=true;tInfo()};
+ if(lockedN(n)){el.style.display='block';el.innerHTML=`<h4 style="color:#8e8e93">未解鎖的星域</h4><div class="ty">到「星核」購買星圖擴展 Lv ${n.t==='worm'&&n.r<=ringCap()?3:n.r-3} 後開放</div><div class="bt"><button class="btn s" id="tx">關閉</button></div>`;$('tx').onclick=close;return}
+ const h=S.hero,rt=route(),qi=rt.indexOf(n.id),al=curAlloc(),ps=new Set([...al,...rt]);
  let st,act='';
  if(al.has(n.id))st='已點';
  else if(qi>=0){st=`路線第 ${qi+1} 點`;act=`<button class="btn s" id="trm">從這點起移除路線</button>`}
- else{const p=bfsPath(new Set([...al,...rt]),n.id);st=p?`加入路線需要 ${p.length} 點`:blocked(new Set([...al,...rt]),n.id)?'已選了互斥的另一條路':'無法到達';if(p)act=`<button class="btn s p" id="tadd">加入路線（+${p.length}）</button>`}
+ else{const p=bfsPath(ps,n.id);st=p?`加入路線需要 ${p.length} 點`:blockWhy(ps,n.id)||'無法到達';if(p)act=`<button class="btn s p" id="tadd">加入路線（+${p.length}）</button>`}
+ const col=n.s<0?'#fff':n.t==='key'?'#ffd60a':SEC[n.s].c;
+ let extra='';
+ // 精通／星門：選一個效果
+ if(n.opts){const cur=optOf(n,h);extra+=`<div class="ty" style="color:#fff;margin-top:8px">選擇一個效果（隨時可以換）</div><div class="bt">${n.opts.map((o,i)=>`<button class="btn s${o===cur?' p':''}" data-op="${i}" style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${o[0]}<br><small style="opacity:.8">${o[1].map(([k,v])=>descStat(k,v)).join('、')}</small></button>`).join('')}</div>`}
+ // 星核孔：插入星核
+ if(n.t==='glyph'){const gs=S.gsock[h]||{},own=Object.keys(S.glyphs).filter(g=>S.glyphs[g]>0);
+  extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核（同一種只能插一個孔）</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${glyphText(g,lv)}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">還沒有星核：抵達新的深度或到「星核」頁取得</div>`}
+ if(n.req)extra+=`<div class="ty" style="margin-top:6px">親和門檻：${n.req.map(([k,v])=>{const have=setInfo(ps).aff[k];return`<span style="color:${have>=v?'#30d158':AFF[k].c}">${AFF[k].n} ${have}/${v}</span>`}).join('、')}</div>`;
  el.style.display='block';
- el.innerHTML=`<h4 style="color:${n.s<0?'#fff':n.t==='key'?'#ffd60a':SEC[n.s].c}">${n.n}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+'扇區 · 第 '+n.r+' 環':''} · ${st}</div><ul>${ndesc(n).map(s=>`<li>${s}</li>`).join('')||'<li>起點</li>'}</ul>${n.cl!=null?(()=>{const c=CL[n.cl],have=new Set([...al,...rt]),k=c.m.filter(i=>have.has(i)).length;return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${k===c.m.length?'（已完成）':''}</div><div class="ty">點滿整座星座：${c.st.map(([a,b])=>descStat(a,b)).join('、')}</div>`})():''}<div class="bt">${act}<button class="btn s" id="tx">關閉</button></div>`;
+ el.innerHTML=`<h4 style="color:${col}">${n.n}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+'扇區（'+AFF[SECAFF[n.s]].n+'） · 第 '+n.r+' 環':''} · ${st}</div><ul>${ndesc(n,h).map(s=>`<li>${s}</li>`).join('')||'<li>起點</li>'}</ul>${n.cl!=null?(()=>{const c=CL[n.cl],k=c.m.filter(i=>ps.has(i)).length;return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${k===c.m.length?'（已完成）':''}</div><div class="ty">點滿整座星座：${c.st.map(([a,b])=>descStat(a,b)).join('、')}，${AFF[c.af].n}親和 +${c.av}</div>`})():''}${extra}<div class="bt">${act}<button class="btn s" id="tx">關閉</button></div>`;
+ const live=()=>{save();if(G&&!G.dead)recalc();treeDirty=true;tInfo()};
+ el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{(S.mast[h]||(S.mast[h]={}))[n.id]=+b.dataset.op;live()});
+ el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{const gs=S.gsock[h]||(S.gsock[h]={});if(b.dataset.gl)gs[n.id]=b.dataset.gl;else delete gs[n.id];live()});
  if($('tadd'))$('tadd').onclick=()=>{const p=bfsPath(new Set([...curAlloc(),...route()]),n.id);if(p){route().push(...p);save();if(G&&!G.dead)spendPts();treeDirty=true;tInfo()}};
  if($('trm'))$('trm').onclick=()=>{route().splice(route().indexOf(n.id));save();treeDirty=true;tInfo()};
- $('tx').onclick=()=>{TV.sel=-1;treeDirty=true;tInfo()};
+ $('tx').onclick=close;
 }
+export function glyphText(g,lv){const G1=GLYPH[g];if(G1.hole)return`半徑 ${glyphR(lv)} 內已點的一般天賦效果 ×${(1.4+0.02*lv).toFixed(2)}`;
+ const cn=G1.c<0?'任何顏色':AFF[G1.c].n+'之';
+ return[G1.base&&descStat(G1.base[0],Math.round((G1.base[1]+G1.base[2]*(lv-1))*10)/10),G1.per&&`半徑 ${glyphR(lv)} 內每點${cn}星輝：${descStat(G1.per[0],G1.per[1])}`,G1.thr&&`半徑內${cn}星輝達 ${G1.thr[0]} 點：${G1.thr[1].map(([k,v])=>descStat(k,v)).join('、')}`].filter(Boolean).join('；')}
 (function treeInput(){
  const pts=new Map();let moved=0,pd=0,pz=0;
  tc.addEventListener('pointerdown',e=>{tc.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size===2){const[a,b]=[...pts.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);pz=TV.z}});
