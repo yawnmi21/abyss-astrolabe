@@ -18,9 +18,9 @@ import { rHelp } from './ui/help.js';
 
 // ================= 分頁與主迴圈 =================
 VIEW='run';
-export function go(v){VIEW=v;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+export function go(v){VIEW=v;$('app').classList.toggle('run',v==='run');document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
  if(v==='tree'){treeDirty=true;tInfo()}if(v==='skill'){closeSheet();rSkill()}if(v==='hero')rHero();if(v==='meta')rMeta();if(v==='help')rHelp()}
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.querySelectorAll('#tabs button,#fnav button').forEach(b=>b.onclick=()=>go(b.dataset.v));$('app').classList.add('run');
 $('slots').onclick=()=>{SKV.tab='run';go('skill')};
 export let last=performance.now(),acc=0,treeT=0,hudT=0;
 export function frame(now){
