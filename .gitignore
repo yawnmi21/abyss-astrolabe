@@ -2,3 +2,5 @@ art/codex_log*.txt
 art/codex_report*.txt
 .DS_Store
 Thumbs.db
+node_modules/
+dist/

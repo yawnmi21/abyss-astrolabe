@@ -1,0 +1,15 @@
+'use strict';
+import './state.js';
+import { ART } from './art.js';
+
+// 圖示：Codex 繪製的 SVG，轉成 data URL 供 <img> 與 canvas 使用
+export const artURL=(g,id)=>ART[g]&&ART[g][id]?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(ART[g][id]):'';
+export const IMG={};export const artImg=(g,id)=>{const k=g+'/'+id;let o=IMG[k];if(!o){o=IMG[k]={c:null};const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;c.getContext('2d').drawImage(i,0,0,96,96);o.c=c;treeDirty=true};i.src=artURL(g,id)}return o.c};
+export const ico=(g,id,px,st)=>`<img class="ai" alt="" src="${artURL(g,id)}" style="width:${px}px;height:${px}px;${st||''}">`;
+export const $=id=>document.getElementById(id);
+export const R=Math.random;
+export const fmt=n=>{n=Math.floor(n);if(n<1e4)return ''+n;const u=['k','M','B','T','aa','ab','ac','ad'];let i=-1;while(n>=1e3&&i<u.length-1){n/=1e3;i++}return(n<100?n.toFixed(1):Math.floor(n))+u[i]};
+export const mmss=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+export const NUMC='一二三四五六七八九';
+export const cn=n=>n<10?NUMC[n-1]:n===10?'十':n<20?'十'+NUMC[n-11]:NUMC[Math.floor(n/10)-1]+'十'+(n%10?NUMC[n%10-1]:'');
+export function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}

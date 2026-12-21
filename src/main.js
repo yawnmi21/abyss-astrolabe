@@ -1,0 +1,44 @@
+'use strict';
+import './state.js';
+import './style.css';
+import './art.js';
+import { $, mmss } from './util.js';
+import './text.js';
+import './sectors.js';
+import { SK } from './skills.js';
+import { save } from './save.js';
+import './tree.js';
+import { TQ, startRun, step } from './game.js';
+import { drawRun, hud, showOv } from './ui/run.js';
+import { drawTree, tInfo } from './ui/tree.js';
+import { SKV, closeSheet, rSkill } from './ui/skill.js';
+import { rMeta } from './ui/meta.js';
+import { rHero } from './ui/hero.js';
+import { rHelp } from './ui/help.js';
+
+// ================= 分頁與主迴圈 =================
+VIEW='run';
+export function go(v){VIEW=v;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+ if(v==='tree'){treeDirty=true;tInfo()}if(v==='skill'){closeSheet();rSkill()}if(v==='hero')rHero();if(v==='meta')rMeta();if(v==='help')rHelp()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('slots').onclick=()=>{SKV.tab='run';go('skill')};
+export let last=performance.now(),acc=0,treeT=0,hudT=0;
+export function frame(now){
+ const rdt=Math.min(0.1,(now-last)/1000);last=now;
+ if(G&&!G.dead){acc+=rdt*S.spd;let n=0;while(acc>=1/60&&n<20){step(1/60);acc-=1/60;n++;if(G.dead)break}if(n>=20)acc=0}
+ else if(autoT>0){autoT-=rdt;if(autoT<=0){autoT=0;if(S.auto)startRun(S.startD[S.hero]||1)}else if(VIEW==='run'&&$('go'))$('go').textContent=`${Math.ceil(autoT)} 秒後開始`}
+ if((toastT-=rdt)<=0&&TQ.length){const[s,c,sm]=TQ.shift();const t=$('toast');t.innerHTML='';const d=document.createElement('div');d.textContent=s;d.style.color=c||'#fff';if(sm)d.className='s';t.appendChild(d);toastT=0.9}
+ if(VIEW==='run'){drawRun(rdt);if((hudT+=rdt)>0.1){hudT=0;hud()}}
+ if(VIEW==='tree'){if(G&&!G.dead&&(treeT+=rdt)>0.5){treeT=0;treeDirty=true}if(treeDirty)drawTree()}
+ requestAnimationFrame(frame);
+}
+window.addEventListener('resize',()=>{treeDirty=true});
+// iOS 會直接凍結/關閉背景分頁：切走時先存檔
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});window.addEventListener('pagehide',save);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+showOv();requestAnimationFrame(frame);
+// 測試用：__probe(英雄, 秒數, 起始層) 快速模擬一局
+window.__probe=(hero,sec,D)=>{const oh=S.hero;S.hero=hero||S.hero;G=null;startRun(D||1);const out=[];const so=[];let lastL=G.L;
+ for(let i=0;i<sec*60&&!G.dead;i++){const sn=G.slotN;step(1/60);if(G.slotN!==sn)so.push(`槽${G.slotN}@${mmss(G.t)}/Lv${G.lv}`);if(G.L!==lastL){lastL=G.L;out.push(`L${G.L} ${mmss(G.t)} Lv${G.lv} E${G.E.length} thr${(G.thr*100).toFixed(1)} ${G.slots.map(s=>SK[s.id].nm+s.lv+'['+s.sup.length+']').join(',')}`)}}
+ const r={end:`第${Math.floor(G.d)+1}層 ${mmss(G.t)} Lv${G.lv}${G.dead?' 死亡':''}`,so:so.join(' '),out};S.hero=oh;G=null;return r};

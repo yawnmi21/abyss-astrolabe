@@ -1,0 +1,129 @@
+'use strict';
+import '../state.js';
+import { ML, ringCap, route, save } from '../save.js';
+import { recommend, spendPts } from '../game.js';
+import { SEC, W8, secAng } from '../sectors.js';
+import { descStat } from '../text.js';
+import { AURA_R, BAND, CL, EDGES, N, NOTES, ORB, TYN, bfsPath, blocked, ndesc } from '../tree.js';
+import { fit } from './run.js';
+import { $, artImg } from '../util.js';
+
+// ================= 天賦樹畫面 =================
+export const tc=$('tc'),tx=tc.getContext('2d');
+export const TV={x:0,y:0,z:0.2,sel:-1,q:''};treeDirty=true;
+export function curAlloc(){return G&&!G.dead?G.alloc:new Set([0])}
+export function star(ctx,x,y,r,n,inner){ctx.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,rr=i%2?r*inner:r;i?ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):ctx.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath()}
+export const LBP={key:4,gate:3,mu:3,fork:3,aura:3,note:2,conv:2,prism:2,sock:1,edge:1,grow:1,tide:1,meteor:1,worm:1};
+export const TYC={conv:'#ff7a45',fork:'#ff9f0a',mu:'#bf5af2',aura:'#ffd60a',prism:'#ffffff',grow:'#6cf2a0',tide:'#64d2ff',edge:'#ff453a',meteor:'#ffd60a',worm:'#e040fb'};
+export const TART={star:'star',note:'notable',key:'keystone',gate:'gate',sock:'socket',mu:'mutate',conv:'convert',aura:'aura',prism:'prism',fork:'fork',worm:'wormhole',grow:'growth',edge:'edge',tide:'tide',meteor:'meteor'};
+export const TSZ={star:16,note:32,key:48,gate:44,sock:28,mu:36,conv:36,aura:38,prism:36,fork:36,worm:26,grow:24,edge:24,tide:24,meteor:24};
+export const BIGT=new Set(['conv','fork','mu','aura','prism']);
+export const LBY=n=>n.t==='key'?36:BIGT.has(n.t)||n.t==='note'||n.t==='gate'||n.t==='sock'?26:20;
+export function drawTree(){
+ treeDirty=false;const[w,h]=fit(tc);tx.setTransform(DPR,0,0,DPR,0,0);tx.fillStyle='#04040a';tx.fillRect(0,0,w,h);
+ const z=TV.z;tx.setTransform(DPR*z,0,0,DPR*z,DPR*(w/2-TV.x*z),DPR*(h/2-TV.y*z));
+ // 星雲
+ SEC.forEach((s,i)=>{const a=secAng(i),x=Math.cos(a)*1100,y=Math.sin(a)*1100;const g=tx.createRadialGradient(x,y,0,x,y,1100);g.addColorStop(0,s.c+'1c');g.addColorStop(1,s.c+'00');tx.fillStyle=g;tx.beginPath();tx.arc(x,y,1100,0,7);tx.fill()});
+ tx.lineWidth=1/z;tx.strokeStyle='rgba(255,255,255,.05)';for(let k=0;k<5;k++){tx.beginPath();tx.arc(0,0,BAND[k][1]+20,0,7);tx.stroke()}
+ tx.setLineDash([6/z,10/z]);tx.strokeStyle='rgba(255,255,255,.04)';for(let s=0;s<8;s++){const a=secAng(s)+W8/2;tx.beginPath();tx.moveTo(Math.cos(a)*80,Math.sin(a)*80);tx.lineTo(Math.cos(a)*1980,Math.sin(a)*1980);tx.stroke()}tx.setLineDash([]);
+ const al=curAlloc(),rt=route(),qs=new Set(rt);
+ const minx=TV.x-w/2/z-40,maxx=TV.x+w/2/z+40,miny=TV.y-h/2/z-40,maxy=TV.y+h/2/z+40;
+ const vis=n=>n.x>minx&&n.x<maxx&&n.y>miny&&n.y<maxy;
+ const pass=(f,c,lw)=>{tx.strokeStyle=c;tx.lineWidth=lw;tx.beginPath();for(const[a,b]of EDGES){const A=N[a],B=N[b];if(A.t==='worm'&&B.t==='worm')continue;if(!vis(A)&&!vis(B))continue;if(!f(a,b))continue;tx.moveTo(A.x,A.y);tx.lineTo(B.x,B.y)}tx.stroke()};
+ pass(()=>true,'#262632',Math.max(1.5,1/z));
+ pass((a,b)=>(qs.has(a)||al.has(a))&&(qs.has(b)||al.has(b))&&!(al.has(a)&&al.has(b)),'#a8860c',Math.max(3,2/z));
+ pass((a,b)=>al.has(a)&&al.has(b),'#ffe9a8',Math.max(3.5,2.4/z));
+ // 蟲洞：選取或已點時才畫出遠方連線
+ for(const n of N)if(n.t==='worm'&&n.id<n.wp&&(TV.sel===n.id||TV.sel===n.wp||al.has(n.id)||al.has(n.wp))){const B=N[n.wp];tx.strokeStyle='#e040fb88';tx.lineWidth=Math.max(2,1.5/z);tx.setLineDash([10/z,8/z]);tx.beginPath();tx.moveTo(n.x,n.y);tx.quadraticCurveTo((n.x+B.x)*0.15,(n.y+B.y)*0.15,B.x,B.y);tx.stroke();tx.setLineDash([])}
+ // 完成的星座：外圈光暈
+ for(const c of CL){const C=N[c.c];if(!vis(C)||!c.m.every(i=>al.has(i)))continue;tx.strokeStyle=SEC[C.s].c+'55';tx.lineWidth=3;tx.beginPath();tx.arc(C.x,C.y,ORB[C.r-1]+12,0,7);tx.stroke()}
+ // 選取的黑洞：顯示作用半徑
+ for(const n of N)if(n.t==='aura'&&(TV.sel===n.id||al.has(n.id))&&vis(n)){tx.fillStyle='rgba(255,214,10,.05)';tx.strokeStyle='rgba(255,214,10,.35)';tx.lineWidth=1.5/z;tx.setLineDash([6/z,6/z]);tx.beginPath();tx.arc(n.x,n.y,AURA_R,0,7);tx.fill();tx.stroke();tx.setLineDash([])}
+ const q=TV.q,lbl=z>0.55,gly=z>0.3;
+ tx.textAlign='center';tx.textBaseline='middle';
+ const labs=[];
+ for(const n of N){if(!vis(n))continue;
+  const col=n.s<0?'#ffffff':SEC[n.s].c;const on=al.has(n.id),inq=qs.has(n.id);
+  const blk=!on&&blocked(al,n.id);let im=null;
+  if(TART[n.t]&&(im=artImg('nodes',TART[n.t]))){const z=TSZ[n.t]||22,tc=n.t==='note'||n.t==='star'?col:TYC[n.t]||col;
+   if(on){tx.fillStyle=tc+'40';tx.beginPath();tx.arc(n.x,n.y,z*0.75,0,7);tx.fill()}
+   else if(inq){tx.strokeStyle='#d4a514';tx.lineWidth=2.5;tx.beginPath();tx.arc(n.x,n.y,z*0.62,0,7);tx.stroke()}
+   tx.globalAlpha=on?1:blk?0.18:inq?0.75:0.42;tx.drawImage(im,n.x-z/2,n.y-z/2,z,z);tx.globalAlpha=1;
+   if(n.t==='note'&&gly){tx.fillStyle=on?'#fff':col;tx.font='bold 13px sans-serif';tx.fillText(n.g,n.x,n.y+1)}
+   if(n.g==='淵'&&n.t==='note'){tx.strokeStyle='#ff375f';tx.lineWidth=2;tx.beginPath();tx.arc(n.x,n.y,z*0.52,0,7);tx.stroke()}
+   if(blk){tx.strokeStyle='#ff453a';tx.lineWidth=2;tx.beginPath();tx.moveTo(n.x-z/3,n.y-z/3);tx.lineTo(n.x+z/3,n.y+z/3);tx.stroke()}}
+  else if(n.t==='small'){tx.fillStyle=on?col:inq?'#6b5510':'#33333f';tx.beginPath();tx.arc(n.x,n.y,4,0,7);tx.fill()}
+  else if(n.t==='star'){star(tx,n.x,n.y,on?8:7,4,0.4);tx.fillStyle=on?col:inq?'#a8860c':'#4a4a5c';tx.fill()}
+  else if(TYC[n.t]){const big=BIGT.has(n.t),r=big?14:10,tc=TYC[n.t];
+   if(on){tx.fillStyle=tc+'33';tx.beginPath();tx.arc(n.x,n.y,r+8,0,7);tx.fill()}
+   tx.beginPath();if(n.t==='prism'){tx.moveTo(n.x,n.y-r-2);tx.lineTo(n.x+r+1,n.y+r*0.8);tx.lineTo(n.x-r-1,n.y+r*0.8);tx.closePath()}else if(n.t==='edge'||n.t==='mu'){star(tx,n.x,n.y,r+2,n.t==='mu'?8:4,n.t==='mu'?0.82:0.62)}else tx.arc(n.x,n.y,r,0,7);
+   tx.fillStyle=on?tc:'#101018';tx.fill();tx.strokeStyle=blk?'#55303a':inq&&!on?'#d4a514':tc;tx.lineWidth=2.5;tx.stroke();
+   if(gly){tx.fillStyle=on?'#000':blk?'#55303a':tc;tx.font=`bold ${big?13:10}px sans-serif`;tx.fillText(n.g,n.x,n.y+(n.t==='prism'?3:1))}
+   if(blk){tx.strokeStyle='#ff453a';tx.lineWidth=2;tx.beginPath();tx.moveTo(n.x-r,n.y-r);tx.lineTo(n.x+r,n.y+r);tx.stroke()}}
+  else if(n.t==='note'){
+   if(on){tx.fillStyle=col+'33';tx.beginPath();tx.arc(n.x,n.y,22,0,7);tx.fill()}
+   tx.fillStyle=on?col:'#14141c';tx.beginPath();tx.arc(n.x,n.y,13,0,7);tx.fill();
+   tx.strokeStyle=inq&&!on?'#d4a514':n.g==='淵'?'#ff375f':col+(on?'':'99');tx.lineWidth=2.5;tx.stroke();
+   if(gly){tx.fillStyle=on?'#000':col;tx.font='bold 13px sans-serif';tx.fillText(n.g,n.x,n.y+1)}}
+  else if(n.t==='key'){
+   if(on){tx.fillStyle='rgba(255,214,10,.2)';tx.beginPath();tx.arc(n.x,n.y,34,0,7);tx.fill()}
+   tx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;i?tx.lineTo(n.x+Math.cos(a)*22,n.y+Math.sin(a)*22):tx.moveTo(n.x+22,n.y)}tx.closePath();
+   tx.fillStyle=on?'#ffd60a':'#1c1708';tx.fill();tx.strokeStyle=inq&&!on?'#d4a514':'#d4b45a';tx.lineWidth=3;tx.stroke();
+   if(gly){tx.fillStyle=on?'#000':'#ffd60a';tx.font='bold 15px sans-serif';tx.fillText('◆',n.x,n.y+1)}}
+  else if(n.t==='gate'){
+   if(on){tx.fillStyle=col+'40';tx.beginPath();tx.arc(n.x,n.y,30,0,7);tx.fill()}
+   star(tx,n.x,n.y,20,4,0.42);tx.fillStyle=on?col:'#101018';tx.fill();tx.strokeStyle=inq&&!on?'#d4a514':col;tx.lineWidth=2.5;tx.stroke()}
+  else if(n.t==='sock'){tx.fillStyle=on?'#5ac8fa':'#0f1a20';tx.strokeStyle=inq&&!on?'#d4a514':'#5ac8fa';tx.lineWidth=2.5;tx.beginPath();tx.rect(n.x-10,n.y-10,20,20);tx.fill();tx.stroke();
+   if(gly){tx.fillStyle=on?'#000':'#5ac8fa';tx.font='bold 11px sans-serif';tx.fillText('孔',n.x,n.y+1)}}
+  else if(n.t==='root'){tx.fillStyle='#04040a';tx.strokeStyle=col;tx.lineWidth=2;tx.beginPath();tx.arc(n.x,n.y,8,0,7);tx.fill();tx.stroke()}
+  else{const g=tx.createRadialGradient(0,0,0,0,0,40);g.addColorStop(0,'#fff');g.addColorStop(0.4,'rgba(200,190,255,.6)');g.addColorStop(1,'rgba(120,90,255,0)');tx.fillStyle=g;tx.beginPath();tx.arc(0,0,40,0,7);tx.fill()}
+  if(q&&!lockedN(n)&&(n.n.includes(q)||ndesc(n).some(s=>s.includes(q)))){tx.strokeStyle='#ff375f';tx.lineWidth=3/z;tx.beginPath();tx.arc(n.x,n.y,26,0,7);tx.stroke()}
+  if(n.id===TV.sel){tx.strokeStyle='#fff';tx.lineWidth=2/z;tx.beginPath();tx.arc(n.x,n.y,n.t==='small'||n.t==='star'?11:28,0,7);tx.stroke()}
+  if(lbl&&LBP[n.t]&&!lockedN(n))labs.push(n);
+ }
+ // 尚未擴展的外環蓋上暗幕
+ if(ringCap()<5){const r0=BAND[ringCap()][0]-25;tx.fillStyle='rgba(4,4,10,.78)';tx.beginPath();tx.arc(0,0,2300,0,Math.PI*2);tx.moveTo(r0,0);tx.arc(0,0,r0,0,Math.PI*2,true);tx.fill('evenodd');
+  tx.fillStyle='#8e8e93';tx.font=`${Math.max(14,13/z)}px sans-serif`;tx.fillText(`第 ${ringCap()+1} 環以外：到「星核」購買星圖擴展後開放`,0,-r0-30)}
+ // 標籤：依重要度排序，在螢幕座標避開重疊與頂部工具列
+ labs.sort((A,B)=>LBP[B.t]-LBP[A.t]||(TV.sel===B.id)-(TV.sel===A.id));const placed=[];
+ for(const n of labs){const fs=n.t==='key'?13:11;tx.font=`${fs}px sans-serif`;const tw=tx.measureText(n.n).width*z,th=fs*z+2;
+  const sx=(n.x-TV.x)*z+w/2,sy=(n.y+LBY(n)-TV.y)*z+h/2;const r=[sx-tw/2-2,sy-th/2,sx+tw/2+2,sy+th/2];
+  if(r[1]<82)continue;if(placed.some(p=>r[0]<p[2]&&r[2]>p[0]&&r[1]<p[3]&&r[3]>p[1]))continue;placed.push(r);
+  tx.fillStyle=n.t==='key'?'#ffd60a':'#c7c7cc';tx.fillText(n.n,n.x,n.y+LBY(n))}
+ if(z<0.2){tx.font=`bold ${22/z}px sans-serif`;SEC.forEach((s,i)=>{const a=secAng(i),r=2150;tx.fillStyle=s.c+'cc';tx.fillText(s.n,Math.cos(a)*r,Math.sin(a)*r)})}
+ tx.textAlign='left';tx.textBaseline='alphabetic';
+ const used=G&&!G.dead?G.alloc.size-1:0;
+ $('tpts').innerHTML=`每 2 級 1 點 · 路線 ${rt.length} 點${G&&!G.dead?` · 已點 ${used}`+(G.pts>0?` · <b style="color:#ffd60a">${G.pts} 點未分配，請延長路線</b>`:''):''}`;
+}
+// 外環（需星圖擴展）與蟲洞（需星圖擴展 3 級）未開放前看不到內容
+export const lockedN=n=>n.r>ringCap()||(n.t==='worm'&&ML('map')<3);
+export function tInfo(){
+ const el=$('tinfo');const n=N[TV.sel];if(!n){el.style.display='none';return}
+ if(lockedN(n)){el.style.display='block';el.innerHTML=`<h4 style="color:#8e8e93">未解鎖的星域</h4><div class="ty">到「星核」購買星圖擴展 Lv ${n.t==='worm'&&n.r<=ringCap()?3:n.r-3} 後開放</div><div class="bt"><button class="btn s" id="tx">關閉</button></div>`;$('tx').onclick=()=>{TV.sel=-1;treeDirty=true;tInfo()};return}
+ const rt=route(),qi=rt.indexOf(n.id),al=curAlloc();
+ let st,act='';
+ if(al.has(n.id))st='已點';
+ else if(qi>=0){st=`路線第 ${qi+1} 點`;act=`<button class="btn s" id="trm">從這點起移除路線</button>`}
+ else{const p=bfsPath(new Set([...al,...rt]),n.id);st=p?`加入路線需要 ${p.length} 點`:blocked(new Set([...al,...rt]),n.id)?'已選了互斥的另一條路':'無法到達';if(p)act=`<button class="btn s p" id="tadd">加入路線（+${p.length}）</button>`}
+ el.style.display='block';
+ el.innerHTML=`<h4 style="color:${n.s<0?'#fff':n.t==='key'?'#ffd60a':SEC[n.s].c}">${n.n}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+'扇區 · 第 '+n.r+' 環':''} · ${st}</div><ul>${ndesc(n).map(s=>`<li>${s}</li>`).join('')||'<li>起點</li>'}</ul>${n.cl!=null?(()=>{const c=CL[n.cl],have=new Set([...al,...rt]),k=c.m.filter(i=>have.has(i)).length;return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${k===c.m.length?'（已完成）':''}</div><div class="ty">點滿整座星座：${c.st.map(([a,b])=>descStat(a,b)).join('、')}</div>`})():''}<div class="bt">${act}<button class="btn s" id="tx">關閉</button></div>`;
+ if($('tadd'))$('tadd').onclick=()=>{const p=bfsPath(new Set([...curAlloc(),...route()]),n.id);if(p){route().push(...p);save();if(G&&!G.dead)spendPts();treeDirty=true;tInfo()}};
+ if($('trm'))$('trm').onclick=()=>{route().splice(route().indexOf(n.id));save();treeDirty=true;tInfo()};
+ $('tx').onclick=()=>{TV.sel=-1;treeDirty=true;tInfo()};
+}
+(function treeInput(){
+ const pts=new Map();let moved=0,pd=0,pz=0;
+ tc.addEventListener('pointerdown',e=>{tc.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size===2){const[a,b]=[...pts.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);pz=TV.z}});
+ tc.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId);const dx=e.clientX-o[0],dy=e.clientY-o[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===1){moved+=Math.abs(dx)+Math.abs(dy);TV.x-=dx/TV.z;TV.y-=dy/TV.z;treeDirty=true}
+  else if(pts.size===2){moved=99;const[a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);TV.z=Math.max(0.06,Math.min(3,pz*d/pd));treeDirty=true}});
+ const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+  if(moved<8&&pts.size===0){const r=tc.getBoundingClientRect();const wx=TV.x+(e.clientX-r.left-r.width/2)/TV.z,wy=TV.y+(e.clientY-r.top-r.height/2)/TV.z;
+   let best=-1,bd=Math.max(24,18/TV.z)**2;for(const n of N){const d=(n.x-wx)**2+(n.y-wy)**2;if(d<bd){bd=d;best=n.id}}TV.sel=best;treeDirty=true;tInfo()}};
+ tc.addEventListener('pointerup',up);tc.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
+ tc.addEventListener('wheel',e=>{e.preventDefault();const r=tc.getBoundingClientRect();const mx=e.clientX-r.left-r.width/2,my=e.clientY-r.top-r.height/2;const wx=TV.x+mx/TV.z,wy=TV.y+my/TV.z;TV.z=Math.max(0.06,Math.min(3,TV.z*Math.exp(-e.deltaY*0.0015)));TV.x=wx-mx/TV.z;TV.y=wy-my/TV.z;treeDirty=true},{passive:false});
+})();
+$('tq').oninput=e=>{TV.q=e.target.value.trim();treeDirty=true};
+$('tcen').onclick=()=>{TV.x=0;TV.y=0;TV.z=0.2;treeDirty=true};
+$('trec').onclick=()=>{if(route().length&&!confirm('用推薦路線取代目前的路線？'))return;S.route[S.hero]=recommend(S.hero,150);save();if(G&&!G.dead)spendPts();treeDirty=true;tInfo()};
+$('tclr').onclick=()=>{if(confirm('清除這位英雄的天賦路線？')){S.route[S.hero]=[];save();treeDirty=true;tInfo()}};
