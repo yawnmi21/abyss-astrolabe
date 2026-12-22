@@ -68,6 +68,7 @@ export function claim(m,t){
 // 技能從哪裡解鎖（技能頁顯示用）
 export function whereUnl(id){
  if((SK[id]||SU[id]||{}).ab)return'歸墟之下第 30 層';
+ const dp=(SK[id]||SU[id]||{}).dp;if(dp)return`首領掉落（${MAPS[dp].nm}通關後）`;
  if(SU[id]&&SU[id].r==='l')return'首領掉落';
  for(let t=0;t<=TMAX;t++)for(let m=1;m<=MAPN;m++){const r=cellReward(m,t);if(r.sk===id||r.su===id)return`${MAPS[m].nm} · ${tierName(t)} 首通`}
  return'無盡模式';

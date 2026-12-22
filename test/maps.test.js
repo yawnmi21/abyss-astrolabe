@@ -9,7 +9,7 @@ describe('地圖與光譜', () => {
     const got = [];
     for (let m = 1; m <= MAPN; m++) for (let t = 0; t < TIERS.length; t++) { const r = cellReward(m, t); if (r.sk || r.su) got.push(r.sk || r.su); }
     const sigs = Object.values(HE).map(h => h.sig);
-    const want = [...Object.keys(SK).filter(k => !sigs.includes(k) && k !== 'meteor' && !SK[k].ab), ...Object.keys(SU).filter(k => !BASE_SU.includes(k) && SU[k].r !== 'l')];
+    const want = [...Object.keys(SK).filter(k => !sigs.includes(k) && k !== 'meteor' && !SK[k].ab && !SK[k].dp), ...Object.keys(SU).filter(k => !BASE_SU.includes(k) && SU[k].r !== 'l' && !SU[k].dp)];
     expect(got.sort()).toEqual(want.sort());
   });
   it('光譜 10 的怪物生命是無光的 1.15^10 倍', () => {

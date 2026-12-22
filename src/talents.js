@@ -115,7 +115,7 @@ export const MAST5 = [
   [['精準加倍', [['sx_crit', 100]]], ['致命加倍', [['sx_lethal', 100]]]],
 ];
 // 標籤星座：第 2 環第一座星座點滿給該標籤技能 +2 級，第 4 環第一座給 +1 輔助孔
-export const TAGCL = [['ring', 'phys'], ['proj', 'chain'], ['fire', 'light'], ['chaos', 'area'], ['minion', 'minion'], ['orbit', 'ring'], ['cold', 'area'], ['light', 'fire']];
+export const TAGCL = [['ring', 'phys'], ['proj', 'chain'], ['fire', 'light'], ['chaos', 'curse'], ['minion', 'minion'], ['aura', 'orbit'], ['dur', 'cold'], ['trig', 'inst']];
 // 裝備的主技能依元素給親和：火、物理→烈，雷→疾，冰→元，混沌→冥
 export const SKAFF = { fire: 0, phys: 0, light: 1, cold: 2, chaos: 3 };
 // 星核升級改用星核材料（首領掉落）

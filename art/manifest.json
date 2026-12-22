@@ -18,7 +18,19 @@
     "dash",
     "totem",
     "mirror",
-    "rift"
+    "rift",
+    "fireaura",
+    "frostaura",
+    "stormaura",
+    "weak",
+    "rot",
+    "mark",
+    "counter",
+    "deathburst",
+    "critbolt",
+    "frostarmor",
+    "vengeance",
+    "combo"
   ],
   "supports": [
     "brutal",
@@ -72,7 +84,13 @@
     "cull",
     "thunder",
     "nihil",
-    "abd"
+    "abd",
+    "empower",
+    "sanct",
+    "hex",
+    "doom",
+    "retal",
+    "reson"
   ],
   "heroes": [
     "ash_portrait",

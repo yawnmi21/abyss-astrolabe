@@ -11,7 +11,8 @@ S=Object.assign({hero:'ash',route:{},unl:[],fav:[],onlyFav:false,shards:0,seal:{
 export const ML=id=>S.meta[id]||0;
 // 天賦樹改版：舊路線、精通與星核孔的選擇失效
 // 天賦樹改版：舊路線、精通、星核孔與共鳴孔的選擇失效
-if(S.treeV!==6){S.routes={};S.mast={};S.gsock={};S.rsock={};S.imp={};delete S.route;S.treeV=6}
+if(S.treeV!==7){S.routes={};S.mast={};S.gsock={};S.rsock={};S.msock={};S.imp={};delete S.route;S.treeV=7}
+if(!S.msock)S.msock={};
 // 星塵改制：傷害、生命改成每級 ×1.05、最多 20 級；星圖擴展改成通關地圖開放。超出的等級與星圖擴展退還星塵
 // 印記規則改了：已放的印記退回重放
 if(S.impV!==2){S.imp={};S.impV=2}

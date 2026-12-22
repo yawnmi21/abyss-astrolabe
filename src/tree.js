@@ -26,7 +26,7 @@ export const SPX=[
  {cond:[[['cdr',5]],[['growth',2]],[['late',35]]],conv:['時之力',[['cv_cdr',1]]],fork:[['迅時之路',[['cdr',10],['aspd',10]]],['遲暮之路',[['late',80]]]],mu:['rain']},
  {cond:[[['critm',35]],[['shard',15]],[['bossdrop',15]]],conv:['運化',[['cv_shard',1]]],fork:[['豪運之路',[['crit',10],['critm',40]]],['財運之路',[['shard',40],['bossdrop',30]]]],mu:['meteor']},
 ];
-export const MUT={orb:['離心軌道','環繞火球的軌道半徑 ×1.8，轉速 −30%'],shot:['回力鏢','散射的投射物停下後折返，回程可再次命中'],chain:['分岔閃電','連鎖閃電每次命中時，額外分岔擊中旁邊 1 名敵人（70% 傷害）'],nova:['冰棘','冰環同時向外射出 6 根冰棘（50% 傷害，穿透 1）'],slash:['雙月斬','環斬多揮出一道 1.8 倍半徑的外環（50% 傷害）'],rain:['火毯','火雨爆炸後留下 2 秒燃燒地面'],skel:['骨爆','骷髏每次攻擊都在目標處爆炸，波及周圍（50% 傷害）'],poison:['瘟疫蔓延','毒池持續時間 ×2，並逐漸擴大到 1.6 倍'],meteor:['流星群','隕石落下時另外分出 4 顆小隕石（35% 傷害）']};
+export const MUT={orb:['離心軌道','環繞火球的軌道半徑 ×1.8，轉速 −30%'],shot:['回力鏢','散射的投射物停下後折返，回程可再次命中'],chain:['分岔閃電','連鎖閃電每次命中時，額外分岔擊中旁邊 1 名敵人（70% 傷害）'],nova:['冰棘','冰環同時向外射出 6 根冰棘（50% 傷害，穿透 1）'],slash:['雙月斬','環斬多揮出一道 1.8 倍半徑的外環（50% 傷害）'],rain:['火毯','火雨爆炸後留下 2 秒燃燒地面'],skel:['骨爆','骷髏每次攻擊都在目標處爆炸，波及周圍（50% 傷害）'],poison:['瘟疫蔓延','毒池持續時間 ×2，並逐漸擴大到 1.6 倍'],meteor:['流星群','隕石落下時另外分出 4 顆小隕石（35% 傷害）'],fireaura:['烈焰之心','灼熱光環必定點燃範圍內的敵人'],weak:['虛脫','被衰弱詛咒的敵人移動速度 −40%'],counter:['荊棘反彈','反擊新星同時向四周射出 8 根尖刺（50% 傷害）']};
 // 黑洞雕文不影響的節點
 export const NOAURA=new Set(['key','gate','fork','mu','conv','glyph','prism','mast','start','root','res','hero']);
 export const N=[],CL=[];
@@ -81,7 +81,7 @@ export const N=[],CL=[];
     else if(ro==='glyph')ctr={t:'glyph',n:uniq(`${sec.n}之星核孔`),st:[],g:'核'};
     else if(ro==='conv')ctr={t:'conv',n:uniq(sx.conv[0]),st:sx.conv[1],g:'轉'};
     else if(ro==='forkA'||ro==='forkB'){const fk=sx.fork[ro==='forkA'?0:1];ctr={t:'fork',n:uniq(fk[0]),st:fk[1],g:'岔'}}
-    else if(ro==='mu'){const id=muQ.shift();ctr={t:'mu',n:uniq(MUT[id][0]),st:[['mu_'+id,1]],g:'變',sk:id}}
+    else if(ro==='mu'){muQ.shift();ctr={t:'mu',n:uniq(sec.n+'之質變'),st:[],g:'變'}}
     else if(ro==='res')ctr={t:'res',n:uniq(`${sec.n}之共鳴孔`),st:[],g:'鳴'};
     else if(ro==='prism')ctr={t:'prism',n:uname(words(th[1]),['稜鏡']),st:[],g:'△'};
     else if(k>=2&&rnd()<0.18){const A=words(DEEP[1]);const v=k===2?pick([[['layer_more',5]],[['layer_hp',5]]]):k===3?pick([[['layer_more',7]],[['layer_hp',6]]]):pick([[['layer_more',9]],[['layer_hp',8]]]);ctr={t:'note',n:uname(A,suf),st:v,g:DEEP[0]}}
@@ -195,7 +195,7 @@ export const ndesc=(n,hero)=>{
  if(n.t==='hero'&&n.hi===3){const A=HE[hero].awk;return[`${A[0]}：${A[1]}`,abBest(hero)>=25?'花 2 點英雄印記喚醒':`這位英雄在歸墟之下打到第 25 層後才能喚醒（目前最深 ${abBest(hero)||'—'} 層）`]}
  if(n.t==='hero')return heroAsc(n.hi,hero).map(a=>`${a[0]}：${stx(a[1].map(([k,v])=>[k,k.startsWith('x_')?1+(v-1)*2:v*2]))}`);// 本命節點效果 ×2（game.js calcP）
  if(n.t==='prism')return[`複製最近的重要天賦「${N[n.cp].n}」的效果（該天賦也要點）`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,v))];
- if(n.t==='mu')return[MUT[n.sk][1],`需要裝備「${SK[n.sk].nm}」才有效`];
+ if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`插著質變：${MUT[u][0]}`,MUT[u][1],`需要裝備「${SK[u].nm}」才有效`]:['可以插入一個已解鎖技能的質變']}
  if(n.kd)return[kOf(n,hero)[2]];
  const a=n.st.map(([k,v])=>descStat(k,v));
  if(n.t==='fork')a.push(`與「${N[n.ex].n}」互斥，只能二選一`);

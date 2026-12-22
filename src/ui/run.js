@@ -79,7 +79,15 @@ export function drawRun(rdt){
  for(const d of G.Del){const k=Math.max(0,1-d.t/0.8);if(d.sp){cx.fillStyle=d.c;cx.globalAlpha=0.25+0.5*k;cx.beginPath();cx.moveTo(d.x-d.r*0.5,d.y+d.r*0.4);cx.lineTo(d.x,d.y-d.r*(0.3+0.9*k));cx.lineTo(d.x+d.r*0.5,d.y+d.r*0.4);cx.fill();continue}cx.strokeStyle=d.c;cx.lineWidth=2/sc;cx.globalAlpha=0.5+0.5*k;cx.beginPath();cx.arc(d.x,d.y,d.r,0,7);cx.stroke();cx.fillStyle=d.c;cx.globalAlpha=0.12+0.2*k;cx.beginPath();cx.arc(d.x,d.y,d.r*k,0,7);cx.fill();
   if(d.nf)continue;cx.globalAlpha=0.8;cx.lineWidth=4/sc;cx.beginPath();cx.moveTo(d.x+d.t*120,d.y-d.t*420);cx.lineTo(d.x+d.t*100,d.y-d.t*350);cx.stroke()}cx.globalAlpha=1;
  cx.strokeStyle='rgba(255,120,40,.55)';cx.lineWidth=1.5/sc;for(const z of G.Hz){cx.globalAlpha=Math.min(1,z.t);cx.beginPath();cx.arc(z.x,z.y,z.r,0,7);cx.stroke()}cx.globalAlpha=1;
+ // 光環：英雄身邊一圈淡淡的光
+ const AC={fireaura:'255,122,69',frostaura:'159,232,255',stormaura:'255,214,10'};
+ for(const sl of G.slots)if(sl.ar&&AC[sl.id]){const p=0.5+0.5*Math.sin(G.t*3);cx.fillStyle=`rgba(${AC[sl.id]},${0.05+0.03*p})`;cx.strokeStyle=`rgba(${AC[sl.id]},${0.25+0.15*p})`;cx.lineWidth=2/sc;cx.beginPath();cx.arc(0,0,sl.ar,0,7);cx.fill();cx.stroke()}
  for(const e of G.E)drawEnemy(e,sc);
+ // 詛咒（紫）、腐化（綠）、印記（白色準星）
+ for(const e of G.E){if(e.hp<=0)continue;const r=e.r+5;
+  if(e.cuT>G.t||e.rtT>G.t){cx.strokeStyle=e.cuT>G.t?'rgba(191,90,242,.8)':'rgba(126,224,129,.8)';cx.lineWidth=2/sc;cx.beginPath();cx.arc(e.x,e.y,r,0,7);cx.stroke()}
+  if(e.mkT>G.t){const a=G.t*2;cx.strokeStyle='#f2f2f7';cx.lineWidth=2.5/sc;cx.beginPath();for(let k=0;k<4;k++){const b=a+k*Math.PI/2;cx.moveTo(e.x+Math.cos(b)*(r+2),e.y+Math.sin(b)*(r+2));cx.lineTo(e.x+Math.cos(b)*(r+10),e.y+Math.sin(b)*(r+10))}cx.stroke()}
+  if(e.frz>G.t){cx.fillStyle='rgba(159,232,255,.35)';cx.beginPath();cx.arc(e.x,e.y,e.r+2,0,7);cx.fill()}}
  cx.globalCompositeOperation='lighter';for(const b of G.Bo)gl('#ff2d55',b.x,b.y,12,0.7);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
  cx.lineWidth=1.6/sc;cx.strokeStyle='#ff2d55';cx.fillStyle='#1a0006';for(const b of G.Bo){cx.beginPath();cx.arc(b.x,b.y,4.5,0,7);cx.fill();cx.stroke()}
  cx.strokeStyle='#fff';cx.lineWidth=1.2/sc;cx.fillStyle='#6cf2a0';for(const m of G.Mn){cx.beginPath();cx.arc(m.x,m.y,5.5,0,7);cx.fill();cx.stroke()}

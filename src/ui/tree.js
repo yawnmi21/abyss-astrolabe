@@ -2,12 +2,12 @@
 import '../state.js';
 import { imp, impCap, impUsed, ringCap, route, save, setRoute } from '../save.js';
 import { mapDone } from '../maps.js';
-import { SU, SUK } from '../skills.js';
+import { SKK, SU, SUK } from '../skills.js';
 import { unl } from '../save.js';
 import { autoImp, autoRes, recommend, spendPts } from '../game.js';
 import { SEC, W8, secAng } from '../sectors.js';
 import { descStat } from '../text.js';
-import { BAND, CL, EDGES, N, ORB, RING_WHY, TYN, abMax, bfsPath, blockWhy, kAlt, kOf, ndesc, optLock, optsOf, resPct, setInfo } from '../tree.js';
+import { BAND, CL, EDGES, MUT, N, ORB, RING_WHY, TYN, abMax, bfsPath, blockWhy, kAlt, kOf, ndesc, optLock, optsOf, resPct, setInfo } from '../tree.js';
 import { AFF, GLYPH, IMPT, IMP_HERO, KSA, SECAFF, glyphR, holeMul } from '../talents.js';
 import { recalc } from '../game.js';
 import { fit } from './run.js';
@@ -123,6 +123,9 @@ export function tInfo(){
  // 第 5 環基石：打到歸墟之下第 20 層後可以換成歸墟基石
  if(n.kd){const ab=abMax()>=20,alt=kAlt(n,h);
   extra+=ab?`<div class="ty" style="color:#fff;margin-top:8px">選擇版本（隨時可以換）</div><div class="bt"><button class="btn s${alt?'':' p'}" data-ka="0">${n.n}</button><button class="btn s${alt?' p':''}" data-ka="1" style="${alt?'':'color:#bf5af2'}">${KSA[n.s][0]}</button></div>`:`<div class="ty" style="margin-top:6px;color:#bf5af2">歸墟之下打到第 20 層後，可以換成歸墟基石</div>`}
+ // 質變孔：插一個已解鎖技能的質變（同一個技能只能插一個孔）
+ if(n.t==='mu'){const ms=S.msock[h]||{},own=SKK.filter(k=>MUT[k]&&unl(k));
+  extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入質變（同一個技能只能插一個孔）</div><div class="bt">${own.map(k=>{const on=ms[n.id]===k,else1=!on&&Object.values(ms).includes(k);return`<button class="btn s${on?' p':''}" data-mu="${k}" ${else1?'disabled':''}>${MUT[k][0]}</button>`}).join('')}${ms[n.id]?'<button class="btn s" data-mu="">拔除</button>':''}</div>`}
  // 共鳴孔：插一個已解鎖的輔助
  if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(unl);
   extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助（效果 ${resPct()}%，同一種只能插一個孔）</div><div class="bt">${own.map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
@@ -141,6 +144,7 @@ export function tInfo(){
  el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{const m=S.mast[h]||(S.mast[h]={}),i=+b.dataset.op;
   if(n.t==='mast'&&ist>=2){let v=optsOf(n,h).map(o=>n.opts.indexOf(o));v=v.includes(i)?v.filter(x=>x!==i):[...v,i].slice(-2);m[n.id]=v.length?v:[i]}else m[n.id]=i;live()});
  el.querySelectorAll('[data-ka]').forEach(b=>b.onclick=()=>{const o=(S.kalt||(S.kalt={}))[h]||(S.kalt[h]={});if(b.dataset.ka==='1')o[n.id]=1;else delete o[n.id];live()});
+ el.querySelectorAll('[data-mu]').forEach(b=>b.onclick=()=>{const ms=S.msock[h]||(S.msock[h]={});if(b.dataset.mu)ms[n.id]=b.dataset.mu;else delete ms[n.id];live()});
  el.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const rk=S.rsock[h]||(S.rsock[h]={});if(b.dataset.rs)rk[n.id]=b.dataset.rs;else delete rk[n.id];live()});
  if($('iup'))$('iup').onclick=()=>{const o=imp(h),c=IMPT[n.t]==='h'?IMP_HERO:1;if(impCap(h)-impUsed(h)<c)return;o[n.id]=(o[n.id]||0)+c;live()};
  if($('idn'))$('idn').onclick=()=>{const o=imp(h);if(IMPT[n.t]==='h'||o[n.id]<=1)delete o[n.id];else o[n.id]--;live()};
