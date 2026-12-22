@@ -1,5 +1,6 @@
 'use strict';
 import '../state.js';
+import { whereUnl } from '../maps.js';
 import { recalc, sockets } from '../game.js';
 import { fav, save, unl } from '../save.js';
 import { HE, REF_MAX, SEAL_COST, SK, SKK, SU, SUK, refCost } from '../skills.js';
@@ -47,7 +48,7 @@ export function openSheet(id){
  if(isM)compat=`可用輔助：${SUK.filter(k=>!SU[k].tags||SU[k].tags.some(t=>s.tags.includes(t))).filter(unl).map(k=>SU[k].nm).join('、')||'（尚未解鎖任何可用輔助）'}`;
  else compat=`可輔助：${s.tags?SKK.filter(k=>s.tags.some(t=>SK[k].tags.includes(t))).map(k=>SK[k].nm).join('、'):'全部主技能'}`;
  $('sheet').innerHTML=`<h4 class="r-${s.r}" style="color:${({c:'#fff',r:'#5ac8fa',l:'#ff9f0a'})[s.r]}">${u?s.nm:'未解鎖'}</h4><div class="ty">${isM?'主技能':'輔助技能'} · ${RAR[s.r]}${s.tags?' · '+s.tags.map(t=>TAGN[t]).join('、'):' · 通用'}</div>
-  <ul><li>${u?s.d:'首領掉落後永久解鎖'}</li>${u?`<li class="sub" style="display:list-item">${compat}</li>`:''}${!isM&&u?`<li>精煉 ${S.refine[id]||0}/${REF_MAX}：每級讓插著它的主技能 +1 級</li>`:''}</ul>
+  <ul><li>${u?s.d:'解鎖：'+whereUnl(id)}</li>${u?`<li class="sub" style="display:list-item">${compat}</li>`:''}${!isM&&u?`<li>精煉 ${S.refine[id]||0}/${REF_MAX}：每級讓插著它的主技能 +1 級</li>`:''}</ul>
   <div class="bt"><button class="btn s" id="sfav">${fav(id)?'取消偏好':'★ 設為偏好'}</button>${isM&&u?`<button class="btn s p" id="scraft" ${S.shards<SEAL_COST[s.r]?'disabled':''}>合成刻印（${SEAL_COST[s.r]}）</button>`:''}${!isM&&u&&(S.refine[id]||0)<REF_MAX?`<button class="btn s p" id="sref" ${S.shards<refCost(S.refine[id]||0)?'disabled':''}>精煉（${refCost(S.refine[id]||0)} 碎片）</button>`:''}<button class="btn s" id="sclose">關閉</button></div>`;
  $('sheet').style.display=$('sheetBg').style.display='block';
  $('sfav').onclick=()=>{S.fav=fav(id)?S.fav.filter(x=>x!==id):[...S.fav,id];save();rSkill();openSheet(id)};

@@ -1,8 +1,9 @@
 'use strict';
 import '../state.js';
-import { LAYER, biome, hooks, setArena, sockets, startRun, xpNeed } from '../game.js';
-import { bestL, hlv, maxStart, save, spdList } from '../save.js';
-import { HE, PACT, SK } from '../skills.js';
+import { LAYER, hooks, setArena, sockets, startRun, xpNeed, zone } from '../game.js';
+import { hlv, save, spdList } from '../save.js';
+import { HE, SK } from '../skills.js';
+import { MAPN, MAPS, TIERS, cellReward, claimed, mapOpen, mc, rewardText, tierName, tierOpen } from '../maps.js';
 import { $, artImg, fmt, ico, mmss } from '../util.js';
 
 // ================= 戰鬥畫面 =================
@@ -32,7 +33,8 @@ export function drawEnemy(e,sc){
  else{epath(e.ty,e.r,e.k);cx.fillStyle=e.fl>0?'#fff':'#14060c';cx.fill();cx.strokeStyle=st;cx.lineWidth=e.k?3:2.2;cx.stroke()}
  if(e.ty==='bomb'){cx.globalAlpha=0.45+0.35*Math.sin(G.t*12);cx.fillStyle='#ff3b30';cx.beginPath();cx.arc(0,0,e.r*0.45,0,7);cx.fill();cx.globalAlpha=1}
  cx.restore();
- if(e.k===1){cx.strokeStyle=e.af==='護盾'?'#5ac8fa':e.af==='分裂'?'#30d158':e.af==='再生'?'#ff375f':e.af==='疾速'?'#fff':'#d4a514';cx.lineWidth=2;cx.setLineDash([4,3]);cx.lineDashOffset=-G.t*20;cx.beginPath();cx.arc(e.x,e.y,e.r+5,0,7);cx.stroke();cx.setLineDash([])}
+ if(e.shd>0){cx.strokeStyle='#7cc4ff';cx.lineWidth=2.5;cx.beginPath();cx.arc(e.x,e.y,e.r+3,-1.57,-1.57+6.283*e.shd/e.mshd);cx.stroke()}
+ if(e.k===1||e.af){cx.strokeStyle=e.af==='護盾'?'#5ac8fa':e.af==='分裂'?'#30d158':e.af==='再生'?'#ff375f':e.af==='疾速'?'#fff':'#d4a514';cx.lineWidth=2;cx.setLineDash([4,3]);cx.lineDashOffset=-G.t*20;cx.beginPath();cx.arc(e.x,e.y,e.r+5,0,7);cx.stroke();cx.setLineDash([])}
  if(e.k){const w=e.k===2?e.r*3:e.r*2;cx.fillStyle='rgba(0,0,0,.75)';cx.fillRect(e.x-w/2,e.y-e.r-12,w,5);cx.fillStyle=e.k===2?'#ff2d55':'#ffb340';cx.fillRect(e.x-w/2,e.y-e.r-12,w*Math.max(0,e.hp/e.mhp),5)}
 }
 // 英雄：白金核心 + 金色符文環 + 地面光圈，敵人永遠不用這組顏色
@@ -51,7 +53,7 @@ const STARS=Array.from({length:120},()=>[Math.random()-.5,Math.random()-.5,Math.
 function jag(pts,j){cx.beginPath();pts.forEach(([x,y],i)=>{if(!i){cx.moveTo(x,y);return}const[px,py]=pts[i-1];for(let k=1;k<=5;k++){const t=k/5,o=k<5?(Math.random()-.5)*j:0;cx.lineTo(px+(x-px)*t+(py-y)*o/60,py+(y-py)*t+(x-px)*o/60)}})}
 export function drawRun(rdt){
  const[w,h]=fit(cv);cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
- const bc=G?biome(G.L)[1]:'#0d0b16';
+ const bc=G?zone()[1]:'#0d0b16';
  const gr=cx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h)*0.75);gr.addColorStop(0,bc);gr.addColorStop(1,'#020203');cx.fillStyle=gr;cx.fillRect(0,0,w,h);
  const t=G?G.t:performance.now()/1000;
  for(const[sx,sy,r,ph]of STARS){cx.globalAlpha=0.25+0.25*Math.sin(t*1.3+ph);cx.fillStyle='#cfd8ff';cx.fillRect((sx+.5)*w,(sy+.5)*h,r,r)}cx.globalAlpha=1;
@@ -66,10 +68,12 @@ export function drawRun(rdt){
  cx.strokeStyle='rgba(255,255,255,.035)';cx.lineWidth=1/sc;for(const r of[140,280]){cx.beginPath();cx.arc(-G.ax,-G.ay,r,0,7);cx.stroke()}
  cx.restore();
  cx.globalCompositeOperation='lighter';
+ for(const z of G.Hz)gl('#ff4a14',z.x,z.y,z.r*1.35,0.5*Math.min(1,z.t)*(0.85+0.15*Math.sin(t*9+z.x)));
  for(const gq of G.Gr)gl(gq.c?'#ff6e28':'#8c5adc',gq.x,gq.y,gq.r*1.25,0.35+0.08*Math.sin(t*5+gq.x));
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
  for(const d of G.Del){const k=Math.max(0,1-d.t/0.8);cx.strokeStyle=d.c;cx.lineWidth=2/sc;cx.globalAlpha=0.5+0.5*k;cx.beginPath();cx.arc(d.x,d.y,d.r,0,7);cx.stroke();cx.fillStyle=d.c;cx.globalAlpha=0.12+0.2*k;cx.beginPath();cx.arc(d.x,d.y,d.r*k,0,7);cx.fill();
   cx.globalAlpha=0.8;cx.lineWidth=4/sc;cx.beginPath();cx.moveTo(d.x+d.t*120,d.y-d.t*420);cx.lineTo(d.x+d.t*100,d.y-d.t*350);cx.stroke()}cx.globalAlpha=1;
+ cx.strokeStyle='rgba(255,120,40,.55)';cx.lineWidth=1.5/sc;for(const z of G.Hz){cx.globalAlpha=Math.min(1,z.t);cx.beginPath();cx.arc(z.x,z.y,z.r,0,7);cx.stroke()}cx.globalAlpha=1;
  for(const e of G.E)drawEnemy(e,sc);
  cx.globalCompositeOperation='lighter';for(const b of G.Bo)gl('#ff2d55',b.x,b.y,12,0.7);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
  cx.lineWidth=1.6/sc;cx.strokeStyle='#ff2d55';cx.fillStyle='#1a0006';for(const b of G.Bo){cx.beginPath();cx.arc(b.x,b.y,4.5,0,7);cx.fill();cx.stroke()}
@@ -98,17 +102,20 @@ export function drawRun(rdt){
  for(const n of G.Dn){n.t+=rdt;n.y-=40*rdt;const a=n.t<0.6?1:Math.max(0,1-(n.t-0.6)/0.3);cx.globalAlpha=a;cx.font=`800 ${(n.cr?17:12)*(n.t<0.1?1.4-n.t*4:1)/Math.min(1.2,sc)}px -apple-system,sans-serif`;cx.lineWidth=3/sc;cx.strokeStyle='rgba(0,0,0,.8)';cx.strokeText(fmt(n.v),n.x,n.y);cx.fillStyle=n.c;cx.fillText(fmt(n.v),n.x,n.y)}
  cx.globalAlpha=1;G.Dn=G.Dn.filter(n=>n.t<0.9);
  if(G.trans>0){const k=G.trans/1.4;cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=Math.sin(k*Math.PI)*0.6;cx.fillStyle='#000';cx.fillRect(0,0,w,h);cx.globalAlpha=Math.min(1,k);cx.strokeStyle='#bf5af2';cx.lineWidth=3;const R0=Math.hypot(w,h)/2;for(let j=0;j<4;j++){const r=(j*R0/4+(1-k)*R0)%R0;cx.beginPath();cx.arc(w/2,h/2,R0-r,0,7);cx.stroke()}cx.globalAlpha=1}
+ cx.setTransform(DPR,0,0,DPR,0,0);
+ // 午夜帶：只有英雄周圍看得清楚
+ if(MAPS[G.m]&&MAPS[G.m].dark){const r0=230*sc,hx=w/2-G.ax*sc,hy=h/2-G.ay*sc,v=cx.createRadialGradient(hx,hy,r0*0.55,hx,hy,r0*1.6);v.addColorStop(0,'rgba(0,0,8,0)');v.addColorStop(1,'rgba(0,0,8,.82)');cx.fillStyle=v;cx.fillRect(0,0,w,h)}
  // 螢幕邊緣：低血量紅暈、深淵潮紅框
- cx.setTransform(DPR,0,0,DPR,0,0);const lowHp=G.hp<G.mhp*0.35;
+ const lowHp=G.hp<G.mhp*0.35;
  if(lowHp||G.surge){const v=cx.createRadialGradient(w/2,h/2,Math.min(w,h)*0.35,w/2,h/2,Math.max(w,h)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,lowHp?`rgba(255,20,50,${0.35+0.15*Math.sin(t*8)})`:'rgba(255,40,40,.18)');cx.fillStyle=v;cx.fillRect(0,0,w,h)}
 }
 export const skIcon=id=>ico('skills',id,38,'border-radius:9px');
 slotSig='';
 export function hud(){
  if(!G)return;
- $('h-layer').textContent=G.L;$('h-bio').textContent=biome(G.L)[0];
+ const mp=MAPS[G.m];$('h-layer').textContent=mp?`${G.L-mp.L0+1}/${mp.n}`:G.L;const hb0=$('h-bio');hb0.textContent=zone()[0]+(G.T?' · '+TIERS[G.T].nm:'');hb0.style.color=G.T?TIERS[G.T].c:'';
  if(G.offer){const t=$('offer').querySelector('.oh .ty');if(t)t.textContent=Math.ceil(G.offer.t)}
- const hb=$('h-boss');hb.className=G.bossUp?'up':'';hb.textContent=G.bossUp?'首領':`首領 ${mmss(LAYER-G.lt)}`;
+ const hb=$('h-boss');hb.className=G.bossUp?'up':'';hb.textContent=G.bossUp?(G.Lend&&G.L>=G.Lend?'最終首領':'首領'):`首領 ${mmss(LAYER-G.lt)}`;
  $('h-t').textContent=mmss(G.t);$('h-lv').textContent=G.lv;
  $('hpb').firstChild.style.width=Math.max(0,G.hp/G.mhp*100)+'%';$('hpb').lastChild.textContent=`${fmt(Math.max(0,G.hp))} / ${fmt(G.mhp)}`;
  $('xpb').firstChild.style.width=(G.xp/xpNeed(G.lv)*100)+'%';
@@ -130,22 +137,46 @@ document.querySelectorAll('#tabs button').forEach(b=>{b.querySelector('i').inner
 document.querySelectorAll('#fnav button').forEach(b=>{b.innerHTML=ico('ui','tab_'+b.dataset.v,22).replace(' class="ai"','')});
 hooks.aspect=()=>cv.clientWidth&&cv.clientHeight?cv.clientWidth/cv.clientHeight:0;
 
+// 開局卡片：選地圖與光譜難度；上一局結果；首通獎勵表
+let ovGrid=false;
+const pick=()=>{const p=S.pick[S.hero]||{m:1,t:0};const t=Math.min(p.t,tierOpen(S.hero));let m=p.m;while(m>1&&!mapOpen(S.hero,m))m--;return{m,t}};
+const tierLine=t=>t?`怪物生命 ×${Math.pow(1.25,t).toFixed(2)} · 傷害 ×${Math.pow(1.15,t).toFixed(2)} · 獎勵 +${20*t}%`:'基本難度';
+function lastBox(){
+ if(!LAST)return'';const L=LAST,mp=MAPS[L.m],w=L.win;
+ const head=w?`<span style="color:#ffd60a">通關</span> · ${mp.nm}${L.T?' · '+tierName(L.T):''}`:`${mp?mp.nm+' '+(L.layer-mp.L0+1)+'/'+mp.n:'第 '+L.layer+' 層'}${L.cause?' · '+L.cause:''}`;
+ const ex=[];if(w&&w.got.length)ex.push(`<span style="color:#30d158">首通 ${w.got.join('、')}</span>`);if(w&&w.nt)ex.push(`<span style="color:${TIERS[w.nt].c}">開放 ${tierName(w.nt)}</span>`);
+ if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.gl&&L.gl.length)ex.push(`<span style="color:#5ac8fa">星核 ${L.gl.join('、')}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);
+ return`<div class="lr"><div class="ty">${head}</div><div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>${ex.map(x=>`<div class="sub">${x}</div>`).join('')}</div>`;
+}
+function gridHtml(){
+ let n=0;for(let m=1;m<=MAPN;m++)for(let t=0;t<TIERS.length;t++)if(claimed(m,t))n++;
+ let h=`<div class="gh"><button class="btn s" id="gback">返回</button><b>首通獎勵</b><span class="ty">${n} / ${MAPN*TIERS.length}</span></div><div class="gd"><span></span>${MAPS.slice(1).map(mp=>`<span class="gm">${mp.nm}</span>`).join('')}`;
+ TIERS.forEach((T,t)=>{h+=`<span class="gt" style="color:${T.c}">${T.k||'—'}</span>`;for(let m=1;m<=MAPN;m++){const r=cellReward(m,t),c=claimed(m,t);h+=`<span class="gc ${c?'ok':''} ${r.sk?'sk':r.su?'su':''}">${rewardText(r).replace('星塵 ','✦')}</span>`}});
+ return h+`</div><div class="sub" style="margin-top:8px">綠色＝已領取 · 規則見說明</div>`;
+}
 export function showOv(){
- const o=$('ov');o.style.display='flex';const h=HE[S.hero];const bl=bestL(S.hero);
- const maxD=maxStart(S.hero);const lv=S.lvl[S.hero]||{};
- const opts=[];for(let d=1;d<=maxD;d++)if(d===1||lv[d])opts.push(d);
- const cur=Math.min(S.startD[S.hero]||1,opts[opts.length-1]);
- let r='';
- if(LAST)r=`<div class="ty" style="margin-top:12px">上一局${LAST.rec?' · <span style="color:#ffd60a">新紀錄</span>':''}${LAST.cause?' · '+LAST.cause:''}</div><div class="kv"><div>層數<b>${LAST.layer}</b></div><div>時間<b>${mmss(LAST.t)}</b></div><div>等級<b>${LAST.lv}</b></div><div>擊殺<b>${fmt(LAST.k)}</b></div><div>碎片<b>+${LAST.sh}</b></div><div>星塵<b>+${LAST.dust||0}</b></div></div>${LAST.unl.length?`<div class="sub">解鎖 ${LAST.unl.join('、')}</div>`:''}${LAST.gl&&LAST.gl.length?`<div class="sub" style="color:#5ac8fa">星核 ${LAST.gl.join('、')}</div>`:''}${LAST.hup?`<div class="sub" style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</div>`:''}`;
- o.innerHTML=`<div class="card"><span class="ver">v${__VER__}</span><h2>${h.nm}</h2><div class="ty">Lv ${hlv(S.hero)} · 最深 ${bl} 層 · 碎片 ${S.shards} · 星塵 ${S.dust}</div>${r}
-  <div class="row"><span style="flex:1">起始層</span><select id="sd">${opts.map(d=>`<option value="${d}" ${d===cur?'selected':''}>第 ${d} 層${d>1?` · 碎片 +${(d-1)*10}%`:''}</option>`).join('')}</select></div>
-  <div class="row" style="align-items:flex-start"><span style="flex:1">深淵契約<small class="sub">每條 星塵 +40% · 碎片 +25%</small></span></div><div class="chips" style="padding:6px 0 0">${PACT.map((p,i)=>`<button class="${S.pact.includes(i)?'on':''}" data-pc="${i}" title="${p[1]}">${p[0]}・${p[1]}</button>`).join('')}</div>
-  <div class="row"><span style="flex:1">自動重開</span><button class="tg ${S.auto?'on':''}" id="atg"></button></div>
-  <button class="btn" id="go" style="width:100%;margin-top:16px">${autoT>0?`${Math.ceil(autoT)} 秒後開始`:'開始'}</button></div>`;
- $('go').onclick=()=>{autoT=0;startRun(+$('sd').value)};
- o.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pc;S.pact=S.pact.includes(i)?S.pact.filter(x=>x!==i):[...S.pact,i];save();showOv()});
+ const o=$('ov');o.style.display='flex';const H=S.hero,h=HE[H],{m,t}=pick(),c=mc(H),to=tierOpen(H);
+ if(ovGrid){o.innerHTML=`<div class="card">${gridHtml()}</div>`;$('gback').onclick=()=>{ovGrid=false;showOv()};return}
+ const maps=MAPS.slice(1).map((mp,i)=>{const k=i+1,op=mapOpen(H,k),cl=c[k]>=t,rw=!claimed(k,t);
+  return`<button class="mi ${k===m?'on':''} ${op?'':'lk'}" data-m="${k}" ${op?'':'disabled'}><b>${k}</b><span>${mp.nm}<small>${op?`${mp.n} 層 · 約 ${mp.min} 分`:`通關${MAPS[k-1].nm}後開放`}</small></span><i>${op?(cl?'<em class="ok">✓</em>':'')+(rw?'<em class="rw">★</em>':''):'🔒'}</i></button>`}).join('');
+ const tiers=TIERS.map((T,k)=>k>to+1?'':`<button class="${k===t?'on':''} ${k>to?'lk':''}" data-t="${k}" ${k>to?'disabled':''} style="--tc:${T.c}">${k>to?'🔒 ':''}${T.k?T.k+' ':''}${T.nm}</button>`).join('');
+ const pens=TIERS.slice(1,t+1).map((T,k)=>`<span style="color:${T.c}" class="${k+1===t?'nw':''}">${T.p}</span>`).join('');
+ const rws=[];for(let k=0;k<=t;k++)if(!claimed(m,k))rws.push(rewardText(cellReward(m,k)));
+ let ng=0;for(let a=1;a<=MAPN;a++)for(let b=0;b<TIERS.length;b++)if(claimed(a,b))ng++;
+ o.innerHTML=`<div class="card"><span class="ver">v${__VER__}</span><h2>${h.nm}</h2><div class="ty">Lv ${hlv(H)} · 碎片 ${fmt(S.shards)} · 星塵 ${fmt(S.dust)}</div>${lastBox()}
+  <div class="mp">${maps}</div>
+  <div class="chips tr">${tiers}</div>
+  <div class="ti"><div>${tierLine(t)}</div>${pens?`<div class="pn">${pens}</div>`:''}${rws.length?`<div class="rwl">★ 首通 ${rws.join('、')}</div>`:''}</div>
+  <div class="row"><button class="btn s" id="ggrid">首通獎勵 ${ng}/${MAPN*TIERS.length}</button><span style="flex:1"></span><span class="ty">自動重開</span><button class="tg ${S.auto?'on':''}" id="atg"></button></div>
+  <button class="btn" id="go" style="width:100%;margin-top:14px">${autoT>0?`${Math.ceil(autoT)} 秒後開始`:'開始'}</button></div>`;
+ const tr=o.querySelector('.tr'),on=tr.querySelector('.on');if(on)tr.scrollLeft=on.offsetLeft-tr.offsetLeft-(tr.clientWidth-on.offsetWidth)/2;
+ $('go').onclick=()=>{autoT=0;startRun(m,t)};
+ o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.pick[H]={m:+b.dataset.m,t};save();showOv()});
+ o.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.pick[H]={m,t:+b.dataset.t};save();showOv()});
+ $('ggrid').onclick=()=>{ovGrid=true;showOv()};
  $('atg').onclick=()=>{S.auto=!S.auto;save();if(!S.auto)autoT=0;showOv();syncBtns()};
 }
+export const pickRun=()=>{const p=pick();startRun(p.m,p.t)};
 export function syncBtns(){$('b-spd').textContent='×'+S.spd;$('b-auto').textContent='自動';$('b-auto').classList.toggle('on',!!S.auto)}
 $('b-spd').onclick=()=>{const l=spdList();S.spd=l[(l.indexOf(S.spd)+1)%l.length]||1;save();syncBtns()};
 $('b-auto').onclick=()=>{S.auto=!S.auto;save();syncBtns()};

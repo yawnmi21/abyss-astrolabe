@@ -1,0 +1,57 @@
+'use strict';
+import './state.js';
+import { SK, SU } from './skills.js';
+
+// ================= 地圖與光譜難度 =================
+// 5 張地圖照海洋深度命名；L0 是起始層（對應怪物強度），n 是層數
+export const MAPS=[null,
+ {nm:'透光帶',n:4,L0:1,bg:'#0b1a2c',min:5,rng:.03,bomb:0},
+ {nm:'暮光帶',n:5,L0:3,bg:'#17112a',min:6,bomb:.13},
+ {nm:'午夜帶',n:6,L0:5,bg:'#05070f',min:7,rng:.2,dark:1},
+ {nm:'深淵帶',n:7,L0:7,bg:'#140616',min:8,elite:1.7,af2:1},
+ {nm:'超深淵帶',n:8,L0:9,bg:'#060208',min:10,fin:1}];
+export const MAPN=5,TMAX=10;
+// 光譜等級：每級怪物生命 ×1.25、傷害 ×1.15、數量 +8%、速度 +3%，獎勵 +20%；並且多一條懲罰（往上累積）
+export const TIERS=[
+ {k:'',nm:'無光',c:'#8e8e93'},
+ {k:'Y',nm:'幽燼',c:'#9b7bb8',p:'疾行',d:'怪物移動速度再 +15%'},
+ {k:'T',nm:'冥霜',c:'#b07cc6',p:'枯癒',d:'生命回復 −30%'},
+ {k:'L',nm:'緋淵',c:'#d0453a',p:'裂殖',d:'精英死亡時分裂成 3 隻快速怪'},
+ {k:'M',nm:'赤曜',c:'#ff5a3c',p:'焚跡',d:'怪物死亡時可能留下火池，精英必定留下'},
+ {k:'K',nm:'琥炎',c:'#ff9f0a',p:'速怒',d:'首領提早在 25 秒狂暴'},
+ {k:'G',nm:'金陽',c:'#ffd60a',p:'異變',d:'15% 的普通怪物帶詞綴'},
+ {k:'F',nm:'曦白',c:'#fff1c2',p:'箭雨',d:'遠程怪加倍，子彈更快'},
+ {k:'A',nm:'蒼輝',c:'#dce9ff',p:'潮湧',d:'深淵潮每 60 秒一次'},
+ {k:'B',nm:'藍熾',c:'#7cc4ff',p:'護盾',d:'怪物帶 30% 生命的護盾'},
+ {k:'O',nm:'天穹烈陽',c:'#5ac8fa',p:'雙王',d:'最後一層出現兩隻首領'}];
+export const tierName=t=>t?`${TIERS[t].k} ${TIERS[t].nm}`:TIERS[0].nm;
+// 首通獎勵：地圖 × 光譜 55 格，全帳號共用
+const MAPSK=[null,'chain','nova','rain','skel','poison'];
+const TSU=[null,'chainp','legion','burst','shock','lethal','leech','near','snipe','exec','boss'];
+const XSU={'1-1':'split','2-1':'ignite','3-1':'chill','4-1':'orbs','1-2':'conc'};
+// 開局就有的輔助；傳說輔助只會從首領掉落
+export const BASE_SU=['brutal','elem','haste','wide','pierce','crit'];
+export function cellReward(m,t){
+ if(t===0)return{sk:MAPSK[m]};
+ if(m===MAPN)return{su:TSU[t]};
+ if(XSU[m+'-'+t])return{su:XSU[m+'-'+t]};
+ return{dust:Math.round(3*m*(1+0.5*t))*5};
+}
+// 每位英雄各自的進度：mc[m] = 這張地圖通關過的最高光譜（-1 = 沒通過）
+export const mc=h=>S.mc[h]||(S.mc[h]=[0,-1,-1,-1,-1,-1]);
+export const mapOpen=(h,m)=>m===1||mc(h)[m-1]>=0;
+export const tierOpen=h=>Math.min(TMAX,mc(h)[MAPN]+1);
+export const claimed=(m,t)=>!!S.fc[m+'-'+t];
+export const rewardText=r=>r.sk?SK[r.sk].nm:r.su?SU[r.su].nm:`星塵 ${r.dust}`;
+// 領取首通獎勵：解鎖技能或給星塵，回傳顯示用文字；已領過回傳空字串
+export function claim(m,t){
+ const k=m+'-'+t;if(S.fc[k])return'';S.fc[k]=1;const r=cellReward(m,t),id=r.sk||r.su;
+ if(id&&!S.unl.includes(id))S.unl.push(id);if(r.dust)S.dust+=r.dust;
+ return rewardText(r);
+}
+// 技能從哪裡解鎖（技能頁顯示用）
+export function whereUnl(id){
+ if(SU[id]&&SU[id].r==='l')return'首領掉落';
+ for(let t=0;t<=TMAX;t++)for(let m=1;m<=MAPN;m++){const r=cellReward(m,t);if(r.sk===id||r.su===id)return`${MAPS[m].nm} · ${tierName(t)} 首通`}
+ return'無盡模式';
+}

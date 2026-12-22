@@ -10,7 +10,7 @@ import { $, ico } from '../util.js';
 // ================= 星核（局外升級） =================
 export function rMeta(){
  const busy=G&&!G.dead;
- let h=`<div class="box"><div class="li">${ico('ui','stardust',30)}<div class="m"><b style="font-size:20px">${S.dust}</b> 星塵<small>每抵達新的一層，以及擊敗首領時獲得。深淵契約可以加成。</small></div>${ico('ui','shard',26)}<div style="text-align:right"><b>${S.shards}</b><small>碎片</small></div></div></div>`;
+ let h=`<div class="box"><div class="li">${ico('ui','stardust',30)}<div class="m"><b style="font-size:20px">${S.dust}</b> 星塵<small>每抵達新的一層、擊敗首領與首通獎勵時獲得。光譜越高越多。</small></div>${ico('ui','shard',26)}<div style="text-align:right"><b>${S.shards}</b><small>碎片</small></div></div></div>`;
  if(busy)h+=`<div class="sub" style="padding:0 4px 10px">戰鬥進行中：購買的升級從下一局開始生效。</div>`;
  h+=`<div class="box"><h3>星核祭壇</h3>${META.map(m=>{const l=ML(m.id),mx=l>=m.max,c=mx?0:m.c(l);
   return`<div class="li"><div class="m"><b>${m.nm}</b> <span class="sub" style="display:inline">${l}/${m.max}</span><small>${m.d(l)}${mx?'':`<br><span style="color:#5ac8fa">下一級：${m.nx?m.nx(l):m.d(l+1)}</span>`}</small></div>${mx?'<span class="sub">已滿</span>':`<button class="btn s p" data-mt="${m.id}" ${S.dust<c?'disabled':''}>${c} 星塵</button>`}</div>`}).join('')}</div>`;

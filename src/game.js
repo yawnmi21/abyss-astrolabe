@@ -2,7 +2,8 @@
 import './state.js';
 import { ML, bestL, fav, hlv, ringCap, route, save, unl } from './save.js';
 import { SEC } from './sectors.js';
-import { AFX, HE, MODS, PACT, SK, SKK, SU, SUK } from './skills.js';
+import { AFX, HE, MODS, SK, SKK, SU, SUK } from './skills.js';
+import { MAPN, MAPS, TIERS, TMAX, claim, mc, tierName } from './maps.js';
 import { EL, ST, XN } from './text.js';
 import { CL, N, NOAURA, bfsPath, blocked, optOf } from './tree.js';
 import { GLYPH, METP, glyphR, holeMul } from './talents.js';
@@ -25,6 +26,7 @@ export function heroMove(dt){
   if(e.ty!=='bomb'&&d<nd){nd=d;nb=e}
   const R0=pref+e.r+(e.ty==='bomb'?70:0)+(e.k===2&&!melee?60:0);if(d<R0){const w=(R0-d)/R0*(e.ty==='bomb'?2.5:e.k===2?2:1);fx-=e.x/d*w;fy-=e.y/d*w}}
  for(const b of g.Bo){const d=Math.hypot(b.x,b.y)||1;if(d>110||b.vx*-b.x+b.vy*-b.y<=0)continue;const vl=Math.hypot(b.vx,b.vy)||1,px=-b.vy/vl,py=b.vx/vl,s=px*-b.x+py*-b.y>=0?1:-1,w=(110-d)/110*3;fx+=px*s*w;fy+=py*s*w}
+ for(const z of g.Hz){const d=Math.hypot(z.x,z.y)||1,R0=z.r+40;if(d<R0){fx-=z.x/d*(R0-d)/R0*2.5;fy-=z.y/d*(R0-d)/R0*2.5}}
  if(melee&&nb&&nd>pref+50){fx+=nb.x/nd*0.7;fy+=nb.y/nd*0.7}
  const M=120,W=g.aw/2,H=g.ah/2;
  if(hx<-W+M)fx+=(-W+M-hx)/M*2;if(hx>W-M)fx-=(hx-W+M)/M*2;if(hy<-H+M)fy+=(-H+M-hy)/M*2;if(hy>H-M)fy-=(hy-H+M)/M*2;
@@ -34,7 +36,7 @@ export function heroMove(dt){
  let mx=g.vx*dt,my=g.vy*dt;const nx=Math.max(-W+16,Math.min(W-16,hx+mx)),ny=Math.max(-H+16,Math.min(H-16,hy+my));mx=nx-hx;my=ny-hy;
  if(!mx&&!my)return;
  g.ax-=mx;g.ay-=my;
- for(const a of[g.E,g.Pj,g.Bo,g.Del,g.Gr,g.Pt,g.Mn,g.Dn])for(const o of a){o.x-=mx;o.y-=my}
+ for(const a of[g.E,g.Pj,g.Bo,g.Del,g.Gr,g.Pt,g.Mn,g.Dn,g.Hz])for(const o of a){o.x-=mx;o.y-=my}
  for(const f of g.Fx){if(f.pts)for(const p of f.pts){p[0]-=mx;p[1]-=my}else{f.x-=mx;f.y-=my}}
 }
 G=null,P={},LAST=null,autoT=0;
@@ -84,23 +86,28 @@ export function openSlot(k){
  trackEmpty();
 }
 export function trackEmpty(){const e=G.slots.length<G.slotN;if(e&&G.emptyT==null)G.emptyT=G.t;if(!e)G.emptyT=null}
-export function startRun(D){
- const h=HE[S.hero];D=D||1;
- G={t:0,lt:0,bossUp:0,d0:D-1,d:D-1,L:D,lv:1,xp:0,kills:0,alloc:new Set([0]),E:[],Pj:[],Bo:[],Fx:[],Pt:[],Del:[],Gr:[],Mn:[],slots:[],slotN:1,emptyT:null,eliteT:20,spawnAcc:0,shards:0,bossKill:0,newUnl:[],emb:0,ekill:0,burn:0,sur:0,hm:1,dead:false,expQ:[],mhp:0,hp:0,asc:Math.min(8,D-1),mods:[],mv:{spd:0,rng:0,elite:0,hp:0,dmg:0,bomb:0,cnt:0},lvAt:{},thr:0,cz:{contact:0,ranged:0,bomb:0,boss:0},cheated:false,surge:false,silent:false,met:{},pts:0,dice:R()*1.5,dust:0,rw:1,shB:1,offer:null,trans:0,aw:0,ah:0,ax:0,ay:0,vx:0,vy:0,Dn:[],shake:0};setArena(hooks.aspect?hooks.aspect():0);
- for(const i of S.pact){const p=PACT[i];G.mv[p[2]]+=p[3]}G.rw=1+0.4*S.pact.length;
+// 預設等級：沒有這一層的紀錄時，照一般進度補到差不多的等級
+const LVT=[1,1,10,20,28,34,38,42,45,48,50,53,55,57,59,61];
+const lvFor=D=>LVT[Math.min(D,15)]+Math.max(0,D-15)*2;
+export function startRun(m,t){
+ const h=HE[S.hero];m=m??1;t=t||0;const mp=MAPS[m],D=mp?mp.L0:1;
+ G={m,T:t,Lend:mp?mp.L0+mp.n-1:0,bossN:0,Hz:[],win:0,t:0,lt:0,bossUp:0,d0:D-1,d:D-1,L:D,lv:1,xp:0,kills:0,alloc:new Set([0]),E:[],Pj:[],Bo:[],Fx:[],Pt:[],Del:[],Gr:[],Mn:[],slots:[],slotN:1,emptyT:null,eliteT:20,spawnAcc:0,shards:0,bossKill:0,newUnl:[],emb:0,ekill:0,burn:0,sur:0,hm:1,dead:false,expQ:[],mhp:0,hp:0,asc:Math.min(8,D-1),mods:[],mv:{spd:0,rng:0,elite:0,hp:0,dmg:0,bomb:0,cnt:0},lvAt:{},thr:0,cz:{contact:0,ranged:0,bomb:0,boss:0,fire:0},cheated:false,surge:false,silent:false,met:{},pts:0,dice:R()*1.5,dust:0,rw:1,shB:1,offer:null,trans:0,aw:0,ah:0,ax:0,ay:0,vx:0,vy:0,Dn:[],shake:0};setArena(hooks.aspect?hooks.aspect():0);
+ G.rw=1+0.2*t;
  G.slots.push(newSlot(h.sig));
  recalc();
  G.pts=ML('pts')*2;spendPts();recalc();
- if(D>1){G.silent=true;for(let i=1;i<D;i++)addMod();const tl=(S.lvl[S.hero]||{})[D]||1;while(G.lv<tl)levelUp();for(let i=1;i<D;i++)bossDrop(true);G.silent=false}
+ if(D>1){G.silent=true;for(let i=1;i<D;i++)addMod();const tl=(S.lvl[S.hero]||{})[D]||lvFor(D);while(G.lv<tl)levelUp();for(let i=1;i<D;i++)bossDrop(true);G.silent=false}
  G.lvAt[D]=G.lv;
- recalc();G.hp=G.mhp;S.runs++;S.startD[S.hero]=D;save();
+ recalc();G.hp=G.mhp;S.runs++;if(m)S.pick[S.hero]={m,t};save();
  $('ov').style.display='none';
- if(D>1)toast(`第 ${D} 層`,'#bf5af2');
+ if(mp)toast(t?`${mp.nm} · ${tierName(t)}`:mp.nm,TIERS[t].c);
 }
 export function addMod(i,f){const m=MODS[i!=null?i:Math.floor(R()*MODS.length)];f=f||1;const t=f>1?`${m[0]}（×${f}）`:m[0];G.mods.push(t);G.mv[m[1]]+=m[2]*f;return t}
 // 每層一個深淵地貌：名稱 + 背景色
 export const BIOME=[['星淵外緣','#0d0b16'],['灰燼迴廊','#160c08'],['霜骨深谷','#08121a'],['雷鳴裂隙','#14120a'],['腐朽沼澤','#0c140a'],['血月祭壇','#18080c'],['虛空之喉','#0e0818'],['歸墟','#050508']];
 export const biome=L=>BIOME[(L-1)%BIOME.length];
+// 目前場地的名稱與背景色：地圖模式用地圖，無盡模式每層換地貌
+export const zone=()=>G&&G.m?[MAPS[G.m].nm,MAPS[G.m].bg]:biome(G?G.L:1);
 // 換層時二選一：穩（一般詞綴）或險（詞綴加倍，本局星塵 +30%、碎片 +20%）；8 秒沒選自動選穩
 export function offerMod(){G.offer={i:Math.floor(R()*MODS.length),t:8};drawOffer()}
 export function pickMod(risky){const o=G.offer;if(!o)return;G.offer=null;const t=addMod(o.i,risky?2:1);if(risky){G.rw+=0.3;G.shB+=0.2}tick(`詞綴 ${t}`,risky?'#ff9f0a':'#ff6482');recalc();drawOffer()}
@@ -117,21 +124,24 @@ export const hpM=d=>Math.pow(1.55,d)*(1+0.25*Math.min(d,4));
 export const dmgM=d=>Math.pow(1.4,d)*(1+0.2*Math.min(d,4));
 export const xpNeed=L=>Math.floor(15*Math.pow(1.13,L));
 export function spawn(kind,x,y){
- const g=G,d=g.d,M=g.mv;
+ const g=G,d=g.d,M=g.mv,T=g.T,mp=MAPS[g.m];
  // 從戰場四邊的傳送門進場
  if(x==null){const W=g.aw,H=g.ah,p=R()*(W+H)*2;if(p<W){x=p-W/2;y=-H/2}else if(p<W*2){x=p-W*1.5;y=H/2}else if(p<W*2+H){x=-W/2;y=p-W*2-H/2}else{x=W/2;y=p-W*2-H*1.5}x+=g.ax;y+=g.ay}
- let e={x,y,k:0,ty:'n',r:9,hp:14*hpM(d)*(1+M.hp),spd:55*(1+M.spd),dmg:2.1*dmgM(d)*(1+M.dmg),xp:1+0.6*d,c:'#d0455e',hc:{},ch:0,sh:0,ig:0,igd:0,fl:0,dr:0,reg:0,fcd:2,age:0};
+ let e={x,y,k:0,ty:'n',r:9,hp:14*hpM(d)*(1+M.hp)*Math.pow(1.25,T),spd:55*(1+M.spd)*Math.pow(1.03,T)*(T>=1?1.15:1),dmg:2.1*dmgM(d)*(1+M.dmg)*Math.pow(1.15,T),xp:1+0.6*d,c:'#d0455e',hc:{},ch:0,sh:0,ig:0,igd:0,fl:0,dr:0,reg:0,fcd:2,age:0};
  if(kind==='elite'){Object.assign(e,{k:1,r:16,hp:e.hp*8,spd:e.spd*0.85,dmg:e.dmg*1.5,xp:e.xp*15});
-  if(d>=1){e.af=AFX[Math.floor(R()*4)];if(e.af==='疾速')e.spd*=1.5;if(e.af==='護盾')e.dr=0.5;if(e.af==='再生')e.reg=0.03}}
+  if(d>=1||mp&&mp.af2){addAf(e,AFX[Math.floor(R()*4)]);if(mp&&mp.af2){const a=AFX.filter(x=>x!==e.af);e.af2=a[Math.floor(R()*a.length)];addAf(e,e.af2,1)}}}
  else if(kind==='boss')Object.assign(e,{k:2,r:28,hp:e.hp*22,spd:e.spd*0.7,dmg:e.dmg*2.5,xp:e.xp*100,c:'#e040fb'});
  else if(kind==='fast')Object.assign(e,{ty:'fast',r:7,hp:e.hp*0.6,spd:e.spd*1.8,c:'#b45cff'});
- else{const q=R(),pr=(d>=1?.06:0)+M.rng,pb=(d>=2?.04:0)+M.bomb;
+ else{const q=R(),pr=((mp&&mp.rng!=null?mp.rng:d>=1?.06:0)+M.rng)*(T>=7?2:1),pb=(mp&&mp.bomb!=null?mp.bomb:d>=2?.04:0)+M.bomb;
   if(q<pr)Object.assign(e,{ty:'rng',c:'#ff2d78',spd:e.spd*0.9,fcd:1+R()*2});
   else if(q<pr+pb)Object.assign(e,{ty:'bomb',r:8,hp:e.hp*0.7,spd:e.spd*2.1,c:'#ff3b30'});
   else if(q<pr+pb+.15)Object.assign(e,{ty:'fast',r:7,hp:e.hp*0.6,spd:e.spd*1.8,c:'#b45cff'});
   else if(q<pr+pb+.25)Object.assign(e,{ty:'tank',r:13,hp:e.hp*3,spd:e.spd*0.67,c:'#c8602e',dmg:e.dmg*1.5,xp:e.xp*2})}
+ if(!e.k&&T>=6&&R()<0.15)addAf(e,AFX[[0,1,3][Math.floor(R()*3)]]);
+ if(T>=9){e.shd=e.mshd=e.hp*0.3}
  e.mhp=e.hp;clampE(g,e,e.r);g.E.push(e);if(e.k&&!g.silent){g.Fx.push({k:'portal',x:e.x,y:e.y,r:e.k===2?90:45,c:e.k===2?'#ff2d55':'#d4a514',t:0,l:0.9,f:1});if(e.k===2)g.shake=Math.max(g.shake,10)}return e;
 }
+function addAf(e,a,second){if(!second)e.af=a;if(a==='疾速')e.spd*=1.5;if(a==='護盾')e.dr=0.5;if(a==='再生')e.reg=0.03}
 export const GS=48;export const grid=new Map();
 export function buildGrid(){grid.clear();for(const e of G.E){if(e.hp<=0)continue;const k=(Math.floor(e.x/GS)+500)*2048+Math.floor(e.y/GS)+500;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(e)}}
 export function around(x,y,r,f){const x0=Math.floor((x-r-30)/GS),x1=Math.floor((x+r+30)/GS),y0=Math.floor((y-r-30)/GS),y1=Math.floor((y+r+30)/GS);
@@ -160,7 +170,8 @@ export function hit(e,base,sl,ef){
  let cr=false;if(!P.ks_venom&&R()*100<5+P.crit+ef.crit){v*=(150+P.critm+ef.critm+(P.cv_shard?P.shard:0))/100;cr=true}
  // 只顯示暴擊與首領的數字，首領每 0.25 秒一個，避免洗版
  if(!G.silent&&G.Dn.length<30&&(cr||e.k===2&&(e.dnT||0)<G.t)){if(e.k===2)e.dnT=G.t+0.25;G.Dn.push({x:e.x+(R()-.5)*12,y:e.y-e.r,v,t:0,c:cr?'#ffd60a':'#fff',cr})}
- e.hp-=v;e.fl=0.08;
+ let hv=v;if(e.shd>0){const a=Math.min(e.shd,hv);e.shd-=a;hv-=a}
+ e.hp-=hv;e.fl=0.08;
  if(R()*100<P.ignite+ef.ign+(P.ks_venom?20:0)){e.ig=3;e.igd=Math.max(e.igd,v*0.4/3*(1+P.dot/100)*(P.ks_venom?2.5:1))}
  if(sl.id==='nova'||R()*100<P.chill+ef.chill)e.ch=2*(1+P.dur/100);
  if(R()*100<P.shock+ef.shock)e.sh=3*(1+P.dur/100);
@@ -175,17 +186,18 @@ export function kill(e,ef){
  const kh=(S.hero==='blood'?0.3+P.blood_heal:0)+P.onkill_heal;if(kh>0&&g.khb<g.mhp*0.02){const v=Math.min(g.mhp*kh/100,g.mhp*0.02-g.khb);g.khb+=v;g.hp=Math.min(g.mhp,g.hp+v)}
  if(ef!==0&&R()*100<P.explode+(ef?ef.explode:0))g.expQ.push(e);
  burst(e.x,e.y,e.c,e.k?24:5);if(!g.silent){g.Fx.push({k:'pop',x:e.x,y:e.y,r:e.r*2.2,c:e.c,t:0,l:e.k?0.45:0.22,f:1});if(e.k===2)g.shake=Math.max(g.shake,14)}
- if(e.af==='分裂')for(let i=0;i<3;i++)spawn('fast',e.x+(R()-.5)*20,e.y+(R()-.5)*20);
+ if(G.T>=4&&e.k!==2&&(e.k===1||R()<0.1))g.Hz.push({x:e.x,y:e.y,r:e.k?50:32,t:4,dmg:e.dmg*1.2});
+ if(e.af==='分裂'||e.af2==='分裂'||e.k===1&&g.T>=3)for(let i=0;i<3;i++)spawn('fast',e.x+(R()-.5)*20,e.y+(R()-.5)*20);
  if(e.k===1)g.shards+=2;
  if(e.k===2)bossDrop();
- if(e.lb)nextLayer();
+ if(e.lb&&--g.bossN<=0){if(g.Lend&&g.L>=g.Lend)mapClear();else nextLayer()}
 }
 export function nextLayer(){
  const g=G;g.L++;g.lt=0;g.bossUp=0;g.lvAt[g.L]=g.lv;g.dice=R()*1.5;
  g.dust+=Math.round((2+g.L)*g.rw);
  if(g.offer)pickMod(false);g.trans=1.4;
  if(g.asc<8){g.asc++;tick(`昇華：${HE[S.hero].asc[g.asc-1][0]}`,'#ffd60a')}
- toast(`第 ${g.L} 層・${biome(g.L)[0]}`,'#bf5af2');offerMod();recalc();
+ toast(g.m?`${MAPS[g.m].nm} ${g.L-MAPS[g.m].L0+1}/${MAPS[g.m].n}`:`第 ${g.L} 層・${biome(g.L)[0]}`,'#bf5af2');offerMod();recalc();
 }
 export function burst(x,y,c,n){if(G.silent)return;if(G.Pt.length>350)n=Math.min(n,1);for(let i=0;i<n;i++){const a=R()*6.28,s=40+R()*120;G.Pt.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,l:0.4+R()*0.3,c})}}
 
@@ -195,8 +207,10 @@ export function bossDrop(quiet){
  G.bossKill++;if(!quiet){G.shards+=Math.round(15*(1+0.15*Lc()));G.dust+=Math.round(1*G.rw)}
  const pity=G.emptyT!=null&&G.t-G.emptyT>=300-ML('pity')*30;
  const mul=1+P.bossdrop/100;
- if(pity||G.bossKill===1||R()<0.2*mul){const free=SKK.filter(k=>!G.slots.some(s=>s.id===k));const id=rollFrom((pity||G.bossKill===1)&&free.length?free:SKK);unlock(id,SK[id].nm);acceptMain(id)}
- if(R()<0.4*mul){const id=rollFrom(SUK);unlock(id,SU[id].nm);acceptSup(id)}
+ // 掉落只從已解鎖的技能裡挑；傳說輔助例外，只能靠首領掉落解鎖
+ const mk=SKK.filter(unl),free=mk.filter(k=>!G.slots.some(s=>s.id===k));
+ if(pity||G.bossKill===1||R()<0.2*mul){const id=rollFrom((pity||G.bossKill===1)&&free.length?free:mk);acceptMain(id)}
+ if(R()<0.4*mul){const id=rollFrom(SUK.filter(k=>unl(k)||SU[k].r==='l'));unlock(id,SU[id].nm);acceptSup(id)}
  save();
 }
 export function acceptMain(id){
@@ -278,7 +292,8 @@ export function cast(sl,i){
 export function step(dt){
  const g=G;g.t+=dt;g.lt+=dt;
  // 每層 LAYER 秒後出現首領，擊敗才會下潛；首領出現 40 秒還沒擊敗，難度開始持續上升
- if(!g.bossUp&&g.lt>=LAYER){g.bossUp=1;spawn('boss').lb=1;toast('首領現身','#ff453a',1)}
+ if(!g.bossUp&&g.lt>=LAYER){g.bossUp=1;const fin=g.Lend&&g.L>=g.Lend;g.bossN=fin&&g.T>=10?2:1;
+  for(let i=0;i<g.bossN;i++){const b=spawn('boss');b.lb=1;if(fin&&MAPS[g.m].fin&&!i){b.fin=1;b.hp=b.mhp*=1.5}}toast(g.bossN>1?'雙王現身':fin?'最終首領':'首領現身','#ff453a',1)}
  g.d=(g.L-1)+0.5*Math.min(1,g.lt/LAYER)+Math.max(0,g.lt-LAYER-30)*0.04;
  if(g.offer&&(g.offer.t-=dt)<=0)pickMod(false);
  if(g.trans>0)g.trans-=dt;
@@ -293,7 +308,7 @@ export function step(dt){
  tk*=P.x_taken;if(!g.surge)tk*=1-Math.min(50,P.calm_dr)/100;
  g.hm=hm;
  // 生成：深淵潮每 90 秒的最後 30 秒
- const surge=(g.t%90)>=60;if(surge&&!g.surge)toast('深淵潮','#ff453a',1);g.surge=surge;
+ const per=g.T>=8?60:90,surge=(g.t%per)>=per-(g.T>=8?25:30);if(surge&&!g.surge)toast('深淵潮','#ff453a',1);g.surge=surge;
  g.spawnAcc+=dt*(1.6+1.2*g.d)*(1+g.mv.cnt)*(surge?1+1.5*Math.min(1,(g.d/3)**2):1);
  while(g.spawnAcc>=1){g.spawnAcc--;if(g.E.length<300)spawn()}
  if((g.eliteT-=dt)<=0){g.eliteT=20/(1+g.mv.elite);spawn('elite')}
@@ -307,17 +322,20 @@ export function step(dt){
   if(e.reg)e.hp=Math.min(e.mhp,e.hp+e.mhp*e.reg*dt);
   if(e.ch>0)e.ch-=dt;if(e.sh>0)e.sh-=dt;if(e.fl>0)e.fl-=dt;
   if(stopT)continue;
-  if(e.k===2&&!e.enr&&e.age>40){e.enr=1;e.dmg*=2;e.spd*=1.5;toast('首領狂暴','#ff453a',1)}
+  if(e.fin)finBoss(e,dt);
+  if(e.k===2&&!e.enr&&e.age>(g.T>=5?25:40)){e.enr=1;e.dmg*=2;e.spd*=1.5;toast('首領狂暴','#ff453a',1)}
   if(e.enr&&(e.sum=(e.sum||0)+dt)>5){e.sum=0;for(let i=0;i<6;i++)spawn()}
   const d=Math.hypot(e.x,e.y)||1;if(d<160)sur++;
   const stop=14+e.r;
   if(P.ks_thorn&&d<=stop+2){e.hp-=g.mhp*0.4*dt*(1+P.dmg/100);e.fl=.05;if(e.hp<=0){kill(e,null);continue}}
-  if(e.ty==='rng'&&d<230&&(e.fcd-=dt)<=0){e.fcd=2.5;g.Bo.push({x:e.x,y:e.y,vx:-e.x/d*170,vy:-e.y/d*170,dmg:e.dmg*1.5})}
+  if(e.ty==='rng'&&d<230&&(e.fcd-=dt)<=0){e.fcd=2.5;const bs=g.T>=7?240:170;g.Bo.push({x:e.x,y:e.y,vx:-e.x/d*bs,vy:-e.y/d*bs,dmg:e.dmg*1.5})}
   if(d>stop){const v=e.spd*es*(e.ch>0?0.7:1)*(e.ty==='rng'&&d<230?0.6:1)*dt;const mv=Math.min(v,d-stop);e.x-=e.x/d*mv;e.y-=e.y/d*mv}
   else if(e.ty==='bomb'){const v=e.dmg*4;dmgIn+=v;cz.bomb+=v;e.hp=0;g.shake=Math.max(g.shake,8);g.Fx.push({k:'ring',x:e.x,y:e.y,r:40,c:'#ff9f0a',t:0,l:0.3,f:1});burst(e.x,e.y,'#ff9f0a',8)}
   else{const v=e.dmg*dt;dmgIn+=v;if(e.k===2)cz.boss+=v;else cz.contact+=v}
  }
  g.sur=sur;
+ for(const z of g.Hz){z.t-=dt;if(z.x*z.x+z.y*z.y<z.r*z.r){const v=z.dmg*dt;dmgIn+=v;cz.fire+=v}}
+ g.Hz=g.Hz.filter(z=>z.t>0);
  // 環繞火球可以擋下遠程彈
  const obs=[];for(const sl of g.slots)if(sl.ob)for(const o of sl.ob)obs.push(o);
  for(const b of g.Bo){if(stopT)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x*b.x+b.y*b.y<196){dmgIn+=b.dmg;cz.ranged+=b.dmg;b.dead=1}else for(const o of obs)if((o[0]-b.x)**2+(o[1]-b.y)**2<196){b.dead=1;break}}
@@ -329,7 +347,7 @@ export function step(dt){
  const taken=dmgIn*(1-red)*tk;
  if(!g.god)g.hp-=taken;g.dmgIn=taken;
  g.thr=g.thr*0.98+0.02*(taken/dt/g.mhp);
- g.hp=Math.min(g.mhp,g.hp+g.mhp*(0.006+regenEff()/100)*P.x_regen*Math.max(0,1-ero*0.08)*dt);
+ g.hp=Math.min(g.mhp,g.hp+g.mhp*(0.006+regenEff()/100)*P.x_regen*(g.T>=2?0.7:1)*Math.max(0,1-ero*0.08)*dt);
  if(g.hp<=0&&P.cheat_death&&!g.cheated){g.cheated=true;g.hp=g.mhp*0.5;toast('不死之誓','#ff453a')}
  if(g.hp<=0){endRun();return}
  // 技能
@@ -365,11 +383,27 @@ export function step(dt){
 // 護甲與回復有遞減效果，數值越高效益越低
 export const armorRed=a=>0.6*(1-Math.exp(-a/50));
 export const regenEff=()=>3*(1-Math.exp(-P.regen/3));
-export const CAUSE={contact:'被怪物包圍',ranged:'被遠程怪擊倒',bomb:'被自爆怪炸死',boss:'被首領擊倒'};
+export const CAUSE={contact:'被怪物包圍',ranged:'被遠程怪擊倒',bomb:'被自爆怪炸死',boss:'被首領擊倒',fire:'被火池燒死'};
+// 最終首領：血量掉到 2/3、1/3 時換招（彈幕環 → 彈幕加召喚 → 旋轉彈幕）
+function finBoss(e,dt){const g=G,ph=e.hp>e.mhp*0.66?0:e.hp>e.mhp*0.33?1:2;
+ if(ph!==e.ph){if(e.ph!=null){toast('首領變換型態','#ff453a',1);g.shake=Math.max(g.shake,12);g.Fx.push({k:'portal',x:e.x,y:e.y,r:120,c:'#ff2d55',t:0,l:1,f:1})}e.ph=ph}
+ if((e.fa=(e.fa||1)-dt)>0)return;
+ const shot=(a,s)=>g.Bo.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,dmg:e.dmg*0.6});
+ if(ph===0){e.fa=2.4;const a0=R()*6.28;for(let j=0;j<14;j++)shot(a0+j*6.283/14,150)}
+ else if(ph===1){e.fa=3.2;const a0=R()*6.28;for(let j=0;j<10;j++)shot(a0+j*6.283/10,170);for(let j=0;j<6;j++)spawn('fast',e.x+(R()-.5)*60,e.y+(R()-.5)*60)}
+ else{e.fa=0.2;e.sp=(e.sp||0)+0.45;for(let j=0;j<3;j++)shot(e.sp+j*2.094,160)}
+}
+// 打完地圖最後一層的首領：記錄通關、領首通獎勵（這張地圖到目前光譜為止沒領過的都補領），然後結算
+export function mapClear(){
+ const g=G,c=mc(S.hero),m=g.m,t=g.T;const nt=m===MAPN&&c[m]<t&&t<TMAX;c[m]=Math.max(c[m],t);
+ const got=[];for(let k=0;k<=t;k++){const r=claim(m,k);if(r)got.push(r)}
+ g.shards+=Math.round(30*m*(1+0.2*t));g.win={got,nt:nt?t+1:0};
+ tick('通關','#ffd60a');endRun();
+}
 export function endRun(){
  const g=G;g.dead=true;const h=S.hero;
  const layer=g.L,ob=bestL(h);
- g.offer=null;drawOffer();let sh=(g.shards+3*Math.floor(g.t/60))*(1+P.shard/100)*g.shB*(1+0.1*g.d0)*(1+0.25*S.pact.length);S.dust+=g.dust;
+ g.offer=null;drawOffer();let sh=(g.shards+3*Math.floor(g.t/60))*(1+P.shard/100)*g.shB*(1+0.1*g.d0)*(1+0.2*g.T);S.dust+=g.dust;
  const rec=layer>ob;if(rec)sh+=50*(layer-ob);sh=Math.floor(sh);
  S.shards+=sh;S.best[h]=Math.max(ob,layer);
  // 刷新最深紀錄（第 3 層起，所有英雄共用）：每一層給一個還沒有的星核
@@ -377,6 +411,6 @@ export function endRun(){
  const lv=S.lvl[h]||(S.lvl[h]={});for(const k in g.lvAt)lv[k]=Math.max(lv[k]||0,g.lvAt[k]);
  const ohl=hlv(h);S.hxp[h]=(S.hxp[h]||0)+g.t/60*(1+0.1*layer);
  let cz='contact';for(const k in g.cz)if(g.cz[k]>g.cz[cz])cz=k;
- LAST={t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gl,boss:g.bossKill,unl:g.newUnl,rec,cause:CAUSE[cz],hup:hlv(h)>ohl};
+ LAST={t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gl,boss:g.bossKill,unl:g.newUnl,rec,cause:g.win?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,hup:hlv(h)>ohl};
  save();autoT=S.auto?3:0;hooks.showOv();
 }
