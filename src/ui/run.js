@@ -71,10 +71,11 @@ export function drawRun(rdt){
  cx.restore();
  cx.globalCompositeOperation='lighter';
  for(const z of G.Hz)gl('#ff4a14',z.x,z.y,z.r*1.35,0.5*Math.min(1,z.t)*(0.85+0.15*Math.sin(t*9+z.x)));
- for(const gq of G.Gr)gl(gq.c?'#ff6e28':'#8c5adc',gq.x,gq.y,gq.r*1.25,0.35+0.08*Math.sin(t*5+gq.x));
+ for(const gq of G.Gr)gl(gq.c?'#ff6e28':gq.bh?'#bf5af2':'#8c5adc',gq.x,gq.y,gq.r*1.25,0.35+0.08*Math.sin(t*5+gq.x));
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
- for(const d of G.Del){const k=Math.max(0,1-d.t/0.8);cx.strokeStyle=d.c;cx.lineWidth=2/sc;cx.globalAlpha=0.5+0.5*k;cx.beginPath();cx.arc(d.x,d.y,d.r,0,7);cx.stroke();cx.fillStyle=d.c;cx.globalAlpha=0.12+0.2*k;cx.beginPath();cx.arc(d.x,d.y,d.r*k,0,7);cx.fill();
-  cx.globalAlpha=0.8;cx.lineWidth=4/sc;cx.beginPath();cx.moveTo(d.x+d.t*120,d.y-d.t*420);cx.lineTo(d.x+d.t*100,d.y-d.t*350);cx.stroke()}cx.globalAlpha=1;
+ for(const gq of G.Gr)if(gq.bh){cx.fillStyle='#000';cx.beginPath();cx.arc(gq.x,gq.y,gq.r*0.22,0,7);cx.fill();cx.strokeStyle='#bf5af2';cx.lineWidth=2/sc;for(let j=0;j<3;j++){const an=t*4+j*2.09;cx.beginPath();cx.arc(gq.x,gq.y,gq.r*(0.4+0.2*j),an,an+1.6);cx.stroke()}}
+ for(const d of G.Del){const k=Math.max(0,1-d.t/0.8);if(d.sp){cx.fillStyle=d.c;cx.globalAlpha=0.25+0.5*k;cx.beginPath();cx.moveTo(d.x-d.r*0.5,d.y+d.r*0.4);cx.lineTo(d.x,d.y-d.r*(0.3+0.9*k));cx.lineTo(d.x+d.r*0.5,d.y+d.r*0.4);cx.fill();continue}cx.strokeStyle=d.c;cx.lineWidth=2/sc;cx.globalAlpha=0.5+0.5*k;cx.beginPath();cx.arc(d.x,d.y,d.r,0,7);cx.stroke();cx.fillStyle=d.c;cx.globalAlpha=0.12+0.2*k;cx.beginPath();cx.arc(d.x,d.y,d.r*k,0,7);cx.fill();
+  if(d.nf)continue;cx.globalAlpha=0.8;cx.lineWidth=4/sc;cx.beginPath();cx.moveTo(d.x+d.t*120,d.y-d.t*420);cx.lineTo(d.x+d.t*100,d.y-d.t*350);cx.stroke()}cx.globalAlpha=1;
  cx.strokeStyle='rgba(255,120,40,.55)';cx.lineWidth=1.5/sc;for(const z of G.Hz){cx.globalAlpha=Math.min(1,z.t);cx.beginPath();cx.arc(z.x,z.y,z.r,0,7);cx.stroke()}cx.globalAlpha=1;
  for(const e of G.E)drawEnemy(e,sc);
  cx.globalCompositeOperation='lighter';for(const b of G.Bo)gl('#ff2d55',b.x,b.y,12,0.7);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
@@ -85,6 +86,8 @@ export function drawRun(rdt){
  cx.strokeStyle='rgba(255,200,120,.45)';cx.lineWidth=4/sc;cx.beginPath();for(const p of G.Pj){cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.vx*0.04,p.y-p.vy*0.04)}cx.stroke();
  for(const p of G.Pj)gl('#ffb347',p.x,p.y,11,0.9);
  for(const m of G.Mn)gl('#2ee28a',m.x,m.y,14,0.5);
+ for(const sl of G.slots)if(sl.bm)for(const a of[sl.bm[0],sl.bm[0]+Math.PI]){const L=sl.bm[1],ux=Math.cos(a),uy=Math.sin(a);cx.strokeStyle='rgba(255,214,10,.35)';cx.lineWidth=16/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();cx.strokeStyle='#fff6c0';cx.lineWidth=3/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();gl('#ffd60a',ux*L,uy*L,18,0.8)}
+ for(const o of G.Tt){gl('#ff7a45',o.x,o.y,20,0.6);gl('#fff2c0',o.x,o.y-8,6,1)}
  for(const sl of G.slots)if(sl.ob)for(const[x,y]of sl.ob){gl(G.burn?'#fff3b0':'#ff8a00',x,y,26,0.75);gl('#fff2c0',x,y,9,1)}
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
  drawHero(sc);

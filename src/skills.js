@@ -12,6 +12,16 @@ export const SK={
  skel:{ic:'骷',nm:'骷髏戰士',tags:['minion','phys'],r:'r',base:10,cd:0.8,n0:4,d:'召喚骷髏追擊敵人，揮砍會波及目標身旁的敵人（40% 傷害）'},
  poison:{ic:'毒',nm:'毒池',tags:['area','chaos'],r:'r',base:18,cd:3,rad:60,dur:4,d:'在敵人身上留下毒池，持續造成傷害'},
  meteor:{ic:'隕',nm:'隕石',tags:['area','fire'],r:'l',base:70,cd:6,rad:110,d:'隕石落在敵人身上，0.8 秒後造成巨大傷害'},
+ // D4
+ boomer:{ic:'迴',nm:'迴旋刃',tags:['proj','phys'],r:'c',base:40,cd:1.3,n0:1,d:'擲出迴旋刃，飛到盡頭後折返，去程回程都能命中，不限穿透'},
+ spike:{ic:'刺',nm:'地刺',tags:['area','phys'],r:'c',base:22,cd:1.5,n0:6,rad:26,d:'朝最近的敵人，地面依序竄出一排尖刺'},
+ cloud:{ic:'雲',nm:'雷雲',tags:['area','light'],r:'c',base:30,cd:0.85,rad:32,d:'雷雲跟著你移動，不斷劈向附近隨機的敵人'},
+ trail:{ic:'跡',nm:'火焰足跡',tags:['area','fire'],r:'c',base:6,cd:0.25,rad:30,dur:2.5,d:'移動時在腳下留下火焰；站著不動時，腳下的火會越燒越大'},
+ dash:{ic:'衝',nm:'星辰衝鋒',tags:['ring','phys'],r:'r',base:140,cd:2.5,rad:34,d:'朝最近的敵人衝刺，路徑上的敵人都受到傷害'},
+ totem:{ic:'騰',nm:'守衛圖騰',tags:['minion','fire'],r:'r',base:30,cd:6,n0:1,dur:8,d:'在腳下放置圖騰，會慢慢跟著你，持續朝附近敵人發射 3 發火彈'},
+ blackhole:{ic:'洞',nm:'黑洞',tags:['area','chaos'],r:'r',base:16,cd:4,rad:85,dur:3,d:'在敵人之間製造黑洞，把周圍的敵人吸向中心，並持續造成傷害'},
+ beam:{ic:'束',nm:'旋轉光束',tags:['orbit','light'],r:'r',base:8,rad:220,d:'兩道光束繞著你旋轉，掃過的敵人每 0.2 秒受到一次傷害'},
+ mirror:{ic:'鏡',nm:'鏡像分身',tags:['minion','chaos'],r:'l',base:0,cd:1.6,d:'分身複製你另一個技能的一次施放，傷害 60%（需要有其他主動施放的技能）'},
 };
 export const SU={
  brutal:{nm:'殘暴',r:'c',tags:['phys'],m:{more:1.4},d:'更多 40% 傷害'},
@@ -39,6 +49,38 @@ export const SU={
  boss:{nm:'屠王',r:'r',m:{boss:1.6},d:'對精英與首領，更多 60% 傷害'},
  abyss:{nm:'深淵共鳴',r:'l',m:{lmore:8},d:'每通過一層，傷害更多 8%'},
  echo:{nm:'多重施放',r:'l',tags:['area','ring','chain'],m:{cast:1,more:0.7},d:'施放兩次；更少 30% 傷害'},
+ // D4：觸發
+ kcast:{nm:'擊殺施放',r:'r',m:{kcast:12},d:'擊殺時，12% 機率立刻再施放一次'},
+ hcast:{nm:'受傷施放',r:'c',m:{hcast:1,more:1.1},d:'受到傷害時立刻施放（每秒最多一次）；更多 10% 傷害'},
+ dcast:{nm:'衝鋒施放',r:'c',m:{dcast:1},d:'星辰衝鋒時，立刻施放這個技能'},
+ // 移動
+ moving:{nm:'疾行之力',r:'c',m:{mv:1.3},d:'移動中，更多 30% 傷害'},
+ still:{nm:'靜止護盾',r:'c',m:{still:1},d:'站著不動時，受到的傷害 −30%'},
+ swift:{nm:'疾步',r:'c',m:{spd:20,mspd:15},d:'增加 20% 技能速度；移動速度 +15%'},
+ // 轉化
+ frost:{nm:'寒鋼',r:'c',tags:['phys'],m:{cvt:'cold',chill:20,more:1.1},d:'物理傷害改為冰冷；擊中時 20% 機率冰緩；更多 10% 傷害'},
+ scorch:{nm:'焚刃',r:'c',tags:['phys'],m:{cvt:'fire',ign:15,more:1.1},d:'物理傷害改為火焰；擊中時 15% 機率點燃；更多 10% 傷害'},
+ melt:{nm:'熔冰',r:'r',tags:['cold'],m:{cvt:'fire',ign:20,more:1.1},d:'冰冷傷害改為火焰；擊中時 20% 機率點燃；更多 10% 傷害'},
+ void:{nm:'虛化',r:'l',tags:['fire','cold','light'],m:{cvt:'chaos',more:1.35},d:'元素傷害改為混沌；更多 35% 傷害'},
+ // 召喚、圖騰
+ frenzy:{nm:'狂奔號令',r:'c',tags:['minion'],m:{spd:40},d:'召喚物與圖騰的攻擊速度 +40%'},
+ feast:{nm:'食屍',r:'r',tags:['minion'],m:{feast:0.4},d:'召喚物與圖騰擊殺時，回復你 0.4% 最大生命'},
+ ward:{nm:'守護圖騰',r:'r',tags:['minion'],m:{minion:1,more:1.15},d:'召喚物與圖騰 +1；更多 15% 傷害'},
+ // 投射物軌跡
+ forkp:{nm:'分岔',r:'l',tags:['proj'],m:{fork:1},d:'投射物第一次擊中時，分裂成 2 個（50% 傷害）'},
+ ret:{nm:'回返',r:'c',tags:['proj'],m:{ret:1,more:0.9},d:'投射物飛到盡頭後折返，回程可再命中；更少 10% 傷害'},
+ spiral:{nm:'蛇行',r:'c',tags:['proj'],m:{spiral:1,more:1.15},d:'投射物左右蛇行前進，掃到更多敵人；更多 15% 傷害'},
+ home:{nm:'追蹤',r:'r',tags:['proj'],m:{home:1},d:'投射物會轉向最近的敵人'},
+ // 範圍
+ grav:{nm:'重力',r:'r',tags:['area'],m:{pull:1,more:1.1},d:'爆炸與地面效果把周圍的敵人往中心拉；更多 10% 傷害'},
+ linger:{nm:'殘留',r:'c',tags:['area'],m:{linger:1},d:'爆炸後留下 1.5 秒的地面，每秒造成 30% 傷害'},
+ pulse:{nm:'脈衝',r:'c',tags:['ring','area'],m:{pulse:1},d:'以你為中心的範圍技能，0.4 秒後再爆發一次（50% 傷害）'},
+ giant:{nm:'巨大化',r:'c',tags:['area','ring','orbit'],m:{area:60,spd:-20},d:'增加 60% 範圍；減少 20% 技能速度'},
+ // 通用
+ quick:{nm:'迅捷',r:'c',m:{cd:0.7,more:0.85},d:'冷卻時間 ×0.7；更少 15% 傷害'},
+ stack:{nm:'疊勢',r:'l',m:{stack:1},d:'這局每施放一次，傷害更多 0.5%，最多 60%'},
+ cull:{nm:'斬殺',r:'l',m:{cull:1},d:'擊中生命低於 10% 的非首領敵人時，直接擊殺'},
+ thunder:{nm:'雷擊',r:'c',m:{thunder:10},d:'擊中時，10% 機率落雷，造成一次相同的傷害'},
 };
 export const SKK=Object.keys(SK),SUK=Object.keys(SU);
 export const HE={

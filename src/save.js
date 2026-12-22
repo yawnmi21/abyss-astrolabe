@@ -1,7 +1,7 @@
 'use strict';
 import './state.js';
 import { HE } from './skills.js';
-import { BASE_SU, MAPN, MAPS, claim, mapDone, mc } from './maps.js';
+import { BASE_SU, MAPN, MAPS, cellReward, claim, mapDone, mc } from './maps.js';
 import { storyAdd } from './story.js';
 
 // ================= 存檔 =================
@@ -15,6 +15,8 @@ if(S.treeV!==5){S.routes={};S.mast={};S.gsock={};S.rsock={};S.imp={};delete S.ro
 // 星塵改制：傷害、生命改成每級 ×1.05、最多 20 級；星圖擴展改成通關地圖開放。超出的等級與星圖擴展退還星塵
 // 印記規則改了：已放的印記退回重放
 if(S.impV!==2){S.imp={};S.impV=2}
+// D4：以前只給星塵、現在給新技能的格子，已經通關的直接解鎖（之前拿的星塵不收回）
+if(S.d4V!==1){for(const k in S.fc){const[m,t]=k.split('-').map(Number),r=cellReward(m,t),id=r.sk||r.su;if(id&&!S.unl.includes(id))S.unl.push(id)}S.d4V=1}
 if(S.metaV!==2){const oc=l=>Math.round(6+4*Math.pow(l,1.6));
  for(const k of['dmg','hp']){const l=S.meta[k]||0;for(let i=20;i<l;i++)S.dust+=oc(i);if(l>20)S.meta[k]=20}
  const mp=S.meta.map||0;for(let i=0;i<mp;i++)S.dust+=[40,150,400][i];delete S.meta.map;S.metaV=2}

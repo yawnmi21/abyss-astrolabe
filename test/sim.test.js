@@ -14,7 +14,8 @@ describe('平衡', () => {
     expect(high).toBeGreaterThan(none * 1.5);
   });
   it('技能之間的清怪差距不超過 3 倍、打王都在 35 秒內', () => {
-    const r = Object.keys(SK).map(id => skillTest(id));
+    // 鏡像分身只會複製別的技能，單獨測沒有意義（d4.test 會搭冰環測）
+    const r = Object.keys(SK).filter(id => id !== 'mirror').map(id => skillTest(id));
     const c = r.map(x => x.clear);
     expect(Math.max(...c) / Math.min(...c)).toBeLessThan(3);
     expect(Math.max(...r.map(x => x.boss))).toBeLessThan(35);
