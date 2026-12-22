@@ -119,7 +119,17 @@
     "hex",
     "doom",
     "retal",
-    "reson"
+    "reson",
+    "k_num",
+    "k_form",
+    "k_trig",
+    "k_elem",
+    "k_ail",
+    "k_mn",
+    "k_surv",
+    "k_cost",
+    "k_eco",
+    "k_aura"
   ],
   "heroes": [
     "ash_portrait",
