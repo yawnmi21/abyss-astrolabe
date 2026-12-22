@@ -7,11 +7,13 @@ import { SK, SU } from './skills.js';
 export const MAPS=[null,
  {nm:'透光帶',boss:'潮痕看守',dep:'0–200 公尺',ac:'#4fc3f7',n:4,L0:1,bg:'#0b1a2c',min:5,rng:.03,bomb:0},
  {nm:'暮光帶',boss:'燈顎',dep:'200–1000 公尺',ac:'#a78bfa',n:5,L0:3,bg:'#17112a',min:6,bomb:.13},
- {nm:'午夜帶',boss:'盲眼祭司',dep:'1000–4000 公尺',ac:'#6e7cf0',n:6,L0:5,bg:'#05070f',min:7,rng:.2,dark:1},
+ {nm:'午夜帶',boss:'盲眼祭司',dep:'1000–4000 公尺',ac:'#6e7cf0',n:6,L0:5,bg:'#05070f',min:7,rng:.14,dark:1},
  {nm:'深淵帶',boss:'鐵鯨',dep:'4000–6000 公尺',ac:'#e0457b',n:7,L0:7,bg:'#140616',min:8,elite:1.7,af2:1},
  {nm:'超深淵帶',boss:'歸墟之心',dep:'6000 公尺以下',ac:'#ff2d55',n:8,L0:9,bg:'#060208',min:10,fin:1}];
 export const MAPN=5,TMAX=10;
-// 光譜等級：每級怪物生命 ×1.25、傷害 ×1.15、數量 +8%、速度 +3%，獎勵 +20%；並且多一條懲罰（往上累積）
+// 歸墟之下：通關超深淵帶後開放的無盡模式，從超深淵帶的下一層開始
+export const ABL=MAPS[5].L0+MAPS[5].n,abyssOpen=()=>Object.values(S.mc).some(a=>a[5]>=0);
+// 光譜等級：每級怪物生命 ×1.15、傷害 ×1.08、數量 +8%、速度 +3%，獎勵 +20%；並且多一條懲罰（往上累積）
 export const TIERS=[
  {k:'',nm:'無光',c:'#8e8e93'},
  {k:'Y',nm:'幽燼',c:'#9b7bb8',p:'疾行',d:'怪物移動速度再 +15%'},

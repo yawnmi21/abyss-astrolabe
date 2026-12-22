@@ -7,10 +7,10 @@ import { SK } from '../src/skills.js';
 const HIGH = { meta: { dmg: 20, hp: 20, pts: 5, aff: 3, xp: 5, tsm: 10, tcl: 10, res: 10 }, glyphs: { blaze: 8, hole: 8, gale: 8, umbra: 8, prism: 8, abyss: 8 }, full: true };
 const avg = (h, o) => { const rs = [1, 2].map(() => sim(h, 1800, o)); return rs.reduce((a, r) => a + r.t, 0) / rs.length; };
 describe('平衡', () => {
-  for (const h of ['ash', 'twin', 'blood']) it(`${h}：沒有局外升級 3～12 分鐘內死亡，養成完至少撐 1.5 倍久`, () => {
+  for (const h of ['ash', 'twin', 'blood']) it(`${h}：沒有局外升級 3～15 分鐘內死亡，養成完至少撐 1.5 倍久`, () => {
     const none = avg(h, {}), high = avg(h, HIGH);
     console.log(h, 'none', Math.round(none), 's  high', Math.round(high), 's');
-    expect(none).toBeGreaterThan(180); expect(none).toBeLessThan(720);
+    expect(none).toBeGreaterThan(180); expect(none).toBeLessThan(900);
     expect(high).toBeGreaterThan(none * 1.5);
   });
   it('技能之間的清怪差距不超過 3 倍、打王都在 35 秒內', () => {

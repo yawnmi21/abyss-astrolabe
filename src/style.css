@@ -157,6 +157,12 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 .ms{font-size:12px;color:var(--t2);margin-top:2px}
 .pr{display:flex;gap:4px;margin-top:12px}.pr i{width:14px;height:4px;border-radius:2px;background:rgba(255,255,255,.12)}
 .mc.lk h3{text-shadow:none;color:#8e8e93}
+/* 歸墟之下：中間一個慢慢轉的漩渦，星點往中心沉 */
+.mc.ab{background:radial-gradient(circle at 50% 38%,#000 0 14%,#2a0e40 26%,#0d0416 48%,#030106 75%)}
+.mc.ab::before{inset:-30%;opacity:.5;background:conic-gradient(from 0deg at 50% 46%,transparent 0 12%,rgba(191,90,242,.35) 18%,transparent 26% 45%,rgba(191,90,242,.25) 52%,transparent 60% 80%,rgba(255,45,85,.2) 86%,transparent 94%);animation:swirl 16s linear infinite}
+.mc.ab::after{animation-direction:reverse;opacity:.45}
+.mc.ab .no{color:rgba(191,90,242,.18)}
+@keyframes swirl{to{transform:rotate(360deg)}}
 .lkm{position:absolute!important;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);font-size:14px;color:#d1d1d6;backdrop-filter:blur(2px)}
 .cdots{display:flex;justify-content:center;gap:8px;margin-top:6px}
 .cdots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);transition:width .25s;cursor:pointer}.cdots i.on{width:18px;background:#fff}

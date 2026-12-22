@@ -53,6 +53,8 @@ export const N=[],CL=[];
   const root=add({x:Math.cos(a0)*120,y:Math.sin(a0)*120,s,r:0,t:'root',n:`${sec.n}之門`,st:[['lum'+af,1]],g:''});link(start,root);
   const cl=[{x:root.x,y:root.y,ring:0,ent:[root],nm:root.n,tc:0}];
   const muQ=[...sx.mu];const forks=[];const tagDone={};
+  // 扇區有防禦主題的話，第 2 環第一座一般星座固定用它，免得整個扇區抽不到防禦
+  let dth=sec.th.find(t=>t[2].some(([k])=>k==='armor'||k==='hp%'||k==='regen'));
   // 其他親和：第 5 環的門檻要第二種親和
   const oth=[0,1,2,3].filter(a=>a!==af);
   for(let k=0;k<5;k++){
@@ -72,7 +74,7 @@ export const N=[],CL=[];
     const ang=a0-W8/2+W8*(i+0.5)/na+(rnd()-.5)*W8*0.22/na;
     const rad=r0+(r1-r0)*(j+0.5)/nr+(rnd()-.5)*(r1-r0)/nr*0.3;
     const cx=Math.cos(ang)*rad,cy=Math.sin(ang)*rad;
-    const th=pick(sec.th);const f=1+0.2*k;const ro=role.get(c);let ctr;
+    let th=pick(sec.th);const f=1+0.2*k;const ro=role.get(c);let ctr;
     if(ro==='key')ctr={t:'key',n:sec.ks[0],st:sec.ks[1],g:'◆',req:[[af,5],[pick(oth),3]]};
     else if(ro==='key5'){const K=KS5[s];ctr={t:'key',n:K[0],st:K[1],g:'◆',kd:K[2],req:[[af,8],[pick(oth),4]]}}
     else if(ro==='mast0'||ro==='mast1'){const ti=ro==='mast0'?0:1;ctr={t:'mast',n:`${sec.n}之精通・${cn(ti+1)}`,st:[],g:'精',opts:[...MAST[s][ti],MAST5[s][ti]]}}
@@ -84,7 +86,7 @@ export const N=[],CL=[];
     else if(ro==='prism')ctr={t:'prism',n:uname(words(th[1]),['稜鏡']),st:[],g:'△'};
     else if(k>=2&&rnd()<0.18){const A=words(DEEP[1]);const v=k===2?pick([[['layer_more',5]],[['layer_hp',5]]]):k===3?pick([[['layer_more',7]],[['layer_hp',6]]]):pick([[['layer_more',9]],[['layer_hp',8]]]);ctr={t:'note',n:uname(A,suf),st:v,g:DEEP[0]}}
     else if(k>=1&&rnd()<0.12)ctr={t:'note',n:uname(words('共振和鳴諧音迴響合奏同頻'),suf),st:[['supamp',10+5*k]],g:'鳴'};
-    else ctr={t:'note',n:uname(words(th[1]),suf),st:sc(th[2],f*1.5),g:th[0]};
+    else{if(k===1&&dth){th=dth;dth=null}ctr={t:'note',n:uname(words(th[1]),suf),st:sc(th[2],f*1.5),g:th[0]}}
     if(ctr.t==='note')ctr.sm=th[3];
     // 高階星座的親和門檻
     if(!ctr.req&&ctr.t!=='mu'&&ctr.t!=='fork'){if(k===3)ctr.req=[[af,4]];if(k===4)ctr.req=[[af,6],[pick(oth),2]]}

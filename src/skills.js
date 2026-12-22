@@ -86,7 +86,7 @@ export const SKK=Object.keys(SK),SUK=Object.keys(SU);
 export const HE={
  ash:{nm:'餘燼祭司',sig:'orb',sec:2,aff:['fire','orbit'],d:'每擊殺 25 名敵人獲得 1 顆餘燼，每顆讓受到的傷害 −4%。集滿 10 顆時焚身 8 秒：傷害更多 100%，技能速度 +50%。',
   asc:[['餘燼之血',[['emb_need',7]]],['長燃',[['burn_dur',4]]],['火之親和',[['dmg_fire',40]]],['灰燼之環',[['orb_bonus',2]]],['焚身不滅',[['burn_dr',30]]],['烈焰傳導',[['ignite',25],['dot',40]]],['劫火',[['layer_more',5]]],['灰海',[['burn_more',100]]]]},
- twin:{nm:'日蝕雙生',sig:'shot',sec:1,aff:['proj','cold'],d:'每 10 秒切換日相與月相。日相：傷害更多 25%。月相：受到的傷害 −20%。投射物 +1。',
+ twin:{nm:'日蝕雙生',sig:'shot',sec:1,aff:['proj','cold'],d:'每 10 秒切換日相與月相。日相：傷害更多 40%。月相：受到的傷害 −30%。投射物 +2。',
   asc:[['日冕',[['sun_more',15]]],['月影',[['moon_dr',15]]],['雙子投射',[['proj',1]]],['寒月',[['dmg_cold',40],['chill',15]]],['貫日',[['pierce',2]]],['蝕',[['crit',8],['critm',40]]],['永夜輪迴',[['layer_more',5]]],['日月同輝',[['twin_both',1]]]]},
  blood:{nm:'血誓者',sig:'slash',sec:5,aff:['ring','phys'],d:'擊殺時回復 0.3% 最大生命（擊殺回復每秒最多 2%）。生命越低傷害越高，最多更多 60%。',
   asc:[['血債',[['blood_heal',0.2]]],['狂血',[['blood_cap',40]]],['斬裂',[['dmg_ring',40]]],['血甲',[['armor',10]]],['不死之誓',[['cheat_death',1]]],['嗜殺',[['leech',1]]],['血之輪迴',[['layer_more',5]]],['血海',[['blood_spd',40]]]]},
