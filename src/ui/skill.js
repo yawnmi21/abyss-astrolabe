@@ -9,7 +9,7 @@ import { RAR, TAGC, TAGN, descStat } from '../text.js';
 import { $, ico } from '../util.js';
 
 // ================= 技能畫面 =================
-export const SKV={tab:'main',tag:'all',onlyU:false,onlyF:false,dsub:'sk'};
+export const SKV={tab:'main',tag:'all',onlyF:false,dsub:'sk'};
 export function supIcon(id){return ico('supports',id,20,'display:inline-block;vertical-align:middle')}
 export function card(id,isMain){
  const s=isMain?SK[id]:SU[id],u=unl(id);
@@ -42,10 +42,10 @@ export function rSkill(){
   const isM=SKV.tab==='main',pool=isM?SKK:SUK,src=isM?SK:SU;
   const tags=isM?['all','fire','cold','light','phys','chaos','orbit','proj','area','ring','minion','aura','curse','trig']:['all','phys','fire','proj','area','orbit','minion','aura','curse','trig','none'];
   const TN=Object.assign({all:'全部',none:'通用'},TAGN);
-  h+=`<div class="chips">${tags.map(t=>`<button data-tag="${t}" class="${SKV.tag===t?'on':''}">${TN[t]}</button>`).join('')}<button data-tg="u" class="${SKV.onlyU?'on':''}">已解鎖</button><button data-tg="f" class="${SKV.onlyF?'on':''}">★ 偏好</button></div>`;
-  const list=pool.filter(id=>{const s=src[id];if(SKV.onlyU&&!unl(id))return false;if(SKV.onlyF&&!fav(id))return false;if(SKV.tag==='all')return true;if(SKV.tag==='none')return!s.tags;return s.tags?s.tags.includes(SKV.tag)||(!isM&&SKV.tag==='fire'&&s.tags.includes('cold')&&false):false});
+  h+=`<div class="chips">${tags.map(t=>`<button data-tag="${t}" class="${SKV.tag===t?'on':''}">${TN[t]}</button>`).join('')}<button data-tg="f" class="${SKV.onlyF?'on':''}">★ 偏好</button></div>`;
+  const list=pool.filter(id=>{const s=src[id];if(!unl(id))return false;if(SKV.onlyF&&!fav(id))return false;if(SKV.tag==='all')return true;if(SKV.tag==='none')return!s.tags;return s.tags?s.tags.includes(SKV.tag)||(!isM&&SKV.tag==='fire'&&s.tags.includes('cold')&&false):false});
   const nU=pool.filter(unl).length;
-  h+=`<div class="sub" style="margin:0 2px 8px">已解鎖 ${nU}/${pool.length} · 點卡片看詳情</div><div class="grid">${list.map(id=>card(id,isM)).join('')||'<div class="sub">沒有符合的技能</div>'}</div>`;
+  h+=`<div class="sub" style="margin:0 2px 8px">已解鎖 ${nU}/${pool.length}${nU<pool.length?`，還有 ${pool.length-nU} 個打通關卡後出現`:''} · 點卡片看詳情</div><div class="grid">${list.map(id=>card(id,isM)).join('')||'<div class="sub">沒有符合的技能</div>'}</div>`;
   h+=`<div class="box" style="margin-top:12px"><div class="li"><div class="m">只收偏好<small>開啟後，沒標 ★ 的掉落一律轉成碎片</small></div><button class="tg ${S.onlyFav?'on':''}" id="ofav"></button></div></div>`;
  } else {
   const sealable=SKK.filter(id=>(S.seal[id]||0)>0);
@@ -60,7 +60,7 @@ export function openSheet(id){
  const isM=!!SK[id],s=isM?SK[id]:SU[id],u=unl(id);
  let compat='';
  if(isM)compat=`可用輔助：${SUK.filter(k=>!SU[k].tags||SU[k].tags.some(t=>s.tags.includes(t))).filter(unl).map(k=>SU[k].nm).join('、')||'（尚未解鎖任何可用輔助）'}`;
- else compat=`可輔助：${s.tags?SKK.filter(k=>s.tags.some(t=>SK[k].tags.includes(t))).map(k=>SK[k].nm).join('、'):'全部主技能'}`;
+ else compat=`可輔助：${s.tags?SKK.filter(k=>unl(k)&&s.tags.some(t=>SK[k].tags.includes(t))).map(k=>SK[k].nm).join('、')||'（還沒解鎖能搭配的主技能）':'全部主技能'}`;
  $('sheet').innerHTML=`<h4 class="r-${s.r}" style="color:${({c:'#fff',r:'#5ac8fa',l:'#ff9f0a'})[s.r]}">${u?s.nm:'未解鎖'}</h4><div class="ty">${isM?'主技能':'輔助技能'} · ${RAR[s.r]}${s.tags?' · '+s.tags.map(t=>TAGN[t]).join('、'):' · 通用'}</div>
   <ul><li>${u?s.d:'解鎖：'+whereUnl(id)}</li>${u?`<li class="sub" style="display:list-item">${compat}</li>`:''}${!isM&&u?`<li>精煉 ${S.refine[id]||0}/${REF_MAX}：每級讓插著它的主技能 +1 級；精煉滿的輔助插在共鳴孔時，再給 5 點星輝</li>`:''}</ul>
   <div class="bt"><button class="btn s" id="sfav">${fav(id)?'取消偏好':'★ 設為偏好'}</button>${isM&&u?`<button class="btn s p" id="scraft" ${S.shards<SEAL_COST[s.r]?'disabled':''}>合成刻印（${SEAL_COST[s.r]}）</button>`:''}${!isM&&u&&(S.refine[id]||0)<REF_MAX?`<button class="btn s p" id="sref" ${S.shards<refCost(S.refine[id]||0)?'disabled':''}>精煉（${refCost(S.refine[id]||0)} 碎片）</button>`:''}<button class="btn s" id="sclose">關閉</button></div>`;
@@ -78,7 +78,6 @@ $('sk').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tab){SKV.tab=b.dataset.tab;SKV.tag='all'}
  else if(b.dataset.tag)SKV.tag=b.dataset.tag;
- else if(b.dataset.tg==='u')SKV.onlyU=!SKV.onlyU;
  else if(b.dataset.tg==='f')SKV.onlyF=!SKV.onlyF;
  else if(b.dataset.craft){const id=b.dataset.craft,c=SEAL_COST[SK[id].r];if(S.shards>=c){S.shards-=c;S.seal[id]=(S.seal[id]||0)+1}}
  else if(b.id==='ofav')S.onlyFav=!S.onlyFav;

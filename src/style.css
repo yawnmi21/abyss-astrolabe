@@ -210,3 +210,17 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 .sty h3{margin:6px 0 12px;font-size:22px;letter-spacing:2px}.sty p{margin:0 0 18px;font-size:15px;line-height:1.9;color:#e5e5ea}.sty .btn{width:100%}
 @keyframes sty{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .ov.story{background:rgba(0,0,0,.8)}
+/* 介面統一：選單頁跟開局畫面同一套底色、面板與強調色 */
+:root{--grad:linear-gradient(90deg,#5e5ce6,#0a84ff);--line:rgba(255,255,255,.07)}
+#v-skill,#v-hero,#v-meta,#v-help{background:radial-gradient(ellipse at 50% 0%,rgba(40,30,70,.5),#000 65%)}
+.box{background:rgba(28,26,36,.82);border:1px solid var(--line)}
+.box h3{color:#a8a4c0}
+.li{border-top-color:var(--line)}
+.btn,.btn.p,.btn.s.p{background:var(--grad)}
+.btn.s{background:var(--c2);min-width:64px}
+.seg{background:rgba(44,44,52,.8);border:1px solid var(--line)}
+.seg button.on,.chips button.on{background:var(--grad);color:#fff;font-weight:600}
+.chips button{background:rgba(44,44,52,.8);border:1px solid var(--line)}
+#sheet,#tinfo{background:linear-gradient(#1f1b29,#141318);border:1px solid rgba(191,90,242,.25);border-bottom:0}
+#tabs button.on{color:#8f8cff}
+.btn.s.p{min-width:84px}

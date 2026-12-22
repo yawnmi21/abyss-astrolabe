@@ -20,7 +20,7 @@ const clampE=(g,o,r)=>{const x0=g.ax-g.aw/2+r,x1=g.ax+g.aw/2-r,y0=g.ay-g.ah/2+r,
 const outA=(g,o,m)=>Math.abs(o.x-g.ax)>g.aw/2+m||Math.abs(o.y-g.ay)>g.ah/2+m;
 // 英雄自動走位：躲怪、閃子彈、離牆；近戰流貼近怪群，遠程流拉開距離。座標系永遠以英雄為原點，移動時整個世界反向平移
 export function heroMove(dt){
- const g=G,sp=130*(1+((P.mspd||0)+g.slots.reduce((a,s)=>a+(s.ef.mspd||0),0))/100),hx=-g.ax,hy=-g.ay;
+ const g=G,sp=110*(1+((P.mspd||0)+g.slots.reduce((a,s)=>a+(s.ef.mspd||0),0))/100),hx=-g.ax,hy=-g.ay;
  const melee=['ring','orbit'].includes(SK[HE[S.hero].sig].tags[0]),pref=melee?55:165;
  let fx=0,fy=0,nb=null,nd=1e9;
  for(const e of g.E){if(e.hp<=0)continue;const d=Math.hypot(e.x,e.y)||1;if(d>300)continue;
