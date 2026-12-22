@@ -1,11 +1,12 @@
 'use strict';
 import '../state.js';
-import { LAYER, banSk, hooks, pickSk, rerollSk, setArena, sockets, startRun, xpNeed, zone } from '../game.js';
+import { LAYER, TD, TH, banSk, hooks, pickSk, rerollSk, setArena, sockets, startRun, xpNeed, zone } from '../game.js';
 import { fav, hlv, save, spdList, unl } from '../save.js';
 import { BAN, HE, PACT, PACT_MAX, REROLL, SK } from '../skills.js';
 import { abMax } from '../tree.js';
 import { ABL, MAPN, MAPS, TIERS, TMAX, abNext, abStart, abStarts, abyssOpen, cellOpen, cellReward, claimed, mapOpen, mc, rewardText, tierName } from '../maps.js';
 import { STORY, storySeen } from '../story.js';
+import { ART } from '../art.js';
 import { $, artImg, fmt, ico, mmss } from '../util.js';
 import { TAGN } from '../text.js';
 const MNR={golem:11,fireelem:8,wolves:6.5,wisp:4,spi:3.5};
@@ -168,8 +169,11 @@ const AB=6,open=m=>m===AB?abyssOpen():mapOpen(m),can=(H,m,t)=>m===AB?abyssOpen()
 function pick(){const H=S.hero,p=S.pick[H]||{m:1,t:0};let m=p.m;if(m===AB&&abyssOpen())return{m,t:0};if(m>MAPN)m=MAPN;while(m>1&&!mapOpen(m))m--;return{m,t:firstOpenT(H,m,p.t)}}
 const go=s=>s.m===AB?startRun(0,0,abStart(S.hero)):startRun(s.m,s.t);
 let sel={m:1,t:0};
-const tierLine=t=>t?`怪物生命 ×${Math.pow(1.15,t).toFixed(2)} · 傷害 ×${Math.pow(1.08,t).toFixed(2)} · 獎勵 +${20*t}%`:'基本難度';
-const NAV=['tree','skill','hero','meta','help'];
+const tierLine=t=>t?`生命 ×${(TH**t).toFixed(1)} · 傷害 ×${(TD**t).toFixed(1)} · 獎勵 +${20*t}%`:'基本難度';
+// 選關與星圖共用的切換列；地圖卡上的怪物是那張地圖的特色
+const segH=k=>`<div class="seg"><button id="gback" class="${k?'':'on'}">選關</button><button id="ggrid" class="${k?'on':''}">星圖</button></div>`;
+const MFOE=['tank','bomb','ranged','elite','boss'];
+const foe=(id,c)=>`<div class="foe">${ART.enemies[id].replace(/#(?!14060c)[0-9a-f]{6}/g,c)}</div>`;
 // 還缺哪一格沒通關
 function need(H,m,t){const c=mc(H),o=[];
  if(t===0){if(!mapOpen(m))o.push(MAPS[m-1].nm)}
@@ -187,29 +191,29 @@ function resHtml(){
 function storyHtml(id){const[t,x]=STORY[id];return`<div class="card sty"><div class="sk">星誌</div><h3>${t}</h3><p>${x.replace(/\n/g,'<br>')}</p><button class="btn" id="snext">繼續</button></div>`}
 function gridHtml(){
  const H=S.hero,c=mc(H);let n=0;for(let m=1;m<=MAPN;m++)for(let t=0;t<=TMAX;t++)if(claimed(m,t))n++;
- let h=`<div class="gh"><button class="btn s" id="gback">返回</button><b>星圖</b><span class="ty">首通 ${n}/${MAPN*(TMAX+1)}</span></div><div class="gd"><span></span>${MAPS.slice(1).map(mp=>`<span class="gm">${mp.nm}</span>`).join('')}`;
+ let h=`<div class="box pad"><h3>首通獎勵 ${n}/${MAPN*(TMAX+1)}</h3><div class="gd"><span></span>${MAPS.slice(1).map(mp=>`<span class="gm">${mp.nm}</span>`).join('')}`;
  TIERS.forEach((T,t)=>{h+=`<span class="gt" style="color:${T.c}">${T.k||'—'}</span>`;for(let m=1;m<=MAPN;m++){const r=cellReward(m,t),op=cellOpen(H,m,t),cl=c[m]>=t;
   h+=`<button class="gc ${cl?'ok':op?'op':'lk'} ${sel.m===m&&sel.t===t?'cur':''} ${r.sk?'sk':r.su?'su':''}" data-g="${m},${t}" ${op?'':'disabled'}>${claimed(m,t)?'✓':rewardText(r).replace('星塵 ','✦')}</button>`}});
- return h+`</div><div class="sub" style="margin-top:8px">綠＝已通關 · 亮框＝可挑戰 · 點格子選關</div>`}
+ return h+`</div><div class="sub" style="margin-top:10px;text-align:center">綠＝已通關 · 亮框＝可挑戰</div></div>`}
 // 歸墟之下：下一個里程碑＋深淵契約
 const MS=[[20,'歸墟基石'],[25,'英雄覺醒（這位英雄）'],[30,'歸墟限定技能'],[40,'歸墟之眼']];
 function abInfo(H){const b=abMax(),bh=(S.abyss||{})[H]||0,pc=S.pact||[],pr=(S.abP||{})[H]||{};
  const nx=MS.find(([L,n],i)=>(i===1?bh:b)<L);
- return`<div><b style="color:#bf5af2">歸墟之下</b> · ${nx?`下一個里程碑：第 ${nx[0]} 層 ${nx[1]}`:'沒有終點，一層比一層深'}</div>
+ return`<div><b style="color:#bf5af2">歸墟之下</b> · ${nx?`第 ${nx[0]} 層：${nx[1]}`:'沒有終點'}</div>
  <div class="pn">契約 ${pc.length}/${PACT_MAX}${pc.length?` · 獎勵 +${pc.length*25}% · 紀錄 ${pr[pc.length]?`第 ${pr[pc.length]} 層`:'—'}`:' · 每條獎勵 +25%'}</div>
  <div class="pcs">${PACT.map((c,i)=>{const on=pc.includes(i);return`<button class="pc${on?' on':''}" data-pc="${i}" ${!on&&pc.length>=PACT_MAX?'disabled':''}>${c[0]}</button>`}).join('')}</div>`}
 function abCard(){const op=abyssOpen(),b=(S.abyss||{})[S.hero]||0;
- return`<div class="mc ab ${op?'':'lk'}" data-m="${AB}" style="--bg:#030106;--ac:#bf5af2;--ray:0"><div class="dep">水深 ？？？</div><div class="no">∞</div><h3>歸墟之下</h3><div class="bn">${op?(b?`最深 第 ${b} 層`:'還沒下去過'):'？？？'}</div><div class="ms">無盡 · 從第 ${ABL} 層開始</div>${op?'':`<div class="lkm">🔒 通關${MAPS[MAPN].nm}後開放</div>`}</div>`}
+ return`<div class="mc ab ${op?'':'lk'}" data-m="${AB}" style="--bg:#030106;--ac:#bf5af2;--ray:0"><div class="dep">？？？ 公尺</div><div class="no">∞</div><h3>歸墟之下</h3><div class="bn">${op?(b?`最深 第 ${b} 層`:'還沒下去過'):'？？？'}</div><div class="ms">無盡 · 從第 ${ABL} 層開始</div>${op?'':`<div class="lkm">🔒 通關${MAPS[MAPN].nm}後開放</div>`}</div>`}
 function stageHtml(){
- const H=S.hero,h=HE[H],c=mc(H);
+ const H=S.hero,c=mc(H);
  const cards=MAPS.slice(1).map((mp,i)=>{const k=i+1,op=mapOpen(k);
-  return`<div class="mc ${op?'':'lk'}" data-m="${k}" style="--bg:${mp.bg};--ac:${mp.ac};--ray:${(5-k)/4}"><div class="dep">水深 ${mp.dep}</div><div class="no">0${k}</div><h3>${mp.nm}</h3><div class="bn">首領・${op?mp.boss:'？？？'}</div><div class="ms">${mp.n} 層 · 約 ${mp.min} 分</div>
+  return`<div class="mc ${op?'':'lk'}" data-m="${k}" style="--bg:${mp.bg};--ac:${mp.ac};--ray:${(5-k)/4}"><div class="dep">${mp.dep}</div>${foe(MFOE[i],mp.ac)}<h3>${mp.nm}</h3><div class="bn">首領・${op?mp.boss:'？？？'}</div><div class="ms">${mp.n} 層 · 約 ${mp.min} 分</div>
   <div class="pr">${TIERS.map((T,t)=>`<i style="${c[k]>=t?`background:${T.c};box-shadow:0 0 6px ${T.c}`:''}"></i>`).join('')}</div>${op?'':`<div class="lkm">🔒 通關${MAPS[k-1].nm}後開放</div>`}</div>`}).join('');
- return`<div class="stg"><div class="sh"><div class="hn"><b>${h.nm}</b><small>Lv ${hlv(H)} · ✦ ${fmt(S.dust)} · ◆ ${fmt(S.shards)}</small></div><div class="snav">${NAV.map(v=>`<button data-v="${v}">${ico('ui','tab_'+v,20).replace(' class="ai"','')}</button>`).join('')}</div></div>
+ return`<div class="stg">${segH(0)}
  <div class="car" id="car">${cards}${abCard()}</div><div class="cdots">${[...MAPS.slice(1),0].map((_,i)=>`<i data-d="${i+1}"></i>`).join('')}</div>
- <div class="stars" id="stars"></div><div class="tinf" id="tinf"></div>
- <div class="sbar"><button class="btn s" id="ggrid">星圖</button><span style="flex:1"></span><span class="ty">自動重開</span><button class="tg ${S.auto?'on':''}" id="atg"></button></div>
- <button class="btn go" id="go">開始</button><span class="ver">v${__VER__}</span></div>`}
+ <div class="box pad"><div class="stars" id="stars"></div><div class="tinf" id="tinf"></div></div>
+ <div class="sbar"><span class="ver">v${__VER__}</span><span style="flex:1"></span><span class="ty">自動重開</span><button class="tg ${S.auto?'on':''}" id="atg" aria-label="自動重開"></button></div>
+ <button class="btn go" id="go">開始</button></div>`}
 // 只更新選中的地圖／光譜相關部分，地圖卡不重畫（不然滑動位置會跳）
 function renderSel(){
  const H=S.hero,{m,t}=sel;
@@ -239,7 +243,6 @@ function bindStage(){
   if(b!==sel.m){sel={m:b,t:b===AB?0:firstOpenT(S.hero,b,sel.t)};if(open(b))S.pick[S.hero]={...sel},save();renderSel()}},90)};
  cs.forEach((e,i)=>e.onclick=()=>{if(i+1!==sel.m)center(i+1,true)});
  document.querySelectorAll('.cdots i').forEach(e=>e.onclick=()=>center(+e.dataset.d,true));
- document.querySelectorAll('.snav button').forEach(b=>b.onclick=()=>hooks.go(b.dataset.v));
  $('ggrid').onclick=()=>showOv('grid');
  $('atg').onclick=()=>{S.auto=!S.auto;save();if(!S.auto)autoT=0;$('atg').classList.toggle('on',S.auto);syncBtns()};
  $('go').onclick=()=>{if(!can(S.hero,sel.m,sel.t))return;autoT=0;go(sel)};
@@ -251,7 +254,7 @@ export function showOv(mode){
  o.className='ov '+mode;
  if(mode==='res'){o.innerHTML=resHtml();const done=()=>{LAST.seen=true};$('rsel').onclick=()=>{done();autoT=0;showOv()};$('go').onclick=()=>{done();autoT=0;pickRun()};return}
  if(mode==='story'){const id=S.sq[0];o.innerHTML=storyHtml(id);$('snext').onclick=()=>{storySeen(id);save();showOv()};return}
- if(mode==='grid'){o.innerHTML=`<div class="card">${gridHtml()}</div>`;$('gback').onclick=()=>showOv('stage');
+ if(mode==='grid'){o.innerHTML=`<div class="stg">${segH(1)}${gridHtml()}</div>`;$('gback').onclick=()=>showOv('stage');
   o.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const[m,t]=b.dataset.g.split(',').map(Number);S.pick[S.hero]={m,t};save();showOv('stage')});return}
  o.innerHTML=stageHtml();bindStage();
 }

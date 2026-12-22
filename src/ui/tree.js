@@ -112,13 +112,13 @@ export function drawTree(){
  labs.sort((A,B)=>LBP[B.t]-LBP[A.t]||(TV.sel===B.id)-(TV.sel===A.id));const placed=[];
  for(const n of labs){const nm=n.kd?kOf(n,S.hero)[0]:n.n,fs=n.t==='key'?13:11;tx.font=`${fs}px sans-serif`;const tw=tx.measureText(nm).width*z,th=fs*z+2;
   const sx=(n.x-TV.x)*z+w/2,sy=(n.y+LBY(n)-TV.y)*z+h/2;const r=[sx-tw/2-2,sy-th/2,sx+tw/2+2,sy+th/2];
-  if(r[1]<82)continue;if(placed.some(p=>r[0]<p[2]&&r[2]>p[0]&&r[1]<p[3]&&r[3]>p[1]))continue;placed.push(r);
+  if(r[1]<92)continue;if(placed.some(p=>r[0]<p[2]&&r[2]>p[0]&&r[1]<p[3]&&r[3]>p[1]))continue;placed.push(r);
   tx.fillStyle=n.t==='key'?'#ffd60a':'#c7c7cc';tx.fillText(nm,n.x,n.y+LBY(n))}
  if(z<0.2){tx.font=`bold ${22/z}px sans-serif`;SEC.forEach((s,i)=>{const a=secAng(i),r=2150;tx.fillStyle=s.c+'cc';tx.fillText(s.n,Math.cos(a)*r,Math.sin(a)*r)})}
  tx.textAlign='left';tx.textBaseline='alphabetic';
  const used=G&&!G.dead?G.alloc.size-1:0;
  const inf=setInfo(ps);
- $('tpts').innerHTML=`${AFF.map((A,i)=>`<b style="color:${A.c}">${A.n} ${inf.aff[i]}</b>`).join(' ')} · 印記 ${impUsed(S.hero)}/${impCap(S.hero)} · 路線 ${rt.length} 點${G&&!G.dead?` · 已點 ${used}`+(G.pts>0?` · <b style="color:#ffd60a">${G.pts} 點未分配，請延長路線</b>`:''):''}`;
+ $('tpts').innerHTML=`${AFF.map((A,i)=>`<b style="color:${A.c}">${A.n} ${inf.aff[i]}</b>`).join(' ')} <br>印記 ${impUsed(S.hero)}/${impCap(S.hero)} · 路線 ${G&&!G.dead?used+'/':''}${rt.length}${G&&!G.dead&&G.pts>0?` · <b style="color:#ffd60a">剩 ${G.pts} 點</b>`:''}`;
 }
 // 外環（需星圖擴展）與蟲洞（需星圖擴展 3 級）未開放前看不到內容
 export const lockedN=n=>n.r>ringCap()||(n.t==='worm'&&!mapDone(4));
@@ -135,16 +135,16 @@ export function tInfo(){
  let extra='';
  // 精通／星門：選一個效果
  const ist=imp(h)[n.id]||0;
- if(n.opts){const cur=optsOf(n,h),two=n.t==='mast'&&ist>=2;extra+=`<div class="ty" style="color:#fff;margin-top:8px">${two?'選擇兩個效果':'選擇一個效果'}（隨時可以換）</div><div class="bt">${n.opts.map((o,i)=>{const lk=optLock(n,i,h);return`<button class="btn s${cur.includes(o)?' p':''}" data-op="${i}" ${lk?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${o[0]}<br><small style="opacity:.8">${lk||o[1].map(([k,v])=>descStat(k,v)).join('、')}</small></button>`}).join('')}</div>`}
+ if(n.opts){const cur=optsOf(n,h),two=n.t==='mast'&&ist>=2;extra+=`<div class="ty" style="color:#fff;margin-top:8px">${two?'選擇兩個效果':'選擇一個效果'}</div><div class="bt">${n.opts.map((o,i)=>{const lk=optLock(n,i,h);return`<button class="btn s${cur.includes(o)?' p':''}" data-op="${i}" ${lk?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${o[0]}<br><small style="opacity:.8">${lk||o[1].map(([k,v])=>descStat(k,v)).join('、')}</small></button>`}).join('')}</div>`}
  // 第 5 環基石：打到歸墟之下第 20 層後可以換成歸墟基石
  if(n.kd){const ab=abMax()>=20,alt=kAlt(n,h);
-  extra+=ab?`<div class="ty" style="color:#fff;margin-top:8px">選擇版本（隨時可以換）</div><div class="bt"><button class="btn s${alt?'':' p'}" data-ka="0">${n.n}</button><button class="btn s${alt?' p':''}" data-ka="1" style="${alt?'':'color:#bf5af2'}">${KSA[n.s][0]}</button></div>`:`<div class="ty" style="margin-top:6px;color:#bf5af2">歸墟之下打到第 20 層後，可以換成歸墟基石</div>`}
+  extra+=ab?`<div class="ty" style="color:#fff;margin-top:8px">選擇版本</div><div class="bt"><button class="btn s${alt?'':' p'}" data-ka="0">${n.n}</button><button class="btn s${alt?' p':''}" data-ka="1" style="${alt?'':'color:#bf5af2'}">${KSA[n.s][0]}</button></div>`:`<div class="ty" style="margin-top:6px;color:#bf5af2">歸墟之下第 20 層開放歸墟基石</div>`}
  // 質變孔：插一個已解鎖技能的質變（同一個技能只能插一個孔）
  if(n.t==='mu'){const ms=S.msock[h]||{},own=SKK.filter(k=>MUT[k]&&unl(k));
-  extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入質變（同一個技能只能插一個孔）</div><div class="bt">${own.map(k=>{const on=ms[n.id]===k,else1=!on&&Object.values(ms).includes(k);return`<button class="btn s${on?' p':''}" data-mu="${k}" ${else1?'disabled':''}>${MUT[k][0]}</button>`}).join('')}${ms[n.id]?'<button class="btn s" data-mu="">拔除</button>':''}</div>`}
+  extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入質變</div><div class="bt">${own.map(k=>{const on=ms[n.id]===k,else1=!on&&Object.values(ms).includes(k);return`<button class="btn s${on?' p':''}" data-mu="${k}" ${else1?'disabled':''}>${MUT[k][0]}</button>`}).join('')}${ms[n.id]?'<button class="btn s" data-mu="">拔除</button>':''}</div>`}
  // 共鳴孔：插一個已解鎖的輔助
  if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(unl);
-  extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助（效果 ${resPct()}%，同一種只能插一個孔）</div><div class="bt">${own.map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
+  extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助（效果 ${resPct()}%）</div><div class="bt">${own.map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
  // 英雄印記
  const it=IMPT[n.t];if(it){const cap=impCap(h),left=cap-impUsed(h),mx=it==='h'?IMP_HERO:3,cost=it==='h'?IMP_HERO:1;
   const nxt={s:['','效果 ×2','效果 ×3','效果 ×4'],n:['','效果 ×2','效果 ×3','效果 ×4，再多一條小效果'],k:['','代價 −25%','代價 −50%','好處 +25%'],m:['','開放第 5 個選項','可以同時選 2 個','選的效果 ×1.5'],h:['','喚醒']}[it];
@@ -152,10 +152,10 @@ export function tInfo(){
   extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">英雄印記 ${it==='h'?(ist?'已喚醒':'未喚醒'):'★'.repeat(ist)+'☆'.repeat(3-ist)} · 剩 ${left}/${cap} 點${next?`<br><span style="color:#c7c7cc">下一${it==='h'?'步':'星'}：${next}（${cost} 點）</span>`:''}</div><div class="bt">${next?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>${it==='h'?'喚醒':'加一星'}</button>`:''}${cur?`<button class="btn s" id="idn">${it==='h'?'取消喚醒':'減一星'}</button>`:''}</div>`}
  // 星核孔：插入星核
  if(n.t==='glyph'){const gs=S.gsock[h]||{},own=Object.keys(S.glyphs).filter(g=>S.glyphs[g]>0);
-  extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核（同一種只能插一個孔）</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${glyphText(g,lv)}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">還沒有星核：抵達新的深度或到「星核」頁取得</div>`}
+  extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${glyphText(g,lv)}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">還沒有星核，到「星核」頁鑄造</div>`}
  if(n.req)extra+=`<div class="ty" style="margin-top:6px">親和門檻：${n.req.map(([k,v])=>{const have=setInfo(ps).aff[k];return`<span style="color:${have>=v?'#30d158':AFF[k].c}">${AFF[k].n} ${have}/${v}</span>`}).join('、')}</div>`;
  el.style.display='block';
- el.innerHTML=`<h4 style="color:${kAlt(n,h)?'#bf5af2':col}">${n.kd?kOf(n,h)[0]:n.n}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+'扇區（'+AFF[SECAFF[n.s]].n+'） · 第 '+n.r+' 環':''} · ${st}</div><ul>${ndesc(n,h).map(s=>`<li>${s}</li>`).join('')||'<li>起點</li>'}</ul>${n.cl!=null?(()=>{const c=CL[n.cl],k=c.m.filter(i=>ps.has(i)).length;return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${k===c.m.length?'（已完成）':''}</div><div class="ty">點滿整座星座：${c.st.map(([a,b])=>descStat(a,b)).join('、')}，${AFF[c.af].n}親和 +${c.av}</div>`})():''}${extra}<div class="bt">${act}<button class="btn s" id="tx">關閉</button></div>`;
+ el.innerHTML=`<h4 style="color:${kAlt(n,h)?'#bf5af2':col}">${n.kd?kOf(n,h)[0]:n.n}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+' · '+AFF[SECAFF[n.s]].n+' · 第 '+n.r+' 環':''} · ${st}</div><ul>${ndesc(n,h).map(s=>`<li>${s}</li>`).join('')||'<li>起點</li>'}</ul>${n.cl!=null?(()=>{const c=CL[n.cl],k=c.m.filter(i=>ps.has(i)).length;return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${k===c.m.length?'（已完成）':''}</div><div class="ty">點滿：${c.st.map(([a,b])=>descStat(a,b)).join('、')}，${AFF[c.af].n}親和 +${c.av}</div>`})():''}${extra}<div class="bt">${act}<button class="btn s" id="tx">關閉</button></div>`;
  const live=()=>{save();if(G&&!G.dead)recalc();treeDirty=true;tInfo()};
  el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{const m=S.mast[h]||(S.mast[h]={}),i=+b.dataset.op;
   if(n.t==='mast'&&ist>=2){let v=optsOf(n,h).map(o=>n.opts.indexOf(o));v=v.includes(i)?v.filter(x=>x!==i):[...v,i].slice(-2);m[n.id]=v.length?v:[i]}else m[n.id]=i;live()});
@@ -169,9 +169,9 @@ export function tInfo(){
  if($('trm'))$('trm').onclick=()=>{route().splice(route().indexOf(n.id));save();treeDirty=true;tInfo()};
  $('tx').onclick=close;
 }
-export function glyphText(g,lv){const G1=GLYPH[g];if(G1.hole)return`半徑 ${glyphR(lv)} 內已點的一般天賦效果 ×${holeMul(lv).toFixed(2)}`;
- const cn=G1.c<0?'任何顏色':AFF[G1.c].n+'之';
- return[G1.base&&descStat(G1.base[0],Math.round((G1.base[1]+G1.base[2]*(lv-1))*10)/10),G1.per&&`半徑 ${glyphR(lv)} 內每點${cn}星輝：${descStat(G1.per[0],G1.per[1])}`,G1.thr&&`半徑內${cn}星輝達 ${G1.thr[0]} 點：${G1.thr[1].map(([k,v])=>descStat(k,v)).join('、')}`].filter(Boolean).join('；')}
+export function glyphText(g,lv){const G1=GLYPH[g];if(G1.hole)return`半徑 ${glyphR(lv)} 內一般天賦效果 ×${holeMul(lv).toFixed(2)}`;
+ const cn=G1.c<0?'':AFF[G1.c].n;
+ return[G1.base&&descStat(G1.base[0],Math.round((G1.base[1]+G1.base[2]*(lv-1))*10)/10),G1.per&&`半徑 ${glyphR(lv)} 每點${cn}星輝：${descStat(G1.per[0],G1.per[1])}`,G1.thr&&`滿 ${G1.thr[0]} 點：${G1.thr[1].map(([k,v])=>descStat(k,v)).join('、')}`].filter(Boolean).join('；')}
 (function treeInput(){
  const pts=new Map();let moved=0,pd=0,pz=0;
  tc.addEventListener('pointerdown',e=>{tc.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size===2){const[a,b]=[...pts.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);pz=TV.z}});

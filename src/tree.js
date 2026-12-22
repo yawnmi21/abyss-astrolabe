@@ -189,18 +189,18 @@ export const heroAsc=(hi,hero)=>HE[hero].asc.slice([0,3,6][hi],[3,6,8][hi]);
 const stx=st=>st.map(([k,v])=>descStat(k,v)).join('、');
 export const ndesc=(n,hero)=>{
  hero=hero||S.hero;
- if(n.t==='gate')return[`開啟第 ${n.gi+2} 個技能槽`,`需要先點 ${GATE_REQ[n.gi]} 個天賦${gateMap(n.gi)?`，以及開放第 ${3+gateMap(n.gi)} 環`:''}`,`選擇：${optOf(n,hero)[0]}（${stx(optOf(n,hero)[1])}）`];
+ if(n.t==='gate')return[`開啟第 ${n.gi+2} 個技能槽`,`需要 ${GATE_REQ[n.gi]} 個天賦${gateMap(n.gi)?`、第 ${3+gateMap(n.gi)} 環`:''}`,`選擇：${optOf(n,hero)[0]}（${stx(optOf(n,hero)[1])}）`];
  if(n.t==='mast')return optsOf(n,hero).map(o=>`選擇：${o[0]}（${stx(o[1])}）`);
- if(n.t==='glyph'){const g=S.gsock&&S.gsock[hero]&&S.gsock[hero][n.id];return[g?`插著星核：${GLYPH[g].nm}`:'可以插入一個星核（到星核頁取得）']}
- if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`插著輔助：${SU[u].nm}`:'可以插入一個已解鎖的輔助技能',`這局所有標籤相符的主技能都吃到這個輔助，效果 ${resPct()}%`]}
- if(n.t==='hero'&&n.hi===3){const A=HE[hero].awk;return[`${A[0]}：${A[1]}`,abBest(hero)>=25?'花 2 點英雄印記喚醒':`這位英雄在歸墟之下打到第 25 層後才能喚醒（目前最深 ${abBest(hero)||'—'} 層）`]}
+ if(n.t==='glyph'){const g=S.gsock&&S.gsock[hero]&&S.gsock[hero][n.id];return[g?`插著星核：${GLYPH[g].nm}`:'可插入一個星核']}
+ if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`插著輔助：${SU[u].nm}`:'可插入一個輔助',`套用到所有標籤相符的主技能，效果 ${resPct()}%`]}
+ if(n.t==='hero'&&n.hi===3){const A=HE[hero].awk;return[`${A[0]}：${A[1]}`,abBest(hero)>=25?'花 2 點英雄印記喚醒':`這位英雄要到歸墟之下第 25 層（目前 ${abBest(hero)||'—'}）`]}
  if(n.t==='hero')return heroAsc(n.hi,hero).map(a=>`${a[0]}：${stx(a[1].map(([k,v])=>[k,k.startsWith('x_')?1+(v-1)*2:v*2]))}`);// 本命節點效果 ×2（game.js calcP）
- if(n.t==='prism')return[`複製最近的重要天賦「${N[n.cp].n}」的效果（該天賦也要點）`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,v))];
- if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`插著質變：${MUT[u][0]}`,MUT[u][1],`需要裝備「${SK[u].nm}」才有效`]:['可以插入一個已解鎖技能的質變']}
+ if(n.t==='prism')return[`複製「${N[n.cp].n}」（該天賦也要點）`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,v))];
+ if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`插著質變：${MUT[u][0]}`,MUT[u][1],`需要裝備「${SK[u].nm}」才有效`]:['可插入一個技能質變']}
  if(n.kd)return[kOf(n,hero)[2]];if(n.fd)return[n.fd];
  const a=n.st.map(([k,v])=>descStat(k,v));
- if(n.t==='fork')a.push(`與「${N[n.ex].n}」互斥，只能二選一`);
- if(n.t==='worm')a.push(`連通遠方的「${N[n.wp].n}」`);
+ if(n.t==='fork')a.push(`與「${N[n.ex].n}」二選一`);
+ if(n.t==='worm')a.push(`連到「${N[n.wp].n}」`);
  return a};
 export const resPct=()=>60+4*ML('res');
 

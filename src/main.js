@@ -15,15 +15,16 @@ import { SKV, closeSheet, rSkill } from './ui/skill.js';
 import { rMeta } from './ui/meta.js';
 import { rHero } from './ui/hero.js';
 import { rHelp } from './ui/help.js';
+import { rTop } from './ui/top.js';
 
 // ================= 分頁與主迴圈 =================
 VIEW='run';
 export function go(v){VIEW=v;$('app').classList.toggle('run',v==='run');document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
  if(v==='tree'){treeDirty=true;tInfo()}if(v==='skill'){closeSheet();rSkill()}if(v==='hero')rHero();if(v==='meta')rMeta();if(v==='help')rHelp()}
-hooks.go=go;
+hooks.go=go;$('top').onclick=e=>{if(e.target.closest('#t-he'))go('hero')};
 document.querySelectorAll('#tabs button,#fnav button').forEach(b=>b.onclick=()=>go(b.dataset.v));$('app').classList.add('run');
 $('slots').onclick=()=>{SKV.tab='run';go('skill')};
-export let last=performance.now(),acc=0,treeT=0,hudT=0;
+export let last=performance.now(),acc=0,treeT=0,hudT=0,topT=1;
 export function frame(now){
  const rdt=Math.min(0.1,(now-last)/1000);last=now;
  if(G&&!G.dead){acc+=rdt*S.spd;let n=0;while(acc>=1/60&&n<20){step(1/60);acc-=1/60;n++;if(G.dead)break}if(n>=20)acc=0}
@@ -31,6 +32,7 @@ export function frame(now){
  if((toastT-=rdt)<=0&&TQ.length){const[s,c,sm]=TQ.shift();const t=$('toast');t.innerHTML='';const d=document.createElement('div');d.textContent=s;d.style.color=c||'#fff';if(sm)d.className='s';t.appendChild(d);toastT=0.9}
  if(VIEW==='run'){drawRun(rdt);if((hudT+=rdt)>0.1){hudT=0;hud()}}
  if(VIEW==='tree'){if(G&&!G.dead&&(treeT+=rdt)>0.5){treeT=0;treeDirty=true}if(treeDirty)drawTree()}
+ if((topT+=rdt)>0.2){topT=0;rTop()}
  requestAnimationFrame(frame);
 }
 window.addEventListener('resize',()=>{treeDirty=true});
