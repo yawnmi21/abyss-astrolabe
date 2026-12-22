@@ -1,8 +1,8 @@
 'use strict';
 import './state.js';
-import { ML, bestL, fav, hlv, imp, impCap, route, save, unl } from './save.js';
+import { ML, bestL, deckPool, decks, fav, hlv, imp, impCap, route, save, unl } from './save.js';
 import { SEC } from './sectors.js';
-import { ABU, AFX, HE, MODS, PACT, REF_MAX, SK, SKK, SU, SUK } from './skills.js';
+import { ABU, AFX, BAN, HE, MODS, PACT, REF_MAX, REROLL, SK, SKK, SU, SUK, deckLv } from './skills.js';
 import { ABL, MAPN, MAPS, TIERS, TMAX, abBest, cellOpen, claim, mapDone, mc, tierName, topTier } from './maps.js';
 import { storyAdd } from './story.js';
 import { EL, ST, XN } from './text.js';
@@ -127,6 +127,7 @@ export function startRun(m,t,L0){
  const h=HE[S.hero];m=m??1;t=t||0;const mp=MAPS[m],D=mp?mp.L0:L0||1;
  G={m,T:t,Lend:mp?mp.L0+mp.n-1:0,bossN:0,Hz:[],win:0,t:0,lt:0,bossUp:0,d0:D-1,d:D-1,L:D,lv:1,xp:0,kills:0,alloc:new Set([0]),E:[],Pj:[],Bo:[],Fx:[],Pt:[],Del:[],Gr:[],Mn:[],Tt:[],kq:[],tg:{},cc:0,vg:0,slots:[],slotN:1,emptyT:null,eliteT:20,spawnAcc:0,shards:0,bossKill:0,newUnl:[],emb:0,ekill:0,burn:0,sur:0,hm:1,dead:false,expQ:[],mhp:0,hp:0,gmat:0,mods:[],mv:{spd:0,rng:0,elite:0,hp:0,dmg:0,bomb:0,cnt:0},lvAt:{},thr:0,cz:{contact:0,ranged:0,bomb:0,boss:0,fire:0},cheated:false,surge:false,silent:false,met:{},pts:0,dice:R()*1.5,dust:0,rw:1,shB:1,offer:null,trans:0,aw:0,ah:0,ax:0,ay:0,vx:0,vy:0,Dn:[],shake:0};setArena(hooks.aspect?hooks.aspect():0);
  G.rw=1+0.2*t;G.oic=impCap(S.hero);
+ G.dkp=deckPool(S.hero);G.dki=G.dkp?S.dk[S.hero]:-1;G.ban=new Set();G.sko=null;
  G.pn=0;if(!m)for(const i of S.pact||[]){const c=PACT[i];if(!c)continue;G.pn++;if(c[1]in G.mv)G.mv[c[1]]+=c[2];else G['p_'+c[1]]=1;G.rw+=0.25;G.shB=(G.shB||0)+0.25}
  G.slots.push(newSlot(h.sig));
  recalc();
@@ -263,13 +264,28 @@ export function bossDrop(quiet){
  const pity=G.emptyT!=null&&G.t-G.emptyT>=300-ML('pity')*30;
  const mul=1+P.bossdrop/100;
  // 掉落只從已解鎖的技能裡挑；傳說輔助例外，只能靠首領掉落解鎖
- const mk=SKK.filter(unl),free=mk.filter(k=>!G.slots.some(s=>s.id===k));
+ const dp=G.dkp,mk=SKK.filter(k=>unl(k)&&(!dp||dp.sk.has(k))&&!G.ban.has(k)),free=mk.filter(k=>!G.slots.some(s=>s.id===k));
  // 還沒解鎖、但帳號已經打通指定地圖的技能（dp），首領掉落時有 25% 機率從這裡挑，掉到就永久解鎖
  const lk=SKK.filter(k=>SK[k].dp&&!unl(k)&&mapDone(SK[k].dp));
- if(pity||G.bossKill===1||R()<0.2*mul){const nw=lk.length&&!pity&&R()<0.25;const id=nw?rollFrom(lk):rollFrom((pity||G.bossKill===1)&&free.length?free:mk);if(nw)unlock(id,SK[id].nm);acceptMain(id)}
- if(R()<0.4*mul){const id=rollFrom(SUK.filter(k=>unl(k)||(SU[k].dp?mapDone(SU[k].dp):SU[k].r==='l'&&!SU[k].ab)));unlock(id,SU[id].nm);acceptSup(id)}
+ if(pity||G.bossKill===1||R()<0.2*mul){const pool=(pity||G.bossKill===1)&&free.length?free:mk;
+  // 三選一：其中一張有 25% 機率換成還沒解鎖的新技能
+  const o=pick3(pool);if(lk.length&&!pity&&R()<0.25)o[o.length?o.length-1:0]=rollFrom(lk);offerSk(o.filter(Boolean))}
+ if(R()<0.4*mul){const id=rollW(SUK.filter(k=>unl(k)?(!dp||dp.su.has(k)):(SU[k].dp?mapDone(SU[k].dp):SU[k].r==='l'&&!SU[k].ab)));if(id){unlock(id,SU[id].nm);acceptSup(id)}}
  save();
 }
+// 天賦路線投資越多的標籤，掉落越常出現（標籤傷害、技能等級、輔助孔都算）
+export function tagW(id){const s=SK[id]||SU[id];if(!s.tags)return 1;let v=0;for(const t of s.tags)v+=(P['dmg_'+t]||0)+((P['tlv_'+t]||0)+(P['tsk_'+t]||0))*15;return 1+v/40}
+const RW={c:70,r:25,l:5};
+export function rollW(pool){let tot=0;const w=pool.map(id=>{const x=RW[(SK[id]||SU[id]).r]*tagW(id)*(fav(id)?1.5:1);tot+=x;return x});let x=R()*tot;for(let i=0;i<pool.length;i++){x-=w[i];if(x<=0)return pool[i]}return pool[pool.length-1]}
+export function pick3(pool){const p=[...pool],o=[];while(o.length<3&&p.length){const id=rollW(p);o.push(id);p.splice(p.indexOf(id),1)}return o}
+// 主技能三選一：沒有選的話 10 秒後自動拿第一張（偏好優先、再來是路線加權）；測試與模擬直接拿
+export function offerSk(o){if(!o.length)return;o.sort((a,b)=>fav(b)-fav(a)||tagW(b)-tagW(a));
+ if(G.silent||!hooks.drawSk){takeSk(o[0]);return}if(G.sko)takeSk(G.sko.o[0]);G.sko={o,t:10};hooks.drawSk()}
+export function takeSk(id){if(!unl(id))unlock(id,SK[id].nm);acceptMain(id)}
+export function pickSk(i){const s=G.sko;if(!s)return;G.sko=null;takeSk(s.o[i]);if(hooks.drawSk)hooks.drawSk()}
+// 重抽三張（碎片）；封掉一張：這局不再出現，換一張新的
+export function rerollSk(){const s=G.sko;if(!s||S.shards<REROLL)return;S.shards-=REROLL;const dp=G.dkp,pool=SKK.filter(k=>unl(k)&&(!dp||dp.sk.has(k))&&!G.ban.has(k)&&!s.o.includes(k));const o=pick3(pool.length>=3?pool:SKK.filter(k=>unl(k)&&!G.ban.has(k)));if(o.length){s.o=o;s.t=10}hooks.drawSk()}
+export function banSk(i){const s=G.sko;if(!s||S.shards<BAN)return;S.shards-=BAN;G.ban.add(s.o[i]);const dp=G.dkp,pool=SKK.filter(k=>unl(k)&&(!dp||dp.sk.has(k))&&!G.ban.has(k)&&!s.o.includes(k));if(pool.length)s.o[i]=rollW(pool);else s.o.splice(i,1);s.t=10;if(!s.o.length)G.sko=null;hooks.drawSk()}
 export function acceptMain(id){
  const sk=SK[id];const have=G.slots.find(s=>s.id===id);
  if(have){have.lv=Math.min(40,have.lv+3);tick(`${sk.nm} 等級 +3`,'#5ac8fa');recalc();return}
@@ -451,6 +467,7 @@ export function step(dt){
   for(let i=0;i<g.bossN;i++){const b=spawn('boss');b.lb=1;if(nm)b.nm=i?nm+'・影':nm;if(fin&&MAPS[g.m].fin&&!i){b.fin=1;b.hp=b.mhp*=1.5}}toast(nm?(g.bossN>1?nm+' ×2':nm):'首領現身','#ff453a',1)}
  g.d=(g.L-1)+0.5*Math.min(1,g.lt/LAYER)+Math.max(0,g.lt-LAYER-30)*0.04;
  if(g.offer&&(g.offer.t-=dt)<=0)pickMod(false);
+ if(g.sko&&(g.sko.t-=dt)<=0)pickSk(0);
  if(g.trans>0)g.trans-=dt;
  // 英雄機制
  if(g.burn>0)g.burn=Math.max(0,g.burn-dt);
@@ -606,6 +623,9 @@ export function endRun(){
  const lv=S.lvl[h]||(S.lvl[h]={});for(const k in g.lvAt)lv[k]=Math.max(lv[k]||0,g.lvAt[k]);
  const ohl=hlv(h);S.hxp[h]=(S.hxp[h]||0)+g.t/60*(1+0.1*layer);
  let cz='contact';for(const k in g.cz)if(g.cz[k]>g.cz[cz])cz=k;
- LAST={t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,gl,boss:g.bossKill,unl:g.newUnl,rec,cause:g.win?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,ipt:impCap(h)-(g.oic||0)};
+ // 牌組經驗：用這副牌組打完一局 +1，每 5 分鐘再 +1
+ let dkU=null;if(g.dki>=0){const d=decks(h)[g.dki],l0=deckLv(d);d.xp+=1+Math.floor(g.t/300);dkU={i:g.dki,lv:deckLv(d),up:deckLv(d)>l0}}
+ if(g.sko){const s=g.sko;g.sko=null;takeSk(s.o[0])}
+ LAST={dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,gl,boss:g.bossKill,unl:g.newUnl,rec,cause:g.win?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,ipt:impCap(h)-(g.oic||0)};
  save();autoT=S.auto?3:0;hooks.showOv();
 }

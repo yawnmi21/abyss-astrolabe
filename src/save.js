@@ -1,6 +1,6 @@
 'use strict';
 import './state.js';
-import { HE } from './skills.js';
+import { DECK_MIN, DECK_N, HE, SKK, SUK, deckLv } from './skills.js';
 import { BASE_SU, MAPN, MAPS, cellReward, claim, mapDone, mc } from './maps.js';
 import { storyAdd } from './story.js';
 
@@ -9,10 +9,17 @@ export const SAVE='abyss-astro-p1';
 S=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}})()||{};
 S=Object.assign({hero:'ash',route:{},unl:[],fav:[],onlyFav:false,shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,auto:false,dust:0,meta:{},pact:[],refine:{},seen:0,mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0},S);
 export const ML=id=>S.meta[id]||0;
+// 牌組：deck(h) 目前選的那副（沒選回傳 null）；deckMin 是最少要放幾個（已解鎖的不夠時，就是全部已解鎖的）
+export const decks=h=>S.decks[h]||(S.decks[h]=Array.from({length:DECK_N},()=>({sk:[],su:[],xp:0})));
+export const deck=h=>{const i=S.dk[h];return i>=0&&i<DECK_N?decks(h)[i]:null};
+export const deckMin=(d,k)=>Math.min(DECK_MIN[k][deckLv(d)-1],(k==='sk'?SKK:SUK).filter(id=>unl(id)&&!(k==='sk'&&isSig(id))).length);
+export const isSig=id=>Object.values(HE).some(h=>h.sig===id);
+// 牌組要湊滿下限才會套用；回傳這局可用的 {sk,su}（Set），不套用時回傳 null
+export const deckPool=h=>{const d=deck(h);if(!d)return null;const sk=d.sk.filter(unl),su=d.su.filter(unl);if(sk.length<deckMin(d,'sk')||su.length<deckMin(d,'su'))return null;return{sk:new Set(sk),su:new Set(su)}};
 // 天賦樹改版：舊路線、精通與星核孔的選擇失效
 // 天賦樹改版：舊路線、精通、星核孔與共鳴孔的選擇失效
 if(S.treeV!==7){S.routes={};S.mast={};S.gsock={};S.rsock={};S.msock={};S.imp={};delete S.route;S.treeV=7}
-if(!S.msock)S.msock={};
+if(!S.msock)S.msock={};if(!S.decks)S.decks={};if(!S.dk)S.dk={};
 // 星塵改制：傷害、生命改成每級 ×1.05、最多 20 級；星圖擴展改成通關地圖開放。超出的等級與星圖擴展退還星塵
 // 印記規則改了：已放的印記退回重放
 if(S.impV!==2){S.imp={};S.impV=2}

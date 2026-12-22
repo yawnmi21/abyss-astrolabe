@@ -33,6 +33,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .cd{background:var(--c1);border-radius:14px;padding:12px 6px 10px;text-align:center;position:relative;cursor:pointer;border:1.5px solid transparent}
 .cd.rc{border-color:#3a3a3c}.cd.rr{border-color:#2f6f8c}.cd.rl{border-color:#8c5a12}
 .cd.lock{opacity:.38}
+.cd.dout{opacity:.35;filter:grayscale(.6)}
+.cd.din{border-color:#ff9f0a;box-shadow:inset 0 0 10px rgba(255,159,10,.2)}
+.cd .ck{position:absolute;top:5px;left:8px;color:#ff9f0a;font-size:13px;font-weight:800}
+.dbar{height:6px;border-radius:3px;background:#2c2c2e;overflow:hidden;margin-top:6px}.dbar i{display:block;height:100%;background:#ff9f0a}
 .cd .nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cd .st{position:absolute;top:5px;right:8px;color:var(--gd);font-size:13px}
 .cd .cnt{position:absolute;top:5px;left:8px;color:var(--rl);font-size:11px}
@@ -129,7 +133,19 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 .help b{color:#fff}
 
 /* 開局畫面 */
-.ovon #hud,.ovon #fnav,.ovon #slots,.ovon #offer,.ovon #tick{display:none}
+.ovon #hud,.ovon #fnav,.ovon #slots,.ovon #offer,.ovon #skoffer,.ovon #tick{display:none}
+#skoffer{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 132px);max-width:420px;margin:0 auto;background:rgba(10,18,26,.92);border-radius:16px;padding:10px;display:none;border:1px solid rgba(255,159,10,.4);box-shadow:0 0 24px rgba(255,159,10,.18)}
+#skoffer .oh{display:flex;align-items:center;gap:8px;margin:0 2px 8px;font-size:13px}
+#skoffer .oh b{flex:1}
+#skoffer .sc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#skoffer .skw{position:relative;display:flex}
+#skoffer .sk{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:104px;padding:10px 4px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#1e2430;color:#fff;font:inherit;font-size:13px;cursor:pointer}
+#skoffer .sk.nw{border-color:#30d158;box-shadow:inset 0 0 12px rgba(48,209,88,.25)}
+#skoffer .sk small{font-size:11px;color:#a1a1aa;line-height:1.3;text-align:center}
+#skoffer .sk .bd{position:absolute;top:4px;left:6px;font-size:10px;color:#30d158;font-weight:700}
+#skoffer .bx{position:absolute;top:2px;right:2px;width:28px;height:28px;border:0;border-radius:14px;background:none;color:#8e8e93;font-size:14px;cursor:pointer}
+#skoffer .rr{border:1px solid rgba(255,255,255,.15);background:#2a2433;color:#fff;border-radius:10px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+#skoffer button:disabled{opacity:.4;cursor:default}
 .ov.stage{padding:0;align-items:stretch;background:radial-gradient(ellipse at 50% 0%,rgba(40,30,70,.55),rgba(0,0,0,.88) 70%)}
 .stg{display:flex;flex-direction:column;width:100%;max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 0 calc(env(safe-area-inset-bottom) + 14px);position:relative;overflow-y:auto}
 .stg>*:not(.car){margin-left:16px;margin-right:16px}

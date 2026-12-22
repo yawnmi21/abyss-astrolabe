@@ -118,6 +118,10 @@ export const HE={
   asc:[['血債',[['blood_heal',0.2]]],['狂血',[['blood_cap',40]]],['斬裂',[['dmg_ring',40]]],['血甲',[['armor',10]]],['不死之誓',[['cheat_death',1]]],['嗜殺',[['leech',1]]],['血之輪迴',[['layer_more',5]]],['血海',[['blood_spd',40]]]]},
 };
 export const SEAL_COST={c:600,r:1500,l:4000};
+// 技能牌組：每位英雄 3 副；牌組等級越高，最少要放的技能越少（池子越小越容易抽到想要的）
+export const DECK_N=3,DECK_XP=[0,3,8,15,25,40],DECK_MIN={sk:[15,13,11,10,9,8],su:[30,27,24,21,18,16]};
+export const deckLv=d=>{let l=1;while(l<DECK_XP.length&&d.xp>=DECK_XP[l])l++;return l};
+export const REROLL=20,BAN=10;
 // 局外升級（星塵）：通用的傷害、生命只佔一部分，其他都是放大天賦樹
 const tc=l=>Math.round(15+10*Math.pow(l,1.5));
 export const META=[

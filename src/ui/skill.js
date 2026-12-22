@@ -2,14 +2,14 @@
 import '../state.js';
 import { whereUnl } from '../maps.js';
 import { recalc, sockets } from '../game.js';
-import { fav, save, unl } from '../save.js';
+import { deck, deckMin, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
-import { REF_MAX, SEAL_COST, SK, SKK, SU, SUK, refCost } from '../skills.js';
+import { DECK_N, DECK_XP, REF_MAX, SEAL_COST, SK, SKK, SU, SUK, deckLv, refCost } from '../skills.js';
 import { RAR, TAGC, TAGN, descStat } from '../text.js';
 import { $, ico } from '../util.js';
 
 // ================= 技能畫面 =================
-export const SKV={tab:'main',tag:'all',onlyU:false,onlyF:false};
+export const SKV={tab:'main',tag:'all',onlyU:false,onlyF:false,dsub:'sk'};
 export function supIcon(id){return ico('supports',id,20,'display:inline-block;vertical-align:middle')}
 export function card(id,isMain){
  const s=isMain?SK[id]:SU[id],u=unl(id);
@@ -17,7 +17,7 @@ export function card(id,isMain){
  return`<div class="cd r${s.r} ${u?'':'lock'}" data-id="${id}">${fav(id)?'<span class="st">★</span>':''}${isMain&&S.seal[id]?`<span class="cnt">刻印 ${S.seal[id]}</span>`:''}${ico(isMain?'skills':'supports',id,46)}<div class="nm">${u?s.nm:'？？？'}</div><div class="sub">${RAR[s.r]}</div></div>`;
 }
 export function rSkill(){
- let h=`<div class="seg">${[['run','本局'],['main','主技能'],['sup','輔助'],['seal','刻印']].map(([k,n])=>`<button data-tab="${k}" class="${SKV.tab===k?'on':''}">${n}</button>`).join('')}</div>`;
+ let h=`<div class="seg">${[['run','本局'],['deck','牌組'],['main','主技能'],['sup','輔助'],['seal','刻印']].map(([k,n])=>`<button data-tab="${k}" class="${SKV.tab===k?'on':''}">${n}</button>`).join('')}</div>`;
  if(SKV.tab==='run'){
   if(!G||G.dead)h+=`<div class="box"><div class="li"><div class="m">還沒開始戰鬥<small>開局後，這裡會顯示本局的技能、輔助與深淵詞綴</small></div></div></div>`;
   else{
@@ -25,9 +25,22 @@ export function rSkill(){
    h+=`<div class="box"><h3>深淵詞綴</h3>${G.mods.length?G.mods.map(m=>`<div class="li"><div class="m">${m}</div></div>`).join(''):'<div class="li"><div class="m sub">還沒有詞綴，第 2 層開始每層加一條</div></div>'}</div>`;
    h+=`<div class="box"><h3>共鳴孔 · 效果 ${resPct()}%</h3>${(G.rs||[]).length?G.rs.map(u=>`<div class="li">${supIcon(u)}<div class="m">${SU[u].nm}<small>${SU[u].d}${SU[u].tags?'（只對'+SU[u].tags.map(t=>TAGN[t]).join('、')+'技能）':''}</small></div></div>`).join(''):'<div class="li"><div class="m sub">還沒有點到插著輔助的共鳴孔</div></div>'}</div>`;
   }
+ } else if(SKV.tab==='deck'){
+  // 牌組：選這局會掉哪些技能
+  const H=S.hero,di=S.dk[H]??-1;
+  h+=`<div class="chips">${[-1,...Array.from({length:DECK_N},(_,i)=>i)].map(i=>`<button data-dk="${i}" class="${di===i?'on':''}">${i<0?'不用牌組':`牌組 ${i+1} · Lv ${deckLv(decks(H)[i])}`}</button>`).join('')}</div>`;
+  if(di<0)h+=`<div class="box"><div class="li"><div class="m">不用牌組<small>首領會從全部已解鎖的技能裡挑。技能越多，越難拿到想要的，建議選一副牌組。</small></div></div></div>`;
+  else{const d=decks(H)[di],lv=deckLv(d),nx=DECK_XP[lv],k=SKV.dsub,isM=k==='sk';
+   const n={sk:d.sk.filter(unl).length,su:d.su.filter(unl).length},mn={sk:deckMin(d,'sk'),su:deckMin(d,'su')},ok=n.sk>=mn.sk&&n.su>=mn.su;
+   h+=`<div class="box"><h3>牌組 ${di+1} · Lv ${lv}</h3><div class="li"><div class="m">${nx!=null?`經驗 ${d.xp}/${nx}`:'已滿級'}<div class="dbar"><i style="width:${nx!=null?Math.min(100,d.xp/nx*100):100}%"></i></div><small>用這副牌組打完一局 +1，每 5 分鐘再 +1。等級越高，最少要放的數量越少。</small></div></div>
+    <div class="li"><div class="m">主技能 <b style="color:${n.sk>=mn.sk?'#30d158':'#ff9f0a'}">${n.sk}</b> / 最少 ${mn.sk} · 輔助 <b style="color:${n.su>=mn.su?'#30d158':'#ff9f0a'}">${n.su}</b> / 最少 ${mn.su}<small>${ok?'下一局會套用：首領只會掉牌組裡的技能（還沒解鎖的新技能例外）':'還沒湊滿，下一局不套用'}</small></div></div></div>`;
+   const pool=(isM?SKK:SUK).filter(id=>unl(id)&&!(isM&&isSig(id))),sel=new Set(d[k]);
+   h+=`<div class="seg">${[['sk','主技能'],['su','輔助']].map(([x,nm])=>`<button data-ds="${x}" class="${k===x?'on':''}">${nm}</button>`).join('')}</div>
+    <div class="chips"><button data-dall="1">全部放入</button><button data-dall="0">全部拿掉</button></div>
+    <div class="grid">${pool.map(id=>{const s=isM?SK[id]:SU[id],on=sel.has(id);return`<div class="cd r${s.r} ${on?'din':'dout'}" data-dt="${id}" role="button" tabindex="0" aria-pressed="${on}">${on?'<span class="ck">✓</span>':''}${ico(isM?'skills':'supports',id,46)}<div class="nm">${s.nm}</div><div class="sub">${s.tags?s.tags.slice(0,2).map(t=>TAGN[t]).join('・'):'通用'}</div></div>`}).join('')}</div>`}
  } else if(SKV.tab==='main'||SKV.tab==='sup'){
   const isM=SKV.tab==='main',pool=isM?SKK:SUK,src=isM?SK:SU;
-  const tags=isM?['all','fire','cold','light','phys','chaos','orbit','proj','area','ring','minion']:['all','phys','fire','proj','area','orbit','minion','none'];
+  const tags=isM?['all','fire','cold','light','phys','chaos','orbit','proj','area','ring','minion','aura','curse','trig']:['all','phys','fire','proj','area','orbit','minion','aura','curse','trig','none'];
   const TN=Object.assign({all:'全部',none:'通用'},TAGN);
   h+=`<div class="chips">${tags.map(t=>`<button data-tag="${t}" class="${SKV.tag===t?'on':''}">${TN[t]}</button>`).join('')}<button data-tg="u" class="${SKV.onlyU?'on':''}">已解鎖</button><button data-tg="f" class="${SKV.onlyF?'on':''}">★ 偏好</button></div>`;
   const list=pool.filter(id=>{const s=src[id];if(SKV.onlyU&&!unl(id))return false;if(SKV.onlyF&&!fav(id))return false;if(SKV.tag==='all')return true;if(SKV.tag==='none')return!s.tags;return s.tags?s.tags.includes(SKV.tag)||(!isM&&SKV.tag==='fire'&&s.tags.includes('cold')&&false):false});
@@ -60,6 +73,7 @@ export function openSheet(id){
 export function closeSheet(){$('sheet').style.display=$('sheetBg').style.display='none'}
 $('sheetBg').onclick=closeSheet;
 $('sk').addEventListener('click',e=>{
+ const dt=e.target.closest('[data-dt]');if(dt){const d=deck(S.hero),k=SKV.dsub,id=dt.dataset.dt;d[k]=d[k].includes(id)?d[k].filter(x=>x!==id):[...d[k],id];save();rSkill();return}
  const c=e.target.closest('.cd');if(c){openSheet(c.dataset.id);return}
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tab){SKV.tab=b.dataset.tab;SKV.tag='all'}
@@ -68,5 +82,9 @@ $('sk').addEventListener('click',e=>{
  else if(b.dataset.tg==='f')SKV.onlyF=!SKV.onlyF;
  else if(b.dataset.craft){const id=b.dataset.craft,c=SEAL_COST[SK[id].r];if(S.shards>=c){S.shards-=c;S.seal[id]=(S.seal[id]||0)+1}}
  else if(b.id==='ofav')S.onlyFav=!S.onlyFav;
+ else if(b.dataset.dk!=null){S.dk[S.hero]=+b.dataset.dk;const d=deck(S.hero);if(d&&!d.sk.length&&!d.su.length){d.sk=SKK.filter(id=>unl(id)&&!isSig(id));d.su=SUK.filter(unl)}}
+ else if(b.dataset.ds)SKV.dsub=b.dataset.ds;
+ else if(b.dataset.dall!=null){const d=deck(S.hero),k=SKV.dsub,isM=k==='sk';d[k]=b.dataset.dall==='1'?(isM?SKK:SUK).filter(id=>unl(id)&&!(isM&&isSig(id))):[]}
  save();rSkill()});
+$('sk').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.dt){e.preventDefault();e.target.click()}});
 $('sk').addEventListener('change',e=>{const t=e.target;if(t.dataset.ld!=null)S.load[+t.dataset.ld].id=t.value;if(t.dataset.ls!=null)S.load[+t.dataset.ls].slot=+t.value;save()});

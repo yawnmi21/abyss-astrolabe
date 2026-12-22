@@ -1,12 +1,13 @@
 'use strict';
 import '../state.js';
-import { LAYER, hooks, setArena, sockets, startRun, xpNeed, zone } from '../game.js';
-import { hlv, save, spdList } from '../save.js';
-import { HE, PACT, PACT_MAX, SK } from '../skills.js';
+import { LAYER, banSk, hooks, pickSk, rerollSk, setArena, sockets, startRun, xpNeed, zone } from '../game.js';
+import { fav, hlv, save, spdList, unl } from '../save.js';
+import { BAN, HE, PACT, PACT_MAX, REROLL, SK } from '../skills.js';
 import { abMax } from '../tree.js';
 import { ABL, MAPN, MAPS, TIERS, TMAX, abNext, abStart, abStarts, abyssOpen, cellOpen, cellReward, claimed, mapOpen, mc, rewardText, tierName } from '../maps.js';
 import { STORY, storySeen } from '../story.js';
 import { $, artImg, fmt, ico, mmss } from '../util.js';
+import { TAGN } from '../text.js';
 
 // ================= 戰鬥畫面 =================
 export const cv=$('cv'),cx=cv.getContext('2d');DPR=1;
@@ -130,6 +131,7 @@ export function hud(){
  if(!G)return;
  const mp=MAPS[G.m];$('h-layer').textContent=mp?`${G.L-mp.L0+1}/${mp.n}`:G.L;const hb0=$('h-bio');hb0.textContent=zone()[0]+(G.T?' · '+TIERS[G.T].nm:'');hb0.style.color=G.T?TIERS[G.T].c:'';
  if(G.offer){const t=$('offer').querySelector('.oh .ty');if(t)t.textContent=Math.ceil(G.offer.t)}
+ if(G.sko){const t=$('skt');if(t)t.textContent=Math.ceil(G.sko.t)}else if($('skoffer').style.display==='block')hooks.drawSk();
  const hb=$('h-boss');hb.className=G.bossUp?'up':'';hb.textContent=G.bossUp?(G.Lend&&G.L>=G.Lend?'最終首領':'首領'):`首領 ${mmss(LAYER-G.lt)}`;
  $('h-t').textContent=mmss(G.t);$('h-lv').textContent=G.lv;
  $('hpb').firstChild.style.width=Math.max(0,G.hp/G.mhp*100)+'%';$('hpb').lastChild.textContent=`${fmt(Math.max(0,G.hp))} / ${fmt(G.mhp)}`;
@@ -171,7 +173,7 @@ function need(H,m,t){const c=mc(H),o=[];
 function resHtml(){
  const L=LAST,mp=MAPS[L.m],w=L.win,ex=[];
  if(w&&w.got.length)ex.push(`<span style="color:#30d158">首通 ${w.got.join('、')}</span>`);if(w&&w.open.length)ex.push(`<span style="color:#5ac8fa">開放 ${w.open.join('、')}</span>`);
- if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.gl&&L.gl.length)ex.push(`<span style="color:#5ac8fa">星核 ${L.gl.join('、')}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
+ if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.dkU&&L.dkU.up)ex.push(`<span style="color:#ff9f0a">牌組 ${L.dkU.i+1} 升到 Lv ${L.dkU.lv}</span>`);if(L.gl&&L.gl.length)ex.push(`<span style="color:#5ac8fa">星核 ${L.gl.join('、')}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
  const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`歸墟之下 第 ${L.layer} 層${L.pn?` · 契約 ${L.pn}`:''}${L.ab||L.abp?' · 新紀錄':''}`;
  return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>
  <div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>
@@ -255,3 +257,10 @@ $('b-auto').onclick=()=>{S.auto=!S.auto;save();syncBtns()};
 if(!spdList().includes(S.spd))S.spd=1;syncBtns();
 
 hooks.showOv=showOv;
+// 主技能三選一
+hooks.drawSk=()=>{const el=$('skoffer'),s=G&&G.sko;if(!s||G.dead){el.style.display='none';return}
+ el.style.display='block';
+ el.innerHTML=`<div class="oh"><b>選一個主技能</b><span class="ty" id="skt">${Math.ceil(s.t)}</span><button class="rr" id="skr" ${S.shards<REROLL?'disabled':''}>重抽 ◆${REROLL}</button></div><div class="sc">${s.o.map((id,i)=>{const sk=SK[id],have=G.slots.find(x=>x.id===id),nw=!unl(id);
+  return`<div class="skw"><button class="sk${nw?' nw':''}" data-i="${i}">${nw?'<span class="bd">新</span>':''}${ico('skills',id,40)}<span>${fav(id)?'★ ':''}${sk.nm}</span><small>${have?`已裝備 · 等級 +3`:sk.tags.slice(0,2).map(t=>TAGN[t]).join('・')}</small></button><button class="bx" data-b="${i}" title="這局不再出現（◆${BAN}）" aria-label="封掉 ${sk.nm}" ${S.shards<BAN?'disabled':''}>✕</button></div>`}).join('')}</div>`;
+ el.querySelectorAll('.sk').forEach(b=>b.onclick=()=>pickSk(+b.dataset.i));el.querySelectorAll('.bx').forEach(b=>b.onclick=()=>banSk(+b.dataset.b));
+ $('skr').onclick=rerollSk};
