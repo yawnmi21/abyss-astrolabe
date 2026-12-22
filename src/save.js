@@ -18,7 +18,7 @@ export const isSig=id=>Object.values(HE).some(h=>h.sig===id);
 export const deckPool=h=>{const d=deck(h);if(!d)return null;const sk=d.sk.filter(unl),su=d.su.filter(unl);if(sk.length<deckMin(d,'sk')||su.length<deckMin(d,'su'))return null;return{sk:new Set(sk),su:new Set(su)}};
 // 天賦樹改版：舊路線、精通與星核孔的選擇失效
 // 天賦樹改版：舊路線、精通、星核孔與共鳴孔的選擇失效
-if(S.treeV!==7){S.routes={};S.mast={};S.gsock={};S.rsock={};S.msock={};S.imp={};delete S.route;S.treeV=7}
+if(S.treeV!==8){S.routes={};S.mast={};S.gsock={};S.rsock={};S.msock={};S.imp={};delete S.route;S.treeV=8}
 if(!S.msock)S.msock={};if(!S.decks)S.decks={};if(!S.dk)S.dk={};
 // 星塵改制：傷害、生命改成每級 ×1.05、最多 20 級；星圖擴展改成通關地圖開放。超出的等級與星圖擴展退還星塵
 // 印記規則改了：已放的印記退回重放

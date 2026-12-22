@@ -6,7 +6,7 @@ import { DEEP, SEC, W8, secAng } from './sectors.js';
 import { HE, SK, SU } from './skills.js';
 import { descStat } from './text.js';
 import { cn, mulberry } from './util.js';
-import { AFF, CL_AFF, GATE_OPT, GATE_REQ, GLYPH, GLYPH_MAX, KS5, KSA, MAST, MAST5, SECAFF, SKAFF, TAGCL, glyphR } from './talents.js';
+import { AFF, CL_AFF, GATE_OPT, GATE_REQ, GLYPH, GLYPH_MAX, KS5, KSF, KSA, MAST, MAST5, SECAFF, SKAFF, TAGCL, glyphR } from './talents.js';
 
 // ================= 天賦樹產生（星座版型 v4） =================
 // 每個點都有用途：路徑點給星輝（星核孔的計數），星座完成給親和（高階星座的門檻），
@@ -65,7 +65,7 @@ export const N=[],CL=[];
    // 奇數扇區的第一個星核孔放在第 2 環，一局裡比較點得到
    if(k===1){put('mast0');put('conv');if(s%2)put('glyph')}
    if(k===2){put('forkA');put('forkB');if(!(s%2))put('glyph')}
-   if(k===3){put('key');put('mast1');put('prism')}
+   if(k===3){put('key');put('keyF');put('mast1');put('prism')}
    if(k===4){put('key5');put('glyph');put('prism')}
    if(k===(s%2?3:2))put('res');
    if(k===2||k===3){const want=k===2?Math.ceil(muQ.length/2):muQ.length;for(let q=0;q<want;q++)put('mu')}
@@ -76,6 +76,7 @@ export const N=[],CL=[];
     const cx=Math.cos(ang)*rad,cy=Math.sin(ang)*rad;
     let th=pick(sec.th);const f=1+0.2*k;const ro=role.get(c);let ctr;
     if(ro==='key')ctr={t:'key',n:sec.ks[0],st:sec.ks[1],g:'◆',req:[[af,5],[pick(oth),3]]};
+    else if(ro==='keyF'){const K=KSF[s];ctr={t:'key',n:K[0],st:K[1],g:'◆',fd:K[2],req:[[af,5],[pick(oth),3]]}}
     else if(ro==='key5'){const K=KS5[s];ctr={t:'key',n:K[0],st:K[1],g:'◆',kd:K[2],req:[[af,8],[pick(oth),4]]}}
     else if(ro==='mast0'||ro==='mast1'){const ti=ro==='mast0'?0:1;ctr={t:'mast',n:`${sec.n}之精通・${cn(ti+1)}`,st:[],g:'精',opts:[...MAST[s][ti],MAST5[s][ti]]}}
     else if(ro==='glyph')ctr={t:'glyph',n:uniq(`${sec.n}之星核孔`),st:[],g:'核'};
@@ -196,7 +197,7 @@ export const ndesc=(n,hero)=>{
  if(n.t==='hero')return heroAsc(n.hi,hero).map(a=>`${a[0]}：${stx(a[1].map(([k,v])=>[k,k.startsWith('x_')?1+(v-1)*2:v*2]))}`);// 本命節點效果 ×2（game.js calcP）
  if(n.t==='prism')return[`複製最近的重要天賦「${N[n.cp].n}」的效果（該天賦也要點）`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,v))];
  if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`插著質變：${MUT[u][0]}`,MUT[u][1],`需要裝備「${SK[u].nm}」才有效`]:['可以插入一個已解鎖技能的質變']}
- if(n.kd)return[kOf(n,hero)[2]];
+ if(n.kd)return[kOf(n,hero)[2]];if(n.fd)return[n.fd];
  const a=n.st.map(([k,v])=>descStat(k,v));
  if(n.t==='fork')a.push(`與「${N[n.ex].n}」互斥，只能二選一`);
  if(n.t==='worm')a.push(`連通遠方的「${N[n.wp].n}」`);

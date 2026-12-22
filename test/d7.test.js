@@ -1,7 +1,9 @@
 // 第二批：29 個主技能、123 個輔助與它們的新效果
 import { describe, it, expect } from 'vitest';
 import { SK, SKK, SU, SUK } from '../src/skills.js';
-import { hit, hooks, kill, newSlot, recalc, spawn, startRun, step } from '../src/game.js';
+import { cdOf, hit, hooks, kill, newSlot, recalc, spawn, startRun, step } from '../src/game.js';
+import { N } from '../src/tree.js';
+import { ST } from '../src/text.js';
 hooks.showOv = () => {};
 function setup(ids, sups = [], L = 5) {
   S.hero = 'blood'; S.meta = {}; S.routes = {}; G = null; startRun(0); G.silent = true; G.still = true; G.L = L;
@@ -59,5 +61,23 @@ describe('第二批技能', () => {
   it('精進讓技能等級 +2', () => {
     setup(['slash']); const a = G.slots[0].lvm; setup(['slash'], ['hone']);
     expect(G.slots[0].lvm / a).toBeCloseTo(1.21, 2);
+  });
+  it('天賦樹上每個技能標籤都至少有 8 個加成節點，而且都有說明文字', () => {
+    for (const t of new Set(SKK.flatMap(k => SK[k].tags))) {
+      const keys = ['dmg_' + t, 'tlv_' + t, 'tsk_' + t];
+      expect(N.filter(x => (x.st || []).some(s => keys.includes(s[0]))).length, t).toBeGreaterThanOrEqual(8);
+      expect(ST['dmg_' + t], t).toBeTruthy();
+    }
+  });
+  it('每個扇區都有一個形態基石', () => {
+    expect(N.filter(x => x.fd).length).toBe(8);
+  });
+  it('形態基石：刃環固定冷卻、咒王只讓第一個詛咒施放、純元素看屬性', () => {
+    setup(['slash']); P.ksf_ring = 1; expect(cdOf(G.slots[0])).toBeLessThan(0.61);
+    setup(['weak', 'rot']); P.ksf_curse = 1;
+    for (let i = 0; i < 60 * 8; i++) { G.lt = 0; G.hp = G.mhp; step(1 / 60); }
+    expect(G.slots[0].nc || 0).toBeGreaterThan(0); expect(G.slots[1].nc || 0).toBe(0);
+    setup(['slash', 'whirl']); expect(G.mono).toBe(true);
+    setup(['slash', 'fireball']); expect(G.mono).toBe(false);
   });
 });

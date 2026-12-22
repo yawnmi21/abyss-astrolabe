@@ -103,12 +103,14 @@ export function eff(sl){
  for(const id of sl.sup)app(id,1);
  const F=resPct()/100;for(const id of G.rs||[])if(!sl.sup.includes(id))app(id,F);
  if(e.lone&&sl.sup.length===1)e.more*=2;
+ if(P.ksf_proj&&sk.tags[0]==='proj'){e.proj+=3;e.all=1}
  return e;
 }
 export const Lc=()=>G.L-1;
 export function recalc(){
  calcP();
  G.tg={};let pen=0;G.sdr=G.sreg=G.vul=0;G.slots.forEach(sl=>{sl.ef=eff(sl);if(TRIG[sl.id])G.tg[TRIG[sl.id]]=1;pen+=sl.ef.hpPen;G.sdr+=sl.ef.sdr||0;G.sreg+=sl.ef.sreg||0;G.vul+=sl.ef.vuln||0;if(sl.ef.cheat)P.cheat_death=1;sl.lvm=Math.pow(1.1,sl.lv-1+(sl.ef.lv||0)+P.sklv+tagB(sl,'tlv_')+sl.sup.reduce((a,u)=>a+(S.refine[u]||0),0))});
+ G.mono=new Set(G.slots.map(o=>o.ef.cvt||SK[o.id].tags[1])).size===1;
  const old=G.mhp||1;G.mhp=Math.max(10,(100+P.hp+G.lv*5)*Math.max(0.1,1+P['hp%']/100)*P.x_hp*Math.pow(1+P.layer_hp/100,Lc())*(1-Math.min(60,pen)/100));
  G.hp=G.hp?G.hp*G.mhp/old:G.mhp;
  let want=1;for(const id of G.alloc)if(N[id].t==='gate')want++;
@@ -220,6 +222,9 @@ const nr=P.nr_wide?200:130;
  const live=e.ch>0||e.ig>0||e.sh>0||e.psT>G.t||e.bdT>G.t||e.frz>G.t;
  m*=(e.ch>0?ef.vs_ch:1)*(e.ig>0?ef.vs_ig:1)*(e.sh>0?ef.vs_sh:1)*(e.psT>G.t?ef.vs_ps:1)*(e.frz>G.t?ef.vs_frz:1)*(e.cuT>G.t||e.mkT>G.t?ef.vs_cu:1)*(e.bdT>G.t?ef.vs_bd:1)*(live?ef.vs_any:1)*(e.hp>=e.mhp?ef.vs_full:1)*(G.hp<G.mhp*0.5?ef.lowm:1)*(G.mvg?1:ef.stl);
  if(ef.grow)m*=1+Math.min(0.5,ef.grow*0.01*Math.floor((sl.kc||0)/100));
+ // 形態基石
+ if(P.ksf_ring&&fm==='ring')m*=0.65;if(P.ksf_proj&&fm==='proj')m*=0.8;if(P.ksf_mono)m*=G.mono?1.6:0.75;if(P.ksf_aura&&fm==='aura')m*=1.5;
+ if(P.ksf_dur)m*=sk.tags.includes('dur')?1.4:sk.tags.includes('inst')?0.7:1;if(P.ksf_trig&&fm==='trig')m*=0.5;if(P.ksf_totem&&PERM.has(sl.id))m*=0.6;
  const vd=P.ksa3&&el==='chaos';if(vd)m*=1.3;if(P.ksa7)m*=R()<0.12?5:0.65;
  let v=base*sl.lvm*Math.max(0.1,1+inc/100)*m*(1+P.weaken/100+(e.sh>0?.2+P.shock_up/100:0))*(vd?1:1-e.dr);
  if(ef.thunder&&R()*100<ef.thunder){v*=2;if(!G.silent)G.Fx.push({k:'line',pts:[[e.x+(R()-.5)*30,e.y-160],[e.x,e.y]],c:'#ffd60a',t:0,l:0.18})}
@@ -324,7 +329,8 @@ export function acceptMain(id){
 }
 export function acceptSup(id){
  const u=SU[id];const ok=G.slots.filter(s=>s.sup.length<sockets(s)&&!s.sup.includes(id)&&(!u.tags||u.tags.some(t=>SK[s.id].tags.includes(t))));
- if(S.onlyFav&&!fav(id)||!ok.length){G.shards+=4;tick(`${u.nm} → 碎片 +4`);return}
+ // 有生存代價的輔助（risk）要設成偏好才會自動插上
+ if((S.onlyFav||u.risk)&&!fav(id)||!ok.length){G.shards+=4;tick(`${u.nm} → 碎片 +4`);return}
  ok.sort((a,b)=>(fav(b.id)-fav(a.id))||(a.sup.length-b.sup.length));
  ok[0].sup.push(id);tick(`${u.nm} → ${SK[ok[0].id].nm}`,'#bf5af2');recalc();
 }
@@ -394,7 +400,8 @@ export function syncMinions(){
  G.Mn=keep;
 }
 export const spdB=()=>P.aspd+(G.burn?50:0)+(S.hero==='blood'&&(G.bst||0)>=80?P.blood_spd:0);
-export function cdOf(sl){const ef=sl.ef,xs=(ef.bspd&&G.bossUp?ef.bspd:0)+(ef.lspd&&G.hp<G.mhp*0.5?ef.lspd:0);return SK[sl.id].cd*ef.cd/(1+(spdB()+ef.spd+xs)/100)*(1-Math.min(60,P.cdr)/100)}
+export function cdOf(sl){const ef=sl.ef,xs=(ef.bspd&&G.bossUp?ef.bspd:0)+(ef.lspd&&G.hp<G.mhp*0.5?ef.lspd:0),f0=SK[sl.id].tags[0];
+ if(P.ksf_ring&&f0==='ring')return 0.6/(1+(spdB()+ef.spd+xs)/100);if(P.ksf_trig&&SK[sl.id].pas)return 0.05;return SK[sl.id].cd*ef.cd/(1+(spdB()+ef.spd+xs)/100)*(1-Math.min(60,P.cdr)/100)}
 // 聖域：光環打到敵人時回血（跟擊殺回復共用每秒 2% 的上限）
 function sanct(ef,n){if(!ef.sanct||!n||G.khb>=G.mhp*0.02)return;const v=Math.min(G.mhp*0.001*n,G.mhp*0.02-G.khb);G.khb+=v;G.hp=Math.min(G.mhp,G.hp+v)}
 // 觸發技能：hurt 受傷、kill 擊殺、crit 暴擊、cast 施放 6 次；G.tg 記錄這局有哪些觸發要檢查
@@ -438,7 +445,10 @@ function afterBlast(x,y,r,b,sl,pz){const ef=sl.ef;
 // 投射物：分岔、回返、螺旋、追蹤都看 p.sl.ef
 const proj=(sl,a,sp,l,o)=>G.Pj.push(Object.assign({x:0,y:0,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:l*sl.ef.prng,pr:3+P.pierce+sl.ef.pierce,cn:P.chain+sl.ef.chain,sl,hit:new Set(),sw:R()<0.5?1:-1},o));
 function cast0(sl,i){
- const sk=SK[sl.id],ef=sl.ef;const am=Math.sqrt(Math.max(0.25,1+(P.area+ef.area)/100));
+ const sk=SK[sl.id],ef=sl.ef,f0=sk.tags[0],one=P.ksf_curse&&f0==='curse'||P.ksf_aura&&f0==='aura';
+ // 咒王、唯一光環：只有第一個同形態的技能生效，範圍 ×2
+ if(one&&G.slots.find(o=>SK[o.id].tags[0]===f0)!==sl)return false;
+ const am=Math.sqrt(Math.max(0.25,1+(P.area+ef.area)/100))*(one?2:1),cdm=P.ksf_curse&&f0==='curse'?2:1;
  if(sk.pas){const t=nearest(0,0,300);return fireTrig(sl,t?t.x:0,t?t.y:0,t)}
  switch(sl.id){
  // 光環：每次施放就是一次跳動
@@ -446,11 +456,11 @@ function cast0(sl,i){
  case 'stormaura':{const r=sk.rad*am*(1+P.aura_r/100);sl.ar=r;const c=[];around(0,0,r,e=>c.push(e));if(!c.length)return false;const n=Math.min(c.length,sk.n0+ef.chain+Math.floor(ef.proj/2));
   for(let j=0;j<n;j++){const e=c.splice(c.reduce((b,o,k)=>o.hp<c[b].hp?k:b,0),1)[0];hit(e,sk.base,sl,ef);if(!G.silent)G.Fx.push({k:'line',pts:[[0,0],[e.x*0.5+(R()-.5)*30,e.y*0.5+(R()-.5)*30],[e.x,e.y]],c:'#ffd60a',t:0,l:0.15})}sanct(ef,n);return true}
  // 詛咒
- case 'weak':case 'rot':{const r=sk.rad*am,T=G.t+sk.dur*(1+P.dur/100)*(1+(ef.cdur||0)/100);let n=0;
+ case 'weak':case 'rot':{const r=sk.rad*am,T=G.t+sk.dur*(1+P.dur/100)*(1+(ef.cdur||0)/100)*cdm;let n=0;
   around(0,0,r,e=>{n++;if(sl.id==='weak'){e.cuT=T;e.cuE=1+0.3*(1+P.curse_eff/100)*ef.cfx}else{e.rtT=T;e.rtS=sl}if(ef.doom){e.dm=1;e.cuT=Math.max(e.cuT||0,T)}hit(e,sk.base,sl,ef)});
   if(n&&!G.silent)G.Fx.push({k:'ring',x:0,y:0,r,c:sl.id==='weak'?'#bf5af2':'#7ee081',t:0,l:0.35});return n>0}
  case 'mark':{let b=null;for(const e of G.E)if(e.hp>0&&e.x*e.x+e.y*e.y<420*420&&!(e.mkT>G.t)&&(!b||e.k>b.k||e.k===b.k&&e.hp>b.hp))b=e;if(!b)return false;
-  b.mkT=G.t+sk.dur*(1+P.dur/100)*(1+(ef.cdur||0)/100);b.mkS=sl;if(ef.doom){b.dm=1;b.cuT=Math.max(b.cuT||0,b.mkT)}hit(b,sk.base,sl,ef);return true}
+  b.mkT=G.t+sk.dur*(1+P.dur/100)*(1+(ef.cdur||0)/100)*cdm;b.mkS=sl;if(ef.doom){b.dm=1;b.cuT=Math.max(b.cuT||0,b.mkT)}hit(b,sk.base,sl,ef);return true}
  // 散射一半機率先瞄射程內的遠程怪，不然遠程英雄會一直被牠們消耗
  case 'shot':{let t=null;if(R()<0.5){let bd=320*320;for(const e of G.E)if(e.ty==='rng'&&e.hp>0){const d=e.x*e.x+e.y*e.y;if(d<bd){bd=d;t=e}}}t=t||nearest(0,0,480);if(!t)return false;const n=sk.n0+P.proj+ef.proj+(S.hero==='twin'?2:0);let N1=n,bm=1;if(P.ks_onearrow){bm=1+0.4*(n-1);N1=1}const a0=Math.atan2(t.y,t.x),spr=ef.all?6.283*(N1-1)/N1:Math.min(1.4,0.13*(N1-1));
   for(let j=0;j<N1;j++){const a=a0+(N1>1?-spr/2+spr*j/(N1-1):0);G.Pj.push({x:0,y:0,vx:Math.cos(a)*480,vy:Math.sin(a)*480,l:1.1*ef.prng,pr:3+P.pierce+ef.pierce,cn:P.chain+ef.chain,sl,hit:new Set(),rt:P.mu_shot?1:0,bm})}return true}
@@ -512,11 +522,11 @@ function cast0(sl,i){
    const tx=t.x,ty=t.y,d=Math.hypot(tx,ty)||1,k=Math.max(0,(d-40)/d);hit(t,sk.base,sl,ef);around(tx,ty,45,e=>{if(e!==t)hit(e,sk.base*0.5,sl,ef);if(e.k!==2&&e.hp>0){e.x-=tx*k;e.y-=ty*k}});
    if(!G.silent)G.Fx.push({k:'line',pts:[[0,0],[tx,ty]],c:'#d1d1d6',t:0,l:0.2})}return ok}
  // 第二批：放置型與幽魂（常駐的狼、傀儡、火焰元素不用施放）
- case 'turret':case 'ballista':case 'spider':{const n=Math.max(1,sk.n0+P.minion+ef.minion);G.Tt.push({x:0,y:0,sl,t:sk.dur*(1+P.dur/100),cd:0.2,tt:sl.id});const mine=G.Tt.filter(o=>o.sl===sl);if(mine.length>n)G.Tt.splice(G.Tt.indexOf(mine[0]),1);return true}
+ case 'turret':case 'ballista':case 'spider':{const n=Math.max(1,sk.n0+P.minion+ef.minion)+(P.ksf_totem?2:0);G.Tt.push({x:0,y:0,sl,t:sk.dur*(1+P.dur/100)*(P.ksf_totem?2:1),cd:0.2,tt:sl.id});const mine=G.Tt.filter(o=>o.sl===sl);if(mine.length>n)G.Tt.splice(G.Tt.indexOf(mine[0]),1);return true}
  case 'wisps':{if(!nearest(0,0,420))return false;const n=Math.max(1,sk.n0+P.minion+ef.minion);for(let j=0;j<n;j++)G.Mn.push({k:'wisp',sl,l:4,x:(R()-.5)*20,y:(R()-.5)*20,cd:0,tg:null});return true}
  case 'rift':{let b=null,bc=-1;for(let j=0;j<6&&G.E.length;j++){const c=G.E[Math.floor(R()*G.E.length)];if(c.hp<=0||Math.hypot(c.x,c.y)>380)continue;let k=0;around(c.x,c.y,120,()=>k++);if(k>bc){bc=k;b=c}}
   if(!b)return false;G.Tt.push({x:b.x,y:b.y,sl,t:sk.dur*(1+P.dur/100),cd:0,rf:1});return true}
- case 'totem':{const n=Math.max(1,sk.n0+P.minion+ef.minion);G.Tt.push({x:0,y:0,sl,t:sk.dur*(1+P.dur/100),cd:0});const mine=G.Tt.filter(o=>o.sl===sl);if(mine.length>n)G.Tt.splice(G.Tt.indexOf(mine[0]),1);return true}
+ case 'totem':{const n=Math.max(1,sk.n0+P.minion+ef.minion)+(P.ksf_totem?2:0);G.Tt.push({x:0,y:0,sl,t:sk.dur*(1+P.dur/100)*(P.ksf_totem?2:1),cd:0});const mine=G.Tt.filter(o=>o.sl===sl);if(mine.length>n)G.Tt.splice(G.Tt.indexOf(mine[0]),1);return true}
  case 'blackhole':{const t=nearest(0,0,360);if(!t)return false;const r=sk.rad*am,T=sk.dur*(1+P.dur/100);G.Gr.push({x:t.x,y:t.y,r,t:T,T,tk:0,b:sk.base,sl,bh:1});return true}
  case 'mirror':{const os=G.slots.map((o,j)=>[o,j]).filter(([o])=>o!==sl&&o.id!=='mirror'&&!PERM.has(o.id)&&SK[o.id].tags[0]!=='orbit');if(!os.length)return false;
   const[o,j]=os[Math.floor(R()*os.length)];const c=Object.assign({},o,{ef:Object.assign({},o.ef,{more:o.ef.more*0.6*ef.more})});c.ef.sl=c;
