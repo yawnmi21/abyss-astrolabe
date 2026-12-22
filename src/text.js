@@ -12,7 +12,7 @@ export const ST={dmg:'增加 {v}% 傷害',dmg_phys:'增加 {v}% 物理傷害',dm
  layer_inc:'每通過一層，增加 {v}% 傷害',tide_more:'深淵潮期間，傷害更多 {v}%',calm_dr:'深淵潮以外，受到的傷害 −{v}%',
  cv_pf:'物理技能也享有火焰傷害加成',cv_spd:'技能速度加成的一半也加到傷害',cv_fc:'火焰與冰冷的傷害加成互通',cv_ec:'元素技能也享有混沌傷害加成',cv_mn:'召喚物也享有近戰環、投射物與區域的傷害加成',cv_armor:'每 5 點護甲，增加 1% 傷害',cv_cdr:'每 1% 冷卻縮減，增加 2% 傷害',cv_shard:'碎片加成也加到暴擊傷害',
  mu_orb:'質變：離心軌道',mu_fireaura:'質變：烈焰之心',mu_weak:'質變：虛脫',mu_counter:'質變：荊棘反彈',mu_shot:'質變：回力鏢',mu_chain:'質變：分岔閃電',mu_nova:'質變：冰棘',mu_slash:'質變：雙月斬',mu_rain:'質變：火毯',mu_skel:'質變：骨爆',mu_poison:'質變：瘟疫蔓延',mu_meteor:'質變：流星群',layer_more:'每通過一層，傷害更多 {v}%',layer_hp:'每通過一層，最大生命更多 {v}%',
- emb_need:'焚身所需擊殺數 −{v}',burn_dur:'焚身持續時間 +{v} 秒',orb_bonus:'環繞火球 +{v}',burn_dr:'焚身期間，受到的傷害 −{v}%',burn_more:'焚身的傷害加成 +{v}%',sun_more:'日相的傷害加成 +{v}%',moon_dr:'月相受到的傷害額外 −{v}%',twin_both:'日相與月相的效果同時生效',blood_heal:'擊殺時回復的生命 +{v}% 最大生命',blood_cap:'血誓上限 +{v} 層',cheat_death:'生命歸零時，回復 50% 生命，每局一次',blood_spd:'血誓 80 層以上時，增加 {v}% 技能速度',
+ emb_need:'焚身所需擊殺數 −{v}',burn_dur:'焚身持續時間 +{v} 秒',orb_bonus:'環繞火球 +{v}',burn_dr:'焚身期間，受到的傷害 −{v}%',burn_more:'焚身的傷害加成 +{v}%',sun_more:'日相的傷害加成 +{v}%',moon_dr:'月相受到的傷害額外 −{v}%',twin_both:'日相與月相同時生效，但效果都只剩 60%',blood_heal:'擊殺時回復的生命 +{v}% 最大生命',blood_cap:'血誓上限 +{v} 層',cheat_death:'生命歸零時，回復 50% 生命，每局一次',blood_spd:'血誓 80 層以上時，增加 {v}% 技能速度',
  lum0:'烈之星輝 +{v}（每點增加 1% 傷害）',lum1:'疾之星輝 +{v}（每點增加 0.6% 技能速度）',lum2:'元之星輝 +{v}（每點增加 0.8% 範圍）',lum3:'冥之星輝 +{v}（每點增加 1% 最大生命）',sklv:'所有主技能 +{v} 級',meteor:'流星：每局隨機獲得 {v} 種效果',
  ks_blades:'千刃',ks_onearrow:'萬箭歸宗',ks_tri:'三相共鳴',ks_venom:'萬毒歸一',ks_throne:'骸骨王座',ks_thorn:'荊棘之軀',ks_stop:'時停',ks_dice:'天命之骰',ksa0:'無間斬',ksa1:'回聲之矢',ksa2:'元素坍縮',ksa3:'蝕命',ksa4:'靈魂收割',ksa5:'血肉堡壘',ksa6:'時之裂隙',ksa7:'孤注'};
 // D3b：標籤星座、輔助強化、精通第 5 選項

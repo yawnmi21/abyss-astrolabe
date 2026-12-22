@@ -13,9 +13,9 @@ describe('地圖與光譜', () => {
     expect(got.sort()).toEqual(want.sort());
   });
   it('光譜 10 的怪物生命是無光的 1.15^10 倍', () => {
-    // 同類型的怪比較；光譜 9 起多 30% 生命的護盾
+    // 同類型的怪比較；光譜 9 起多 35% 生命的護盾
     S.hero = 'ash'; G = null; startRun(1, 0); const n0 = spawn('fast').hp; startRun(1, 10); const n1 = spawn('fast');
-    expect((n1.hp + n1.shd) / n0).toBeCloseTo(Math.pow(1.15, 10) * 1.3, 1);
+    expect((n1.hp + n1.shd) / n0).toBeCloseTo(Math.pow(1.15, 10) * 1.35, 1);
     G = null;
   });
   it('一格一格解鎖：地圖全帳號共用、光譜每位英雄各自爬', () => {

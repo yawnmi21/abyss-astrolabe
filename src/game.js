@@ -180,7 +180,7 @@ export function spawn(kind,x,y){
   else if(q<pr+pb+.15)Object.assign(e,{ty:'fast',r:7,hp:e.hp*0.6,spd:e.spd*1.8,c:'#b45cff'});
   else if(q<pr+pb+.25)Object.assign(e,{ty:'tank',r:13,hp:e.hp*3,spd:e.spd*0.67,c:'#c8602e',dmg:e.dmg*1.5,xp:e.xp*2})}
  if(!e.k&&T>=6&&R()<0.15)addAf(e,AFX[[0,1,3][Math.floor(R()*3)]]);
- if(T>=9){e.shd=e.mshd=e.hp*0.3}
+ if(T>=9){e.shd=e.mshd=e.hp*0.35}
  e.mhp=e.hp;clampE(g,e,e.r);g.E.push(e);if(e.k&&!g.silent){g.Fx.push({k:'portal',x:e.x,y:e.y,r:e.k===2?90:45,c:e.k===2?'#ff2d55':'#d4a514',t:0,l:0.9,f:1});if(e.k===2)g.shake=Math.max(g.shake,10)}return e;
 }
 function addAf(e,a,second){if(!second)e.af=a;if(a==='疾速')e.spd*=1.5;if(a==='護盾')e.dr=0.5;if(a==='再生')e.reg=0.03}
@@ -508,7 +508,7 @@ function cast0(sl,i){
  case 'searbeam':{const t=nearest(0,0,280);if(!t){sl.bt=null;return false}if(t===sl.bt)sl.br=Math.min(3,(sl.br||1)+0.1);else{sl.bt=t;sl.br=1}const L=280*am,d=Math.hypot(t.x,t.y)||1,ux=t.x/d,uy=t.y/d;around(ux*L/2,uy*L/2,L/2,e=>{const q=e.x*ux+e.y*uy;if(q>=0&&q<=L&&Math.abs(e.x*uy-e.y*ux)<14*am+e.r)hit(e,sk.base*sl.br,sl,ef)});
   if(!G.silent)G.Fx.push({k:'line',pts:[[0,0],[ux*L,uy*L]],c:sl.br>2?'#fff2c0':'#ff7a45',t:0,l:0.22});return true}
  case 'frostchain':{let t=nearest(0,0,320);if(!t)return false;const hs=new Set(),pts=[[0,0]];let n=sk.n0+P.chain+ef.chain,r=sk.rad*am;
-  while(t&&n-->0){hs.add(t);pts.push([t.x,t.y]);const x=t.x,y=t.y;around(x,y,r,e=>hit(e,sk.base,sl,ef));if(!G.silent)G.Fx.push({k:'ring',x,y,r,c:'#9fe8ff',t:0,l:0.25,f:1});r*=1.25;t=nearest(x,y,180,hs)}
+  while(t&&n-->0){hs.add(t);pts.push([t.x,t.y]);const x=t.x,y=t.y;around(x,y,r,e=>hit(e,sk.base,sl,ef));if(!G.silent)G.Fx.push({k:'ring',x,y,r,c:'#9fe8ff',t:0,l:0.25,f:1});r*=1.15;t=nearest(x,y,180,hs)}
   G.Fx.push({k:'line',pts,c:'#9fe8ff',t:0,l:0.18});return true}
  case 'vine':{const T=G.t;sl.vn=(sl.vn||[]).filter(e=>{if(e.hp>0)return true;sl.vb=(sl.vb||0)+1;return false});
   if(sl.vb&&sl.vn.length){for(const e of sl.vn)hit(e,sk.base*3*sl.vb,sl,ef);sl.vb=0}else sl.vb=0;
@@ -556,10 +556,10 @@ export function step(dt){
  let hm=1,tk=1;
  if(S.hero==='ash'){tk*=1-0.04*g.emb;if(g.burn){hm*=2+P.burn_more/100;tk*=1-P.burn_dr/100}}
  const sun=Math.floor(g.t/10)%2===0,both=P.twin_both>0;
- if(S.hero==='twin'){if(sun||both)hm*=1.8+P.sun_more/100;if(!sun||both)tk*=0.7-P.moon_dr/100}
+ if(S.hero==='twin'){const k=both?0.6:1;if(sun||both)hm*=1+(0.6+P.sun_more/100)*k;if(!sun||both)tk*=1-(0.25+P.moon_dr/100)*k}
  // 血誓者：血誓每層更多 1%，生命越低再更多最多 60%
- if(S.hero==='blood'){g.bst=Math.max(0,(g.bst||0)-3*dt);hm*=(1+g.bst/100)*(1+0.6*(1-g.hp/g.mhp));tk*=1-Math.min(0.3,g.bst*0.002)}
- tk*=P.x_taken*(1-Math.min(40,g.sdr||0)/100)*(1+(g.vul||0)/100);if(!g.mvg&&g.slots.some(s=>s.ef.still))tk*=0.7;if(!g.surge)tk*=1-Math.min(50,P.calm_dr)/100;
+ if(S.hero==='blood'){g.bst=Math.max(0,(g.bst||0)-3*dt);hm*=(1+g.bst*0.8/100)*(1+0.5*(1-g.hp/g.mhp));tk*=1-Math.min(0.25,g.bst*0.002)}
+ tk*=P.x_taken*(1-Math.min(20,g.sdr||0)/100)*(1+(g.vul||0)/100);if(!g.mvg&&g.slots.some(s=>s.ef.still))tk*=0.7;if(!g.surge)tk*=1-Math.min(50,P.calm_dr)/100;
  g.hm=hm;
  // 英雄覺醒（歸墟之下第 25 層）
  if(P.awk){const sl=g.slots.find(s=>s.id===HE[S.hero].sig)||g.slots[0];
@@ -611,7 +611,7 @@ export function step(dt){
  const taken=dmgIn*(1-red)*tk;
  if(!g.god)g.hp-=taken;g.dmgIn=taken;
  g.thr=g.thr*0.98+0.02*(taken/dt/g.mhp);
- g.hp=Math.min(g.mhp,g.hp+g.mhp*(0.006+(regenEff()+(g.sreg||0))/100)*P.x_regen*(g.T>=2?0.7:1)*Math.max(0,1-ero*0.08)*dt);
+ g.hp=Math.min(g.mhp,g.hp+g.mhp*(0.006+(regenEff()+Math.min(1.5,g.sreg||0))/100)*P.x_regen*(g.T>=2?0.7:1)*Math.max(0,1-ero*0.08)*dt);
  if(g.hp<=0&&P.cheat_death&&!g.cheated){g.cheated=true;g.hp=g.mhp*0.5;toast('不死之誓','#ff453a')}
  if(g.hp<=0){endRun();return}
  // 技能
