@@ -223,6 +223,12 @@ const nr=P.nr_wide?200:130;
  if(R()*100<P.ignite+ef.ign+(P.ks_venom?20:0)){e.ig=3;e.igd=Math.max(e.igd,v*0.4/3*(1+P.dot/100)*(P.ks_venom?2.5:1))}
  if(sl.id==='nova'||R()*100<P.chill+ef.chill)e.ch=2*(1+P.dur/100);
  if(R()*100<P.shock+ef.shock)e.sh=3*(1+P.dur/100);
+ // 第二批技能自帶的狀態
+ const sid=sl.id;
+ if(sid==='icelance'||sid==='frostcleave'){if(sid==='icelance'&&e.ch>0&&e.k!==2)e.frz=G.t+0.8;e.ch=2*(1+P.dur/100)}
+ else if(sid==='thunderstomp'||sid==='spear'||sid==='ballorb'||sid==='turret')e.sh=3*(1+P.dur/100);
+ else if(sid==='frostchain'||sid==='frostorb')e.ch=2*(1+P.dur/100);
+ else if(sid==='venom'||sid==='spider'){const live=e.psT>G.t;e.psN=Math.min(10,(live?e.psN:0)+1);e.psd=Math.max(live?e.psd:0,v*0.2*(1+P.dot/100));e.psT=G.t+4*(1+P.dur/100)}
  if(P.ksa2&&(e.ig>0)+(e.ch>0)+(e.sh>0)>=2){e.ig=e.ch=e.sh=0;G.expQ.push(e)}
  const lch=P.leech+ef.leech;if(lch>0&&G.lb<G.mhp*0.04){const h=Math.min(v*lch/100,G.mhp*0.04-G.lb);G.lb+=h;G.hp=Math.min(G.mhp,G.hp+h)}
  if(e.hp<=0)kill(e,ef);
@@ -355,10 +361,14 @@ export function levelUp(){
  if(G.lv%5===0)G.slots.forEach(s=>{if(s.lv<30)s.lv++});
  recalc();if(VIEW==='tree')treeDirty=true;
 }
+// 常駐的召喚物：跟著技能槽，數量看召喚加成
+export const PERM=new Set(['skel','wolves','golem','fireelem']);
 export function syncMinions(){
  const keep=[];
- G.slots.forEach((sl,i)=>{if(sl.id!=='skel')return;const n=P.ks_throne?1:Math.max(1,SK.skel.n0+P.minion+sl.ef.minion);const mine=G.Mn.filter(m=>m.si===i);
-  for(let j=0;j<n;j++)keep.push(mine[j]||{si:i,x:(R()-.5)*40,y:(R()-.5)*40,cd:0,tg:null})});
+ G.slots.forEach((sl,i)=>{if(!PERM.has(sl.id))return;const n=P.ks_throne&&sl.id==='skel'?1:Math.max(1,SK[sl.id].n0+P.minion+sl.ef.minion);const mine=G.Mn.filter(m=>m.si===i&&(m.k||'skel')===sl.id);
+  for(let j=0;j<n;j++){const m=mine[j]||{si:i,k:sl.id,x:(R()-.5)*40,y:(R()-.5)*40,cd:0,tg:null};m.sl=sl;keep.push(m)}});
+ // 有時效的召喚物（幽魂、小蜘蛛）留著，直到時間到
+ for(const m of G.Mn)if(m.l!=null&&G.slots.includes(m.sl))keep.push(m);
  G.Mn=keep;
 }
 export const spdB=()=>P.aspd+(G.burn?50:0)+(S.hero==='blood'&&(G.bst||0)>=80?P.blood_spd:0);
@@ -444,11 +454,46 @@ function cast0(sl,i){
   for(const e of G.E){if(e.hp<=0)continue;const s=Math.max(0,Math.min(1,(e.x*mx+e.y*my)/(mx*mx+my*my||1))),qx=e.x-mx*s,qy=e.y-my*s;if(qx*qx+qy*qy<(r+e.r)**2)hit(e,sk.base,sl,ef)}
   if(!G.silent)G.Fx.push({k:'line',pts:[[0,0],[mx,my]],c:'#fffdf5',t:0,l:0.22});shiftW(mx,my);
   G.slots.forEach((o,j)=>{if(o!==sl&&o.ef.dcast)cast(o,j)});return true}
+ // 第二批：近戰環
+ case 'whirl':{const r=sk.rad*am,b=sk.base*(G.mvg?1.5:1);let n=0;around(0,0,r,e=>{hit(e,b,sl,ef);n++});if(n&&!G.silent)G.Fx.push({k:'arc',x:0,y:0,r,c:'#e5e5ea',t:0,l:0.15});return n>0}
+ case 'quake':{const r=sk.rad*am;let n=0;around(0,0,r,e=>{n++;hit(e,sk.base,sl,ef);if(e.k!==2&&e.hp>0){const d=Math.hypot(e.x,e.y)||1;e.x+=e.x/d*40;e.y+=e.y/d*40}});if(!n)return false;
+  G.Del.push({x:0,y:0,r:r*1.5,t:0.3,b:sk.base*0.5,sl,c:'#c9a26b'});G.Fx.push({k:'ring',x:0,y:0,r,c:'#c9a26b',t:0,l:0.3});return true}
+ case 'frostcleave':{const r=sk.rad*am,t=nearest(0,0,r+40);if(!t)return false;const a=Math.atan2(t.y,t.x),ux=Math.cos(a),uy=Math.sin(a);around(0,0,r,e=>{if(e.x*ux+e.y*uy>-e.r)hit(e,sk.base,sl,ef)});
+  if(!G.silent)G.Fx.push({k:'arc',x:0,y:0,r,c:'#9fe8ff',t:0,l:0.2,a0:a-Math.PI/2,a1:a+Math.PI/2});return true}
+ case 'thunderstomp':case 'reaper':{const r=sk.rad*am;let n=0;around(0,0,r,e=>{n++;hit(e,sk.base,sl,ef);if(sl.id==='reaper'&&e.hp>0&&e.k!==2&&e.hp<e.mhp*0.15){e.hp=0;kill(e,ef)}});
+  if(n&&!G.silent)G.Fx.push({k:sl.id==='reaper'?'arc':'ring',x:0,y:0,r,c:sl.id==='reaper'?'#bf5af2':'#ffd60a',t:0,l:0.3});return n>0}
+ case 'flamespin':{const r=sk.rad*am;let n=0;around(0,0,r,e=>{hit(e,sk.base,sl,ef);n++});G.Gr.push({x:0,y:0,r:r*0.5,t:1.2,tk:0,b:sk.base,sl,c:1});if(n&&!G.silent)G.Fx.push({k:'arc',x:0,y:0,r,c:'#ff7a45',t:0,l:0.2});return true}
+ // 第二批：投射物（n 是基本數量＋投射物加成）
+ case 'homing':case 'icelance':case 'fireball':case 'venom':case 'spear':case 'barrage':case 'shadowknife':{
+  const t=nearest(0,0,sl.id==='spear'?560:440);if(!t)return false;const a0=Math.atan2(t.y,t.x),xp=P.proj+ef.proj;
+  const C={homing:[sk.n0+xp,1.6,420,1.6,{hm:1}],icelance:[sk.n0+xp,0.15*(xp),620,0.9,{pr:999}],fireball:[sk.n0+xp,0.2*xp,420,1.2,{ex:(sk.rad||55)*am,pr:P.pierce+ef.pierce}],
+   venom:[sk.n0+xp,0.9,460,0.8,{}],spear:[sk.n0+xp,0.12*xp,950,0.75,{pr:999}],barrage:[1+Math.floor(xp/2),0.25,600,0.8,{}],shadowknife:[sk.n0+xp,0.5,520,0.8,{sk:1}]}[sl.id];
+  const[n,spr]=C;for(let j=0;j<n;j++){const a=a0+(n>1?-spr/2+spr*j/(n-1):(sl.id==='barrage'?(R()-.5)*0.2:0));proj(sl,a,C[2],C[3],Object.assign({},C[4]))}return true}
+ // 第二批：光束、連鎖
+ case 'searbeam':{const t=nearest(0,0,280);if(!t){sl.bt=null;return false}if(t===sl.bt)sl.br=Math.min(3,(sl.br||1)+0.1);else{sl.bt=t;sl.br=1}const L=280*am,d=Math.hypot(t.x,t.y)||1,ux=t.x/d,uy=t.y/d;around(ux*L/2,uy*L/2,L/2,e=>{const q=e.x*ux+e.y*uy;if(q>=0&&q<=L&&Math.abs(e.x*uy-e.y*ux)<14*am+e.r)hit(e,sk.base*sl.br,sl,ef)});
+  if(!G.silent)G.Fx.push({k:'line',pts:[[0,0],[ux*L,uy*L]],c:sl.br>2?'#fff2c0':'#ff7a45',t:0,l:0.22});return true}
+ case 'frostchain':{let t=nearest(0,0,320);if(!t)return false;const hs=new Set(),pts=[[0,0]];let n=sk.n0+P.chain+ef.chain,r=sk.rad*am;
+  while(t&&n-->0){hs.add(t);pts.push([t.x,t.y]);const x=t.x,y=t.y;around(x,y,r,e=>hit(e,sk.base,sl,ef));if(!G.silent)G.Fx.push({k:'ring',x,y,r,c:'#9fe8ff',t:0,l:0.25,f:1});r*=1.25;t=nearest(x,y,180,hs)}
+  G.Fx.push({k:'line',pts,c:'#9fe8ff',t:0,l:0.18});return true}
+ case 'vine':{const T=G.t;sl.vn=(sl.vn||[]).filter(e=>{if(e.hp>0)return true;sl.vb=(sl.vb||0)+1;return false});
+  if(sl.vb&&sl.vn.length){for(const e of sl.vn)hit(e,sk.base*3*sl.vb,sl,ef);sl.vb=0}else sl.vb=0;
+  if(!sl.vn.length||T>sl.vT){const t=nearest(0,0,300);if(!t){sl.vn=[];return false}const hs=new Set([t]);let c=t;const n=sk.n0+P.chain+ef.chain;while(hs.size<n){const o=nearest(c.x,c.y,160,hs);if(!o)break;hs.add(o);c=o}sl.vn=[...hs];sl.vT=T+sk.dur*(1+P.dur/100)}
+  for(const e of sl.vn)hit(e,sk.base,sl,ef);if(!G.silent&&sl.vn.length>1)G.Fx.push({k:'line',pts:sl.vn.map(e=>[e.x,e.y]),c:'#7ee081',t:0,l:0.5});return true}
+ case 'prism':{const t=nearest(0,0,340);if(!t)return false;hit(t,sk.base,sl,ef);const hs=new Set([t]),pts=[[0,0],[t.x,t.y]];
+  for(let j=0;j<sk.n0+P.chain+ef.chain;j++){const o=nearest(t.x,t.y,220,hs);if(!o)break;hs.add(o);hit(o,sk.base*0.7,sl,ef);if(!G.silent)G.Fx.push({k:'line',pts:[[t.x,t.y],[o.x,o.y]],c:'#fff6c0',t:0,l:0.18})}
+  G.Fx.push({k:'line',pts,c:'#ffd60a',t:0,l:0.2});return true}
+ case 'hook':{let n=sk.n0+Math.floor((P.chain+ef.chain)/2),ok=false;const hs=new Set();
+  while(n-->0){let t=null,bd=0;for(const e of G.E){if(e.hp<=0||hs.has(e))continue;const d=Math.hypot(e.x,e.y);if(d>90&&d<340&&(!t||d<bd)){t=e;bd=d}}if(!t)t=nearest(0,0,340,hs);if(!t)break;hs.add(t);ok=true;
+   const tx=t.x,ty=t.y,d=Math.hypot(tx,ty)||1,k=Math.max(0,(d-40)/d);hit(t,sk.base,sl,ef);around(tx,ty,45,e=>{if(e!==t)hit(e,sk.base*0.5,sl,ef);if(e.k!==2&&e.hp>0){e.x-=tx*k;e.y-=ty*k}});
+   if(!G.silent)G.Fx.push({k:'line',pts:[[0,0],[tx,ty]],c:'#d1d1d6',t:0,l:0.2})}return ok}
+ // 第二批：放置型與幽魂（常駐的狼、傀儡、火焰元素不用施放）
+ case 'turret':case 'ballista':case 'spider':{const n=Math.max(1,sk.n0+P.minion+ef.minion);G.Tt.push({x:0,y:0,sl,t:sk.dur*(1+P.dur/100),cd:0.2,tt:sl.id});const mine=G.Tt.filter(o=>o.sl===sl);if(mine.length>n)G.Tt.splice(G.Tt.indexOf(mine[0]),1);return true}
+ case 'wisps':{if(!nearest(0,0,420))return false;const n=Math.max(1,sk.n0+P.minion+ef.minion);for(let j=0;j<n;j++)G.Mn.push({k:'wisp',sl,l:4,x:(R()-.5)*20,y:(R()-.5)*20,cd:0,tg:null});return true}
  case 'rift':{let b=null,bc=-1;for(let j=0;j<6&&G.E.length;j++){const c=G.E[Math.floor(R()*G.E.length)];if(c.hp<=0||Math.hypot(c.x,c.y)>380)continue;let k=0;around(c.x,c.y,120,()=>k++);if(k>bc){bc=k;b=c}}
   if(!b)return false;G.Tt.push({x:b.x,y:b.y,sl,t:sk.dur*(1+P.dur/100),cd:0,rf:1});return true}
  case 'totem':{const n=Math.max(1,sk.n0+P.minion+ef.minion);G.Tt.push({x:0,y:0,sl,t:sk.dur*(1+P.dur/100),cd:0});const mine=G.Tt.filter(o=>o.sl===sl);if(mine.length>n)G.Tt.splice(G.Tt.indexOf(mine[0]),1);return true}
  case 'blackhole':{const t=nearest(0,0,360);if(!t)return false;const r=sk.rad*am,T=sk.dur*(1+P.dur/100);G.Gr.push({x:t.x,y:t.y,r,t:T,T,tk:0,b:sk.base,sl,bh:1});return true}
- case 'mirror':{const os=G.slots.map((o,j)=>[o,j]).filter(([o])=>o!==sl&&!['orb','beam','skel','mirror'].includes(o.id));if(!os.length)return false;
+ case 'mirror':{const os=G.slots.map((o,j)=>[o,j]).filter(([o])=>o!==sl&&o.id!=='mirror'&&!PERM.has(o.id)&&SK[o.id].tags[0]!=='orbit');if(!os.length)return false;
   const[o,j]=os[Math.floor(R()*os.length)];const c=Object.assign({},o,{ef:Object.assign({},o.ef,{more:o.ef.more*0.6*ef.more})});c.ef.sl=c;
   if(!G.silent)G.Fx.push({k:'portal',x:0,y:0,r:34,c:'#bf5af2',t:0,l:0.35});return cast0(c,j)}
  case 'poison':{if(!G.E.length)return false;const e=G.E[Math.floor(R()*G.E.length)];const T=sk.dur*(1+P.dur/100)*(P.mu_poison?2:1);G.Gr.push({x:e.x,y:e.y,r:sk.rad*am,r0:sk.rad*am,t:T,T,gw:P.mu_poison>0,tk:0,b:sk.base,sl});return true}
@@ -497,6 +542,7 @@ export function step(dt){
  for(const e of g.E){
   if(e.hp<=0)continue;e.age+=dt;
   if(e.ig>0){e.ig-=dt;e.hp-=e.igd*dt;if(e.hp<=0){kill(e,null);continue}}
+  if(e.psT>g.t){e.hp-=e.psd*e.psN*dt;if(e.hp<=0){kill(e,null);continue}}
   if(e.reg)e.hp=Math.min(e.mhp,e.hp+e.mhp*e.reg*dt);
   if(e.ch>0)e.ch-=dt;if(e.sh>0)e.sh-=dt;if(e.fl>0)e.fl-=dt;
   if(e.rtT>g.t&&(e.rtK=(e.rtK||0)+dt)>=0.5){e.rtK=0;if(g.slots.includes(e.rtS)){hit(e,SK.rot.base*0.5,e.rtS,e.rtS.ef);if(e.hp<=0)continue}}
@@ -537,6 +583,15 @@ export function step(dt){
    sl.ob=[];for(let j=0;j<n;j++){const a=g.t*spd+j*6.283/n;const ox=Math.cos(a)*rr,oy=Math.sin(a)*rr;sl.ob.push([ox,oy]);
     around(ox,oy,18*am,e=>{const hk=i*16+j;if((e.hc[hk]||0)<g.t){e.hc[hk]=g.t+0.45;hit(e,sk.base,sl,ef)}})}
    return}
+  // 第二批軌道技能：[半徑倍率, 轉速, 命中半徑, 同一敵人命中間隔]
+  const OB={bladestorm:[1,6,12,0.3],frostorb:[1,2.4,16,0.45],ballorb:[1,2,18,0.4],voidmoon:[1,0.9,44,0.35]}[sl.id];
+  if(OB){const sk=SK[sl.id],ef=sl.ef,am=Math.sqrt(Math.max(.25,1+(P.area+ef.area)/100)),n=sk.n0+ef.orb+P.orb_bonus,rr=sk.rad*am,spd=OB[1]*(1+(spdB()+ef.spd)/100);
+   sl.ob=[];sl.oc=sl.id;for(let j=0;j<n;j++){const a=g.t*spd+j*6.283/n,ox=Math.cos(a)*rr,oy=Math.sin(a)*rr;sl.ob.push([ox,oy]);
+    if(sl.id==='voidmoon')around(ox,oy,90*am,e=>{if(e.k===2)return;const dx=ox-e.x,dy=oy-e.y,d=Math.hypot(dx,dy)||1;if(d>10){const v=Math.min(d,90*dt);e.x+=dx/d*v;e.y+=dy/d*v}});
+    around(ox,oy,OB[2]*am,e=>{const hk=i*16+j;if((e.hc[hk]||0)<g.t){e.hc[hk]=g.t+OB[3];hit(e,sk.base,sl,ef);
+     if(sl.id==='ballorb'){const o=nearest(e.x,e.y,150,new Set([e]));if(o){hit(o,sk.base*0.6,sl,ef);if(!g.silent)g.Fx.push({k:'line',pts:[[e.x,e.y],[o.x,o.y]],c:'#ffd60a',t:0,l:0.15})}}}})}
+   if(sl.id==='frostorb'&&(sl.st=(sl.st||0)-dt)<=0){sl.st=1/(1+(spdB()+ef.spd)/100);for(const[x,y]of sl.ob){const a=Math.atan2(y,x);proj(sl,a,380,0.6,{x,y,pr:1+P.pierce+ef.pierce})}}
+   return}
   // 旋轉光束：兩道反向的光束
   if(sl.id==='beam'){const sk=SK.beam,ef=sl.ef,am=Math.sqrt(Math.max(.25,1+(P.area+ef.area)/100)),L=sk.rad*am,a=g.t*1.5*(1+(spdB()+ef.spd)/100);sl.bm=[a,L];
    for(const b of[a,a+Math.PI]){const ux=Math.cos(b),uy=Math.sin(b);around(ux*L/2,uy*L/2,L/2,e=>{const s=e.x*ux+e.y*uy;if(s<0||s>L)return;if(Math.abs(e.x*uy-e.y*ux)<12+e.r&&(e.hc[99+i]||0)<g.t){e.hc[99+i]=g.t+0.2;hit(e,sk.base,sl,ef)}})}return}
@@ -547,20 +602,40 @@ export function step(dt){
      // 骷髏揮砍會掃到目標身旁的敵人
      around(tg.x,tg.y,34,e=>{if(e!==tg)hit(e,sk.base*0.4,sl,sl.ef)});if(P.mu_skel){around(tg.x,tg.y,40,e=>{if(e!==tg)hit(e,sk.base*0.5,sl,sl.ef)});G.Fx.push({k:'ring',x:tg.x,y:tg.y,r:40,c:'#6cf2a0',t:0,l:0.2,f:1})}}}
     else{m.x*=0.98;m.y*=0.98}}return}
+  if(PERM.has(sl.id))return;
   if(SK[sl.id].pas){if(sl.id==='vengeance'&&(sl.tc||0)<=g.t&&(g.vg||0)>0)fireTrig(sl,0,0,null);return}
   sl.cd-=dt;if(sl.cd<=0){let ok=false;for(let c=0;c<sl.ef.cast;c++)ok=cast(sl,i)||ok;sl.cd=sl.cdm=ok?cdOf(sl):0.2}
  });
  // 圖騰慢慢跟上英雄，每次射出 3 發會穿透的火彈
  for(const o of g.Tt){o.t-=dt;o.cd-=dt;
+  // 第二批：砲塔、弩砲、蛛巢不會跟著走
+  if(o.tt){const as=1+(spdB()+o.sl.ef.spd)/100;if(o.cd>0)continue;
+   if(o.tt==='spider'){o.cd=0.5/as;g.Mn.push({k:'spi',sl:o.sl,l:5,x:o.x,y:o.y,cd:0,tg:null});continue}
+   const tg=nearest(o.x,o.y,o.tt==='ballista'?460:300);if(!tg)continue;const a=Math.atan2(tg.y-o.y,tg.x-o.x),xp=Math.floor((P.proj+o.sl.ef.proj)/2);
+   if(o.tt==='turret'){o.cd=0.45/as;for(let j=0;j<=xp;j++)proj(o.sl,a+(j-xp/2)*0.15,560,0.6,{x:o.x,y:o.y,pr:P.pierce+o.sl.ef.pierce,cn:2+P.chain+o.sl.ef.chain})}
+   else{o.cd=0.9/as;for(let j=0;j<=xp;j++)proj(o.sl,a+(j-xp/2)*0.1,720,0.75,{x:o.x,y:o.y,pr:999})}continue}
   if(o.rf){if(o.cd<=0){o.cd=0.18/(1+(spdB()+o.sl.ef.spd)/100);const n=3+Math.floor((P.proj+o.sl.ef.proj)/2);const tg=nearest(o.x,o.y,260);if(!tg){const d=Math.hypot(o.x,o.y);if(d>60){o.x-=o.x/d*80*dt;o.y-=o.y/d*80*dt}}for(let j=0;j<n;j++){proj(o.sl,tg?Math.atan2(tg.y-o.y,tg.x-o.x)+(R()-.5)*0.3:R()*Math.PI*2,380,0.7,{x:o.x,y:o.y})}}continue}
   const d=Math.hypot(o.x,o.y);if(d>70){o.x-=o.x/d*90*dt;o.y-=o.y/d*90*dt}
   if(o.cd<=0){const tg=nearest(o.x,o.y,320);if(tg){o.cd=0.7/(1+(spdB()+o.sl.ef.spd)/100);const a=Math.atan2(tg.y-o.y,tg.x-o.x);for(const s of[-0.2,0,0.2])proj(o.sl,a+s,420,0.8,{x:o.x,y:o.y,pr:2+P.pierce+o.sl.ef.pierce})}}}
  g.Tt=g.Tt.filter(o=>o.t>0&&g.slots.includes(o.sl));
- while(g.kq.length){const sl=g.kq.shift();const j=g.slots.indexOf(sl);if(j>=0&&sl.id!=='orb'&&sl.id!=='beam'&&sl.id!=='skel'&&!SK[sl.id].pas)cast(sl,j)}
+ // 第二批召喚物
+ for(const m of g.Mn){if(!m.k||m.k==='skel')continue;const sl=m.sl,ef=sl.ef;if(m.l!=null)m.l-=dt;if(m.cd>0)m.cd-=dt;
+  if(m.k==='golem'||m.k==='fireelem'){const sk=SK[m.k],am=Math.sqrt(Math.max(.25,1+(P.area+ef.area)/100)),tg=nearest(0,0,m.k==='fireelem'?260:170);
+   const gx=tg?tg.x*(m.k==='golem'?0.7:1):(m.k==='golem'?30:-30),gy=tg?tg.y*(m.k==='golem'?0.7:1):-20,dx=gx-m.x,dy=gy-m.y,d=Math.hypot(dx,dy)||1,v=Math.min(d,(m.k==='golem'?150:210)*dt);m.x+=dx/d*v;m.y+=dy/d*v;
+   if(m.cd<=0&&tg){m.cd=cdOf(sl);const r=sk.rad*am;around(m.x,m.y,r,e=>{hit(e,sk.base,sl,ef);if(m.k==='golem')e.ch=2*(1+P.dur/100)});
+    if(m.k==='fireelem')g.Gr.push({x:m.x,y:m.y,r:r*0.5,t:1,tk:0,b:sk.base*0.6,sl,c:1});if(!g.silent)g.Fx.push({k:'ring',x:m.x,y:m.y,r,c:m.k==='golem'?'#9fe8ff':'#ff7a45',t:0,l:0.25,f:1})}continue}
+  const wolf=m.k==='wolves';if(!m.tg||m.tg.hp<=0||R()<dt*2)m.tg=nearest(m.x,m.y,wolf?500:400);
+  if(!m.tg){if(wolf){m.x*=0.97;m.y*=0.97}continue}
+  const dx=m.tg.x-m.x,dy=m.tg.y-m.y,d=Math.hypot(dx,dy)||1,sp=wolf?280:m.k==='wisp'?320:200;
+  if(d>m.tg.r+6){const v=Math.min(sp*dt,d);m.x+=dx/d*v;m.y+=dy/d*v;continue}
+  if(m.k==='wisp'){around(m.x,m.y,45,e=>hit(e,SK.wisps.base,sl,ef));m.l=0;if(!g.silent)g.Fx.push({k:'ring',x:m.x,y:m.y,r:45,c:'#bf5af2',t:0,l:0.25,f:1});continue}
+  if(m.cd<=0){m.cd=wolf?cdOf(sl):0.5;const tg=m.tg,b=SK[wolf?'wolves':'spider'].base;hit(tg,b,sl,ef);if(wolf)around(tg.x,tg.y,36,e=>{if(e!==tg)hit(e,b*0.5,sl,ef)})}}
+ g.Mn=g.Mn.filter(m=>m.l==null||m.l>0);
+ while(g.kq.length){const sl=g.kq.shift();const j=g.slots.indexOf(sl);if(j>=0&&SK[sl.id].tags[0]!=='orbit'&&!PERM.has(sl.id)&&!SK[sl.id].pas)cast(sl,j)}
  if(taken>0){g.slots.forEach((sl,j)=>{if(sl.ef.hcast&&(sl.hct||0)<g.t){sl.hct=g.t+1;cast(sl,j)}});if(g.tg.hurt)trig('hurt',0,0,null,taken)}
  for(const p of g.Pj){const pe=p.sl.ef;
   if(pe.spiral){p.ph=(p.ph||0)+dt;const w=7*Math.cos(p.ph*9)*(p.sw||1)*dt,c=Math.cos(w),s=Math.sin(w),vx=p.vx;p.vx=vx*c-p.vy*s;p.vy=vx*s+p.vy*c}
-  if(pe.home&&!p.bk){const nt=nearest(p.x,p.y,180,p.hit);if(nt){const sp=Math.hypot(p.vx,p.vy),a=Math.atan2(p.vy,p.vx),b=Math.atan2(nt.y-p.y,nt.x-p.x);let d=b-a;d=Math.atan2(Math.sin(d),Math.cos(d));const na=a+Math.max(-4*dt,Math.min(4*dt,d));p.vx=Math.cos(na)*sp;p.vy=Math.sin(na)*sp}}
+  if((pe.home||p.hm)&&!p.bk){const nt=nearest(p.x,p.y,p.hm?300:180,p.hit);if(nt){const sp=Math.hypot(p.vx,p.vy),a=Math.atan2(p.vy,p.vx),b=Math.atan2(nt.y-p.y,nt.x-p.x);let d=b-a;d=Math.atan2(Math.sin(d),Math.cos(d));const na=a+Math.max(-4*dt,Math.min(4*dt,d));p.vx=Math.cos(na)*sp;p.vy=Math.sin(na)*sp}}
   // 迴旋刃與回返：飛到盡頭後朝英雄折返
   if(p.bk){const d=Math.hypot(p.x,p.y)||1,sp=Math.hypot(p.vx,p.vy);p.vx=-p.x/d*sp;p.vy=-p.y/d*sp;if(d<14)p.l=0}
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;
@@ -569,6 +644,8 @@ export function step(dt){
   if(p.l<=0)continue;
   let tgt=null;around(p.x,p.y,5,e=>{if(!tgt&&!p.hit.has(e))tgt=e});
   if(tgt){p.hit.add(tgt);hit(tgt,SK[p.sl.id].base*(p.bm||1),p.sl,p.sl.ef);
+   if(p.ex){around(p.x,p.y,p.ex,o=>{if(o!==tgt)hit(o,SK[p.sl.id].base*(p.bm||1)*0.6,p.sl,pe)});afterBlast(p.x,p.y,p.ex,SK[p.sl.id].base,p.sl);if(!g.silent)g.Fx.push({k:'ring',x:p.x,y:p.y,r:p.ex,c:'#ff9f0a',t:0,l:0.25,f:1})}
+   if(p.sk)g.Del.push({x:tgt.x+p.vx*0.04,y:tgt.y+p.vy*0.04,r:24,t:0.3,b:SK[p.sl.id].base*0.7*(p.bm||1),sl:p.sl,c:'#bf5af2'});
    if(P.ksa1&&!p.ec&&R()<0.5){const nt=nearest(p.x,p.y,260,p.hit);if(nt){proj(p.sl,Math.atan2(nt.y-p.y,nt.x-p.x),480,0.7,{x:p.x,y:p.y,ec:1,pr:0,cn:0,bm:p.bm,hit:new Set([tgt])})}}
    if(pe.fork&&!p.fk){p.fk=1;const a=Math.atan2(p.vy,p.vx),sp=Math.hypot(p.vx,p.vy);for(const s of[-0.45,0.45])proj(p.sl,a+s,sp,0.6,{x:p.x,y:p.y,bm:(p.bm||1)*0.5,fk:1,pr:0,cn:0,hit:new Set(p.hit)})}
    if(p.pr>0){p.pr--;if(P.pierce_ramp)p.bm=(p.bm||1)*(1+P.pierce_ramp/100)}else if(p.cn>0){p.cn--;const nt=nearest(p.x,p.y,220,p.hit);if(nt){const a=Math.atan2(nt.y-p.y,nt.x-p.x);p.vx=Math.cos(a)*480;p.vy=Math.sin(a)*480;p.l=0.8}else p.l=0}else p.l=0}}
