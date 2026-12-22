@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sim } from './sim.js';
 import { mapClear, spawn, startRun } from '../src/game.js';
-import { BASE_SU, MAPN, TIERS, cellOpen, cellReward, mc } from '../src/maps.js';
+import { BASE_SU, MAPN, MAPS, TIERS, cellOpen, cellReward, mc } from '../src/maps.js';
 import { HE, SK, SU } from '../src/skills.js';
 const MID = { meta: { dmg: 10, hp: 10, pts: 3, aff: 1, xp: 3, tsm: 4, tcl: 4, res: 4 }, glyphs: { blaze: 4, hole: 4, gale: 4 }, cleared: 3 };
 describe('地圖與光譜', () => {
@@ -12,10 +12,16 @@ describe('地圖與光譜', () => {
     const want = [...Object.keys(SK).filter(k => !sigs.includes(k) && k !== 'meteor' && !SK[k].ab && !SK[k].dp), ...Object.keys(SU).filter(k => !BASE_SU.includes(k) && SU[k].r !== 'l' && !SU[k].dp)];
     expect(got.sort()).toEqual(want.sort());
   });
-  it('光譜 10 的怪物生命是無光的 1.15^10 倍', () => {
+  it('光譜 10 的怪物生命是無光的 1.22^10 倍', () => {
     // 同類型的怪比較；光譜 9 起多 35% 生命的護盾
     S.hero = 'ash'; G = null; startRun(1, 0); const n0 = spawn('fast').hp; startRun(1, 10); const n1 = spawn('fast');
-    expect((n1.hp + n1.shd) / n0).toBeCloseTo(Math.pow(1.15, 10) * 1.35, 1);
+    expect((n1.hp + n1.shd) / n0).toBeCloseTo(Math.pow(1.22, 10) * 1.35, 1);
+    G = null;
+  });
+  it('每張地圖都從 Lv 1 開始，第一層的怪物是地圖倍率開方', () => {
+    S.hero = 'ash'; G = null; startRun(1, 0); const n0 = spawn('fast').hp;
+    startRun(3, 0); expect(G.lv).toBe(1); expect(G.slots.length).toBe(1);
+    expect(spawn('fast').hp / n0).toBeCloseTo(Math.sqrt(MAPS[3].hk), 1);
     G = null;
   });
   it('一格一格解鎖：地圖全帳號共用、光譜每位英雄各自爬', () => {
