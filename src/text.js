@@ -1,5 +1,6 @@
 'use strict';
 import './state.js';
+import { SU } from './skills.js';
 
 // ================= 文字與數值 =================
 export const TAGN={orbit:'軌道',proj:'投射物',chain:'連鎖',area:'區域',ring:'近戰環',minion:'召喚',fire:'火',cold:'冰',light:'雷',phys:'物理',chaos:'混沌'};
@@ -14,5 +15,9 @@ export const ST={dmg:'增加 {v}% 傷害',dmg_phys:'增加 {v}% 物理傷害',dm
  emb_need:'焚身所需擊殺數 −{v}',burn_dur:'焚身持續時間 +{v} 秒',orb_bonus:'環繞火球 +{v}',burn_dr:'焚身期間，受到的傷害 −{v}%',burn_more:'焚身的傷害加成 +{v}%',sun_more:'日相的傷害加成 +{v}%',moon_dr:'月相受到的傷害額外 −{v}%',twin_both:'日相與月相的效果同時生效',blood_heal:'擊殺時回復的生命 +{v}% 最大生命',blood_cap:'低生命傷害加成的上限 +{v}%',cheat_death:'生命歸零時，回復 50% 生命，每局一次',blood_spd:'生命低於 50% 時，增加 {v}% 技能速度',
  lum0:'烈之星輝 +{v}（每點增加 1% 傷害）',lum1:'疾之星輝 +{v}（每點增加 0.6% 技能速度）',lum2:'元之星輝 +{v}（每點增加 0.8% 範圍）',lum3:'冥之星輝 +{v}（每點增加 1% 最大生命）',sklv:'所有主技能 +{v} 級',meteor:'流星：每局隨機獲得 {v} 種效果',
  ks_blades:'千刃',ks_onearrow:'萬箭歸宗',ks_tri:'三相共鳴',ks_venom:'萬毒歸一',ks_throne:'骸骨王座',ks_thorn:'荊棘之軀',ks_stop:'時停',ks_dice:'天命之骰'};
+// D3b：標籤星座、輔助強化、精通第 5 選項
+for(const t in TAGN){ST['tlv_'+t]=`${TAGN[t]}技能 +{v} 級`;ST['tsk_'+t]=`${TAGN[t]}技能的輔助孔 +{v}`}
+for(const id in SU){ST['sx_'+id]=`「${SU[id].nm}」輔助的效果增加 {v}%`;ST['np_'+id]=`「${SU[id].nm}」輔助的負面效果減半`}
+Object.assign(ST,{supamp:'輔助技能的效果增加 {v}%',nr_wide:'「近身」的判定範圍從 130 擴大到 200',pierce_ramp:'投射物每穿透一次，傷害更多 {v}%',chill_shatter:'冰緩中的敵人受到的傷害 +{v}%',shock_up:'感電的增傷 +{v}%',burst_chain:'爆炸擊殺的敵人也能再引爆'});
 export const XN={x_dmg:'傷害',x_near:'對 130 範圍內敵人的傷害',x_far:'對 260 範圍外敵人的傷害',x_proj:'投射物傷害',x_elem:'元素傷害',x_phys:'物理傷害',x_nonminion:'非召喚技能的傷害',x_enemyspd:'敵人的移動速度',x_taken:'受到的傷害',x_regen:'生命回復速度',x_hp:'最大生命'};
 export function descStat(k,v){if(k==='x_regen'&&v===0)return'無法自然回復生命';if(k.startsWith('x_'))return`${XN[k]}${v>1?'更多':'更少'} ${Math.round(Math.abs(v-1)*100)}%`;let s=(ST[k]||k).replace('{v}',Math.abs(v));if(v<0)s=s.replace('增加','減少').replace('+','−');return s}

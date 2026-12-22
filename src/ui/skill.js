@@ -3,7 +3,8 @@ import '../state.js';
 import { whereUnl } from '../maps.js';
 import { recalc, sockets } from '../game.js';
 import { fav, save, unl } from '../save.js';
-import { HE, REF_MAX, SEAL_COST, SK, SKK, SU, SUK, refCost } from '../skills.js';
+import { resPct } from '../tree.js';
+import { REF_MAX, SEAL_COST, SK, SKK, SU, SUK, refCost } from '../skills.js';
 import { RAR, TAGC, TAGN, descStat } from '../text.js';
 import { $, ico } from '../util.js';
 
@@ -20,9 +21,9 @@ export function rSkill(){
  if(SKV.tab==='run'){
   if(!G||G.dead)h+=`<div class="box"><div class="li"><div class="m">還沒開始戰鬥<small>開局後，這裡會顯示本局的技能、輔助與深淵詞綴</small></div></div></div>`;
   else{
-   h+=`<div class="box"><h3>技能槽 ${G.slots.length}/${G.slotN} · 輔助孔 ${sockets()} 個</h3>${G.slots.map((s,i)=>`<div class="li">${ico('skills',s.id,40)}<div class="m"><b class="">${SK[s.id].nm}</b> <span class="sub" style="display:inline">Lv ${s.lv}</span><div>${s.sup.map(u=>`<span class="tag" style="color:#d4b0ff">${SU[u].nm}</span>`).join('')||'<span class="sub">沒有輔助</span>'}</div></div></div>`).join('')}</div>`;
+   h+=`<div class="box"><h3>技能槽 ${G.slots.length}/${G.slotN}</h3>${G.slots.map((s,i)=>`<div class="li">${ico('skills',s.id,40)}<div class="m"><b class="">${SK[s.id].nm}</b> <span class="sub" style="display:inline">Lv ${s.lv} · 輔助孔 ${s.sup.length}/${sockets(s)}</span><div>${s.sup.map(u=>`<span class="tag" style="color:#d4b0ff">${SU[u].nm}</span>`).join('')||'<span class="sub">沒有輔助</span>'}</div></div></div>`).join('')}</div>`;
    h+=`<div class="box"><h3>深淵詞綴</h3>${G.mods.length?G.mods.map(m=>`<div class="li"><div class="m">${m}</div></div>`).join(''):'<div class="li"><div class="m sub">還沒有詞綴，第 2 層開始每層加一條</div></div>'}</div>`;
-   h+=`<div class="box"><h3>昇華 ${G.asc}/8</h3>${HE[S.hero].asc.map((a,i)=>`<div class="li" style="${i<G.asc?'':'opacity:.35'}"><div class="m">${a[0]}<small>${a[1].map(([k,v])=>descStat(k,v)).join('；')}</small></div></div>`).join('')}</div>`;
+   h+=`<div class="box"><h3>共鳴孔 · 效果 ${resPct()}%</h3>${(G.rs||[]).length?G.rs.map(u=>`<div class="li">${supIcon(u)}<div class="m">${SU[u].nm}<small>${SU[u].d}${SU[u].tags?'（只對'+SU[u].tags.map(t=>TAGN[t]).join('、')+'技能）':''}</small></div></div>`).join(''):'<div class="li"><div class="m sub">還沒有點到插著輔助的共鳴孔</div></div>'}</div>`;
   }
  } else if(SKV.tab==='main'||SKV.tab==='sup'){
   const isM=SKV.tab==='main',pool=isM?SKK:SUK,src=isM?SK:SU;
@@ -48,7 +49,7 @@ export function openSheet(id){
  if(isM)compat=`可用輔助：${SUK.filter(k=>!SU[k].tags||SU[k].tags.some(t=>s.tags.includes(t))).filter(unl).map(k=>SU[k].nm).join('、')||'（尚未解鎖任何可用輔助）'}`;
  else compat=`可輔助：${s.tags?SKK.filter(k=>s.tags.some(t=>SK[k].tags.includes(t))).map(k=>SK[k].nm).join('、'):'全部主技能'}`;
  $('sheet').innerHTML=`<h4 class="r-${s.r}" style="color:${({c:'#fff',r:'#5ac8fa',l:'#ff9f0a'})[s.r]}">${u?s.nm:'未解鎖'}</h4><div class="ty">${isM?'主技能':'輔助技能'} · ${RAR[s.r]}${s.tags?' · '+s.tags.map(t=>TAGN[t]).join('、'):' · 通用'}</div>
-  <ul><li>${u?s.d:'解鎖：'+whereUnl(id)}</li>${u?`<li class="sub" style="display:list-item">${compat}</li>`:''}${!isM&&u?`<li>精煉 ${S.refine[id]||0}/${REF_MAX}：每級讓插著它的主技能 +1 級</li>`:''}</ul>
+  <ul><li>${u?s.d:'解鎖：'+whereUnl(id)}</li>${u?`<li class="sub" style="display:list-item">${compat}</li>`:''}${!isM&&u?`<li>精煉 ${S.refine[id]||0}/${REF_MAX}：每級讓插著它的主技能 +1 級；精煉滿的輔助插在共鳴孔時，再給 5 點星輝</li>`:''}</ul>
   <div class="bt"><button class="btn s" id="sfav">${fav(id)?'取消偏好':'★ 設為偏好'}</button>${isM&&u?`<button class="btn s p" id="scraft" ${S.shards<SEAL_COST[s.r]?'disabled':''}>合成刻印（${SEAL_COST[s.r]}）</button>`:''}${!isM&&u&&(S.refine[id]||0)<REF_MAX?`<button class="btn s p" id="sref" ${S.shards<refCost(S.refine[id]||0)?'disabled':''}>精煉（${refCost(S.refine[id]||0)} 碎片）</button>`:''}<button class="btn s" id="sclose">關閉</button></div>`;
  $('sheet').style.display=$('sheetBg').style.display='block';
  $('sfav').onclick=()=>{S.fav=fav(id)?S.fav.filter(x=>x!==id):[...S.fav,id];save();rSkill();openSheet(id)};

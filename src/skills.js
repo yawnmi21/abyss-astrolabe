@@ -50,12 +50,15 @@ export const HE={
   asc:[['血債',[['blood_heal',0.2]]],['狂血',[['blood_cap',40]]],['斬裂',[['dmg_ring',40]]],['血甲',[['armor',10]]],['不死之誓',[['cheat_death',1]]],['嗜殺',[['leech',1]]],['血之輪迴',[['layer_more',5]]],['血海',[['blood_spd',40]]]]},
 };
 export const SEAL_COST={c:600,r:1500,l:4000};
-// 局外升級（星核）：每局變強的主要來源。傷害與生命是「更多」乘算，要靠它們才撐得過深層
+// 局外升級（星塵）：通用的傷害、生命只佔一部分，其他都是放大天賦樹
+const tc=l=>Math.round(15+10*Math.pow(l,1.5));
 export const META=[
- {id:'dmg',nm:'星辰之力',d:v=>`傷害更多 ${Math.round((Math.pow(1.1,v)-1)*100)}%（每級 ×1.1）`,max:30,c:l=>Math.round(6+4*Math.pow(l,1.6))},
- {id:'hp',nm:'不朽之軀',d:v=>`最大生命更多 ${Math.round((Math.pow(1.1,v)-1)*100)}%（每級 ×1.1）`,max:30,c:l=>Math.round(6+4*Math.pow(l,1.6))},
+ {id:'dmg',nm:'星辰之力',d:v=>`傷害更多 ${Math.round((Math.pow(1.05,v)-1)*100)}%（每級 ×1.05）`,max:20,c:l=>Math.round(6+4*Math.pow(l,1.6))},
+ {id:'hp',nm:'不朽之軀',d:v=>`最大生命更多 ${Math.round((Math.pow(1.05,v)-1)*100)}%（每級 ×1.05）`,max:20,c:l=>Math.round(6+4*Math.pow(l,1.6))},
+ {id:'tsm',nm:'星路',d:v=>`路徑點與星座星的效果增加 ${v*5}%`,max:10,c:tc},
+ {id:'tcl',nm:'星座共鳴',d:v=>`星座點滿的獎勵增加 ${v*10}%`,max:10,c:tc},
+ {id:'res',nm:'共鳴增幅',d:v=>`共鳴孔的輔助效果 ${60+v*4}%`,max:10,c:tc},
  {id:'pts',nm:'星核初啟',d:v=>`開局額外 ${v*2} 個天賦點`,max:5,c:l=>Math.round(12+14*Math.pow(l,1.5))},
- {id:'map',nm:'星圖擴展',d:v=>['只開放第 1～3 環與前 3 個星門','已開放第 4 環與第 4 個星門','已開放第 5 環與第 5 個星門','已開放蟲洞'][v],nx:v=>['開放第 4 環與第 4 個星門（第 5 個技能槽）','開放第 5 環與第 5 個星門（第 6 個技能槽）','開放 16 個蟲洞'][v],max:3,c:l=>[40,150,400][l]},
  {id:'aff',nm:'星辰親和',d:v=>`四種親和各 +${v}`,max:3,c:l=>[60,160,320][l]},
  {id:'xp',nm:'星辰智慧',d:v=>`經驗 +${v*10}%`,max:5,c:l=>Math.round(10+8*Math.pow(l,1.5))},
  {id:'shard',nm:'聚晶',d:v=>`碎片 +${v*10}%`,max:10,c:l=>6+5*l*l},

@@ -42,6 +42,8 @@ export const mc=h=>S.mc[h]||(S.mc[h]=[0,-1,-1,-1,-1,-1]);
 // 地圖整個帳號共用：任何英雄通關前一張就開放
 export const mapOpen=m=>m===1||Object.values(S.mc).some(a=>a[m-1]>=0);
 // 光譜每位英雄各自一格一格往上：要先通關同地圖低一級；第 2 張起還要通關前一張地圖的同光譜
+// 帳號裡有任何英雄在無光通關過這張地圖
+export const mapDone=m=>Object.values(S.mc).some(a=>a[m]>=0);
 export const cellOpen=(h,m,t)=>t===0?mapOpen(m):mc(h)[m]>=t-1&&(m===1||mc(h)[m-1]>=t);
 export const topTier=h=>Math.max(-1,...mc(h).slice(1));
 export const claimed=(m,t)=>!!S.fc[m+'-'+t];

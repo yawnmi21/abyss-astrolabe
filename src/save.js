@@ -1,16 +1,22 @@
 'use strict';
 import './state.js';
 import { HE } from './skills.js';
-import { BASE_SU, MAPN, MAPS, claim, mc } from './maps.js';
+import { BASE_SU, MAPN, MAPS, claim, mapDone, mc } from './maps.js';
+import { IMP_CAP } from './talents.js';
 import { storyAdd } from './story.js';
 
 // ================= 存檔 =================
 export const SAVE='abyss-astro-p1';
 S=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}})()||{};
-S=Object.assign({hero:'ash',route:{},unl:[],fav:[],onlyFav:false,shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,auto:false,dust:0,meta:{},pact:[],refine:{},seen:0,mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[]},S);
+S=Object.assign({hero:'ash',route:{},unl:[],fav:[],onlyFav:false,shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,auto:false,dust:0,meta:{},pact:[],refine:{},seen:0,mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0},S);
 export const ML=id=>S.meta[id]||0;
 // 天賦樹改版：舊路線、精通與星核孔的選擇失效
-if(S.treeV!==4){S.route={};S.mast={};S.gsock={};S.treeV=4}
+// 天賦樹改版：舊路線、精通、星核孔與共鳴孔的選擇失效
+if(S.treeV!==5){S.routes={};S.mast={};S.gsock={};S.rsock={};S.imp={};delete S.route;S.treeV=5}
+// 星塵改制：傷害、生命改成每級 ×1.05、最多 20 級；星圖擴展改成通關地圖開放。超出的等級與星圖擴展退還星塵
+if(S.metaV!==2){const oc=l=>Math.round(6+4*Math.pow(l,1.6));
+ for(const k of['dmg','hp']){const l=S.meta[k]||0;for(let i=20;i<l;i++)S.dust+=oc(i);if(l>20)S.meta[k]=20}
+ const mp=S.meta.map||0;for(let i=0;i<mp;i++)S.dust+=[40,150,400][i];delete S.meta.map;S.metaV=2}
 // 改成關卡制：依舊紀錄補上已通過的地圖與首通獎勵；起始層與深淵契約拿掉，深潛退還星塵
 if(S.mapV!==1){
  for(const id of BASE_SU)if(!S.unl.includes(id))S.unl.push(id);
@@ -19,10 +25,18 @@ if(S.mapV!==1){
 }
 storyAdd('i');
 export const save=()=>{S.seen=Date.now();try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
-export const route=()=>S.route[S.hero]||(S.route[S.hero]=[]);
+// 每位英雄可以存 3 條路線
+export const routes=h=>S.routes[h]||(S.routes[h]=[[],[],[]]);
+export const route=()=>routes(S.hero)[S.rsel[S.hero]||0];
+export const setRoute=a=>{routes(S.hero)[S.rsel[S.hero]||0]=a};
 export const unl=id=>S.unl.includes(id)||Object.values(HE).some(h=>h.sig===id);
 export const fav=id=>S.fav.includes(id);
-export const ringCap=()=>3+Math.min(2,ML('map'));
+// 第 4、5 環：通關午夜帶、超深淵帶後開放
+export const ringCap=()=>3+(mapDone(3)?1:0)+(mapDone(5)?1:0);
 export const hlv=h=>Math.min(50,Math.floor(Math.sqrt((S.hxp[h]||0)/2)));
+// 英雄印記：每級 1 點，最多 30 點
+export const imp=h=>S.imp[h]||(S.imp[h]={});
+export const impCap=h=>Math.min(IMP_CAP,hlv(h));
+export const impUsed=h=>Object.values(imp(h)).reduce((a,b)=>a+b,0);
 export const bestL=h=>S.best[h]||0;
 export const spdList=()=>Object.values(S.best).some(b=>b>=6)?[1,2,4,8]:[1,2,4];

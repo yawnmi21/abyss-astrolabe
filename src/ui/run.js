@@ -131,7 +131,7 @@ export function hud(){
  $('h-sub').innerHTML=sub.map(x=>`<span>${x}</span>`).join('');
  let html='';for(let i=0;i<6;i++){const sl=G.slots[i];
   if(sl){
-   html+=`<div class="sq" data-i="${i}">${skIcon(sl.id)}<span class="dots">${'●'.repeat(sl.sup.length)}<span style="color:#48484a">${'●'.repeat(Math.max(0,sockets()-sl.sup.length))}</span></span><span class="lv">${sl.lv}</span></div>`}
+   html+=`<div class="sq" data-i="${i}">${skIcon(sl.id)}<span class="dots">${'●'.repeat(sl.sup.length)}<span style="color:#48484a">${'●'.repeat(Math.max(0,sockets(sl)-sl.sup.length))}</span></span><span class="lv">${sl.lv}</span></div>`}
   else if(i<G.slotN)html+='<div class="sq e">空</div>'}
  if(html!==slotSig){slotSig=html;$('slots').innerHTML=html}
 }
@@ -154,7 +154,7 @@ function need(H,m,t){const c=mc(H),o=[];
 function resHtml(){
  const L=LAST,mp=MAPS[L.m],w=L.win,ex=[];
  if(w&&w.got.length)ex.push(`<span style="color:#30d158">首通 ${w.got.join('、')}</span>`);if(w&&w.open.length)ex.push(`<span style="color:#5ac8fa">開放 ${w.open.join('、')}</span>`);
- if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.gl&&L.gl.length)ex.push(`<span style="color:#5ac8fa">星核 ${L.gl.join('、')}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);
+ if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.gl&&L.gl.length)ex.push(`<span style="color:#5ac8fa">星核 ${L.gl.join('、')}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}${hlv(S.hero)<=30?' · 英雄印記 +1':''}</span>`);
  const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`第 ${L.layer} 層`;
  return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>
  <div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>

@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { power } from './power.js';
+import { eff, startRun, recalc } from '../src/game.js';
+import { N } from '../src/tree.js';
+// D3b 驗收：天賦樹要有份量。同樣 60 級、同樣的技能，只換路線，比「打木樁傷害 × 有效生命」
+// 推薦路線至少是隨便點的 1.5 倍、不點天賦的 3 倍（隨便點取 3 條的幾何平均）
+describe('天賦樹強度', () => {
+  for (const [nm, o] of [['養成完的帳號', {}], ['新帳號 40 級', { meta: {}, full: false, lv: 40 }]]) it(nm, () => {
+    for (const h of ['ash', 'twin', 'blood']) {
+      const rec = power(h, 'rec', o).p, none = power(h, 'none', o).p;
+      const rand = Math.exp([1, 2, 3].reduce((a) => a + Math.log(power(h, 'rand', o).p), 0) / 3);
+      expect(rec / rand, h + ' 推薦 / 隨便點').toBeGreaterThan(1.5);
+      expect(rec / none, h + ' 推薦 / 不點').toBeGreaterThan(3);
+    }
+  }, 120000);
+  it('共鳴孔：輔助效果 60%，數量類取整數', () => {
+    S.hero = 'twin'; S.meta = {}; S.mc = {}; S.imp = {}; G = null; startRun(0); G.silent = true;
+    const res = N.find(n => n.t === 'res'); G.alloc.add(res.id); S.rsock = { twin: { [res.id]: 'split' } }; S.unl = ['split']; recalc();
+    const e = eff(G.slots[0]);
+    expect(e.proj).toBe(1); expect(e.more).toBeCloseTo(1 - 0.2 * 0.6);
+    G = null;
+  });
+  it('英雄印記：一般點 2 星效果 ×3，本命節點要先喚醒', () => {
+    S.hero = 'ash'; S.meta = {}; S.hxp = { ash: 1800 }; S.imp = {}; S.rsock = {}; G = null; startRun(0); G.silent = true;
+    const sm = N.find(n => n.t === 'small' && n.st[0][0] === 'lum0'); G.alloc.add(sm.id); recalc(); const base = P.lum0;
+    S.imp.ash = { [sm.id]: 2 }; recalc(); expect(P.lum0 - base).toBeCloseTo(2, 5); // 原本 1 點，2 星變成 3 點
+    const hn = N.find(n => n.t === 'hero' && n.hi === 0); G.alloc.add(hn.id); recalc(); expect(P.emb_need).toBe(0);
+    S.imp.ash[hn.id] = 3; recalc(); expect(P.emb_need).toBe(14);
+    G = null;
+  });
+});

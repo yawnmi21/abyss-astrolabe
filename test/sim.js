@@ -1,13 +1,20 @@
 // 無畫面模擬：sim(英雄, 秒數, {route, meta}) → 一局的結果
-import { hooks, recommend, startRun, step } from '../src/game.js';
+import { autoImp, autoRes, hooks, recommend, startRun, step } from '../src/game.js';
 import { N } from '../src/tree.js';
 import { SKK, SUK } from '../src/skills.js';
 hooks.showOv = () => {};
-export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, tier = 0, lvl = null } = {}) {
-  S.hero = hero; S.meta = { ...meta }; S.unl = [...SKK, ...SUK]; S.glyphs = { ...glyphs }; S.gsock = {}; S.route = { [hero]: recommend(hero, routeN) };
+// full：模擬養成完的帳號（地圖全通關、英雄 30 級、印記與共鳴孔照推薦放）
+export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, tier = 0, lvl = null, full = false, cleared = 0, route = null } = {}) {
+  S.hero = hero; S.meta = { ...meta }; S.unl = [...SKK, ...SUK]; S.glyphs = { ...glyphs }; S.gsock = {}; S.imp = {}; S.rsock = {}; S.rsel = {};
+  if (full) cleared = 5;
+  S.mc = cleared ? { [hero]: [0, ...[1, 2, 3, 4, 5].map(m => (m <= cleared ? 0 : -1))] } : {};
+  S.hxp = full ? { [hero]: 2 * 30 * 30 } : {};
+  if (full) autoImp(hero, []);
+  const rt = route || recommend(hero, routeN); S.routes = { [hero]: [rt, [], []] };
+  if (full) { autoImp(hero, rt); autoRes(hero, rt); }
   // 有星核就依序插進路線上的星核孔
   const gk = Object.keys(glyphs), gs = S.gsock[hero] = {};
-  S.route[hero].filter(i => N[i].t === 'glyph').forEach((i, j) => { if (gk[j]) gs[i] = gk[j]; });
+  rt.filter(i => N[i].t === 'glyph').forEach((i, j) => { if (gk[j]) gs[i] = gk[j]; });
   S.lvl = lvl ? { [hero]: lvl } : {}; G = null; startRun(map, tier); G.silent = true;
   const layers = [];
   let L = G.L;
@@ -15,4 +22,16 @@ export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, 
   const r = { hero, win: !!G.win, lvAt: { ...G.lvAt }, t: Math.round(G.t), dead: G.dead, layer: G.L, lv: G.lv, layers, cause: G.dead && LAST ? LAST.cause : '', E: G.E.length, slots: G.slots.map(s => s.id + s.lv).join(',') };
   G = null;
   return r;
+}
+// 隨便點：每次從可以點的鄰點裡隨機挑一個
+import { blocked } from '../src/tree.js';
+export function randomRoute(n) {
+  const al = new Set([0]), out = [];
+  while (out.length < n) {
+    const fr = [];
+    for (const x of al) for (const y of N[x].adj) if (!al.has(y) && !blocked(al, y)) fr.push(y);
+    if (!fr.length) break;
+    const y = fr[Math.floor(Math.random() * fr.length)]; al.add(y); out.push(y);
+  }
+  return out;
 }

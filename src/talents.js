@@ -78,16 +78,36 @@ export const KS5 = [
 // 星核（雕文）：局外取得並用星塵升級，插在天賦樹的星核孔上
 // c：計算哪一色的星輝（-1 = 任何顏色）；base：基礎 [鍵, 1 級值, 每級增加]；per：半徑內每點星輝；thr：門檻
 export const GLYPH = {
-  blaze: { nm: '熾心', c: 0, base: ['dmg', 10, 2], per: ['dmg', 1], thr: [10, [['x_dmg', 1.15]]] },
-  gale: { nm: '疾風', c: 1, base: ['aspd', 5, 1], per: ['aspd', 0.5], thr: [10, [['cdr', 8]]] },
-  prime: { nm: '元核', c: 2, base: ['dmg_elem', 10, 2], per: ['area', 1], thr: [10, [['x_elem', 1.15]]] },
-  umbra: { nm: '冥心', c: 3, base: ['hp%', 8, 2], per: ['dmg', 0.8], thr: [10, [['regen', 0.3]]] },
+  blaze: { nm: '熾心', c: 0, base: ['x_dmg', 1.15, 0.04], per: ['dmg', 2], thr: [10, [['x_dmg', 1.3]]] },
+  gale: { nm: '疾風', c: 1, base: ['aspd', 15, 3], per: ['aspd', 1.5], thr: [10, [['cdr', 15], ['x_dmg', 1.15]]] },
+  prime: { nm: '元核', c: 2, base: ['x_elem', 1.15, 0.04], per: ['area', 1.5], thr: [10, [['x_elem', 1.3]]] },
+  umbra: { nm: '冥心', c: 3, base: ['x_hp', 1.15, 0.05], per: ['dmg', 1.5], thr: [10, [['regen', 0.5], ['x_taken', 0.85]]] },
   hole: { nm: '黑洞', c: -1, hole: 1 },
-  prism: { nm: '稜晶', c: -1, base: ['crit', 3, 0.5], per: ['critm', 1], thr: [15, [['crit', 5]]] },
-  abyss: { nm: '深淵', c: -1, base: ['layer_more', 2, 0.3], per: null, thr: [12, [['layer_hp', 3]]] },
-  bulwark: { nm: '堡壘', c: 0, base: ['armor', 5, 1], per: ['armor', 0.3], thr: [10, [['x_taken', 0.9]]] },
+  prism: { nm: '稜晶', c: -1, base: ['crit', 8, 1.5], per: ['critm', 3], thr: [15, [['crit', 10], ['critm', 80]]] },
+  abyss: { nm: '深淵', c: -1, base: ['layer_more', 4, 0.5], per: null, thr: [12, [['layer_hp', 5]]] },
+  bulwark: { nm: '堡壘', c: 0, base: ['armor', 12, 2], per: ['armor', 0.6], thr: [10, [['x_taken', 0.8]]] },
 };
 export const GLYPH_MAX = 10;
 export const glyphR = l => 250 + 40 * Math.floor(l / 4);
-export const holeMul = l => 1.4 + 0.02 * l;
-export const glyphCost = l => Math.round(20 * Math.pow(l, 1.5));
+export const holeMul = l => 1.6 + 0.06 * l;
+
+// 精通的第 5 個選項：要在那個精通上放 1 星英雄印記才開放；大多會改變輔助技能的運作
+export const MAST5 = [
+  [['寬刃', [['nr_wide', 1]]], ['斷頭台', [['sx_exec', 60]]]],
+  [['穩裂', [['np_split', 1]]], ['貫穿增幅', [['pierce_ramp', 25]]]],
+  [['碎冰', [['chill_shatter', 25]]], ['深度感電', [['shock_up', 20]]]],
+  [['連環爆', [['burst_chain', 1]]], ['烈焰點燃', [['sx_ignite', 100]]]],
+  [['精兵', [['np_legion', 1]]], ['屠王加冕', [['sx_boss', 80]]]],
+  [['輕祭', [['np_blood', 1]]], ['凝縮', [['np_conc', 1]]]],
+  [['極速', [['sx_haste', 100]]], ['迴響', [['np_echo', 1]]]],
+  [['精準加倍', [['sx_crit', 100]]], ['致命加倍', [['sx_lethal', 100]]]],
+];
+// 標籤星座：第 2 環第一座星座點滿給該標籤技能 +2 級，第 4 環第一座給 +1 輔助孔
+export const TAGCL = [['ring', 'phys'], ['proj', 'chain'], ['fire', 'light'], ['chaos', 'area'], ['minion', 'minion'], ['orbit', 'ring'], ['cold', 'area'], ['light', 'fire']];
+// 裝備的主技能依元素給親和：火、物理→烈，雷→疾，冰→元，混沌→冥
+export const SKAFF = { fire: 0, phys: 0, light: 1, cold: 2, chaos: 3 };
+// 星核升級改用星核材料（首領掉落）
+export const glyphMat = l => 2 * l + 1;
+// 英雄印記：每個節點最多 3 星；本命節點喚醒一次要 3 點
+export const IMP_CAP = 30, IMP_HERO = 3;
+export const IMPT = { small: 's', star: 's', root: 's', worm: 's', note: 'n', fork: 'n', prism: 'n', key: 'k', mast: 'm', hero: 'h' };

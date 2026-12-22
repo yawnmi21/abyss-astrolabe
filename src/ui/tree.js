@@ -1,11 +1,14 @@
 'use strict';
 import '../state.js';
-import { ML, ringCap, route, save } from '../save.js';
-import { recommend, spendPts } from '../game.js';
+import { imp, impCap, impUsed, ringCap, route, save, setRoute } from '../save.js';
+import { mapDone } from '../maps.js';
+import { SU, SUK } from '../skills.js';
+import { unl } from '../save.js';
+import { autoImp, autoRes, recommend, spendPts } from '../game.js';
 import { SEC, W8, secAng } from '../sectors.js';
 import { descStat } from '../text.js';
-import { BAND, CL, EDGES, N, ORB, TYN, bfsPath, blockWhy, ndesc, optOf, setInfo } from '../tree.js';
-import { AFF, GLYPH, SECAFF, glyphR } from '../talents.js';
+import { BAND, CL, EDGES, N, ORB, RING_WHY, TYN, bfsPath, blockWhy, ndesc, optLock, optsOf, resPct, setInfo } from '../tree.js';
+import { AFF, GLYPH, IMPT, IMP_HERO, SECAFF, glyphR, holeMul } from '../talents.js';
 import { recalc } from '../game.js';
 import { fit } from './run.js';
 import { $, artImg } from '../util.js';
@@ -15,14 +18,14 @@ export const tc=$('tc'),tx=tc.getContext('2d');
 export const TV={x:0,y:0,z:0.2,sel:-1,q:''};treeDirty=true;
 export function curAlloc(){return G&&!G.dead?G.alloc:new Set([0])}
 export function star(ctx,x,y,r,n,inner){ctx.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,rr=i%2?r*inner:r;i?ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):ctx.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath()}
-export const LBP={key:4,gate:3,mu:3,fork:3,mast:3,glyph:3,note:2,conv:2,prism:2,worm:1};
-export const TYC={mast:'#6cf2a0',glyph:'#5ac8fa',conv:'#ff7a45',fork:'#ff9f0a',mu:'#bf5af2',aura:'#ffd60a',prism:'#ffffff',grow:'#6cf2a0',tide:'#64d2ff',edge:'#ff453a',meteor:'#ffd60a',worm:'#e040fb'};
-export const TART={mast:'growth',glyph:'socket',star:'star',note:'notable',key:'keystone',gate:'gate',sock:'socket',mu:'mutate',conv:'convert',aura:'aura',prism:'prism',fork:'fork',worm:'wormhole',grow:'growth',edge:'edge',tide:'tide',meteor:'meteor'};
-export const TSZ={mast:36,glyph:36,star:16,note:32,key:48,gate:44,sock:28,mu:36,conv:36,aura:38,prism:36,fork:36,worm:26,grow:24,edge:24,tide:24,meteor:24};
+export const LBP={key:4,gate:3,res:3,hero:3,mu:3,fork:3,mast:3,glyph:3,note:2,conv:2,prism:2,worm:1};
+export const TYC={res:'#64d2ff',hero:'#ffd60a',mast:'#6cf2a0',glyph:'#5ac8fa',conv:'#ff7a45',fork:'#ff9f0a',mu:'#bf5af2',aura:'#ffd60a',prism:'#ffffff',grow:'#6cf2a0',tide:'#64d2ff',edge:'#ff453a',meteor:'#ffd60a',worm:'#e040fb'};
+export const TART={res:'socket',hero:'keystone',mast:'growth',glyph:'socket',star:'star',note:'notable',key:'keystone',gate:'gate',sock:'socket',mu:'mutate',conv:'convert',aura:'aura',prism:'prism',fork:'fork',worm:'wormhole',grow:'growth',edge:'edge',tide:'tide',meteor:'meteor'};
+export const TSZ={res:34,hero:30,mast:36,glyph:36,star:16,note:32,key:48,gate:44,sock:28,mu:36,conv:36,aura:38,prism:36,fork:36,worm:26,grow:24,edge:24,tide:24,meteor:24};
 export const BIGT=new Set(['conv','fork','mu','aura','prism']);
 export const LBY=n=>n.t==='key'?36:BIGT.has(n.t)||n.t==='note'||n.t==='gate'||n.t==='sock'?26:20;
 export function drawTree(){
- treeDirty=false;const[w,h]=fit(tc);tx.setTransform(DPR,0,0,DPR,0,0);tx.fillStyle='#04040a';tx.fillRect(0,0,w,h);
+ treeDirty=false;rRoutes();const[w,h]=fit(tc);tx.setTransform(DPR,0,0,DPR,0,0);tx.fillStyle='#04040a';tx.fillRect(0,0,w,h);
  const z=TV.z;tx.setTransform(DPR*z,0,0,DPR*z,DPR*(w/2-TV.x*z),DPR*(h/2-TV.y*z));
  // 星雲
  SEC.forEach((s,i)=>{const a=secAng(i),x=Math.cos(a)*1100,y=Math.sin(a)*1100;const g=tx.createRadialGradient(x,y,0,x,y,1100);g.addColorStop(0,s.c+'1c');g.addColorStop(1,s.c+'00');tx.fillStyle=g;tx.beginPath();tx.arc(x,y,1100,0,7);tx.fill()});
@@ -82,12 +85,13 @@ export function drawTree(){
   else if(n.t==='root'){tx.fillStyle='#04040a';tx.strokeStyle=col;tx.lineWidth=2;tx.beginPath();tx.arc(n.x,n.y,8,0,7);tx.fill();tx.stroke()}
   else{const g=tx.createRadialGradient(0,0,0,0,0,40);g.addColorStop(0,'#fff');g.addColorStop(0.4,'rgba(200,190,255,.6)');g.addColorStop(1,'rgba(120,90,255,0)');tx.fillStyle=g;tx.beginPath();tx.arc(0,0,40,0,7);tx.fill()}
   if(q&&!lockedN(n)&&(n.n.includes(q)||ndesc(n).some(s=>s.includes(q)))){tx.strokeStyle='#ff375f';tx.lineWidth=3/z;tx.beginPath();tx.arc(n.x,n.y,26,0,7);tx.stroke()}
+  const ist=imp(S.hero)[n.id];if(ist&&gly&&n.t!=='hero'){tx.fillStyle='#ffd60a';tx.font='bold 10px sans-serif';tx.fillText('★'.repeat(ist),n.x,n.y-(n.t==='small'||n.t==='star'?11:22))}
   if(n.id===TV.sel){tx.strokeStyle='#fff';tx.lineWidth=2/z;tx.beginPath();tx.arc(n.x,n.y,n.t==='small'||n.t==='star'?11:28,0,7);tx.stroke()}
   if(lbl&&LBP[n.t]&&!lockedN(n))labs.push(n);
  }
  // 尚未擴展的外環蓋上暗幕
  if(ringCap()<5){const r0=BAND[ringCap()][0]-25;tx.fillStyle='rgba(4,4,10,.78)';tx.beginPath();tx.arc(0,0,2300,0,Math.PI*2);tx.moveTo(r0,0);tx.arc(0,0,r0,0,Math.PI*2,true);tx.fill('evenodd');
-  tx.fillStyle='#8e8e93';tx.font=`${Math.max(14,13/z)}px sans-serif`;tx.fillText(`第 ${ringCap()+1} 環以外：到「星核」購買星圖擴展後開放`,0,-r0-30)}
+  tx.fillStyle='#8e8e93';tx.font=`${Math.max(14,13/z)}px sans-serif`;tx.fillText(`第 ${ringCap()+1} 環以外：${RING_WHY[ringCap()+1]}`,0,-r0-30)}
  // 標籤：依重要度排序，在螢幕座標避開重疊與頂部工具列
  labs.sort((A,B)=>LBP[B.t]-LBP[A.t]||(TV.sel===B.id)-(TV.sel===A.id));const placed=[];
  for(const n of labs){const fs=n.t==='key'?13:11;tx.font=`${fs}px sans-serif`;const tw=tx.measureText(n.n).width*z,th=fs*z+2;
@@ -98,14 +102,14 @@ export function drawTree(){
  tx.textAlign='left';tx.textBaseline='alphabetic';
  const used=G&&!G.dead?G.alloc.size-1:0;
  const inf=setInfo(ps);
- $('tpts').innerHTML=`${AFF.map((A,i)=>`<b style="color:${A.c}">${A.n} ${inf.aff[i]}</b>`).join(' ')} · 路線 ${rt.length} 點${G&&!G.dead?` · 已點 ${used}`+(G.pts>0?` · <b style="color:#ffd60a">${G.pts} 點未分配，請延長路線</b>`:''):''}`;
+ $('tpts').innerHTML=`${AFF.map((A,i)=>`<b style="color:${A.c}">${A.n} ${inf.aff[i]}</b>`).join(' ')} · 印記 ${impUsed(S.hero)}/${impCap(S.hero)} · 路線 ${rt.length} 點${G&&!G.dead?` · 已點 ${used}`+(G.pts>0?` · <b style="color:#ffd60a">${G.pts} 點未分配，請延長路線</b>`:''):''}`;
 }
 // 外環（需星圖擴展）與蟲洞（需星圖擴展 3 級）未開放前看不到內容
-export const lockedN=n=>n.r>ringCap()||(n.t==='worm'&&ML('map')<3);
+export const lockedN=n=>n.r>ringCap()||(n.t==='worm'&&!mapDone(4));
 export function tInfo(){
  const el=$('tinfo');const n=N[TV.sel];if(!n){el.style.display='none';return}
  const close=()=>{TV.sel=-1;treeDirty=true;tInfo()};
- if(lockedN(n)){el.style.display='block';el.innerHTML=`<h4 style="color:#8e8e93">未解鎖的星域</h4><div class="ty">到「星核」購買星圖擴展 Lv ${n.t==='worm'&&n.r<=ringCap()?3:n.r-3} 後開放</div><div class="bt"><button class="btn s" id="tx">關閉</button></div>`;$('tx').onclick=close;return}
+ if(lockedN(n)){el.style.display='block';el.innerHTML=`<h4 style="color:#8e8e93">未解鎖的星域</h4><div class="ty">${n.t==='worm'&&n.r<=ringCap()?RING_WHY.worm:RING_WHY[n.r]}</div><div class="bt"><button class="btn s" id="tx">關閉</button></div>`;$('tx').onclick=close;return}
  const h=S.hero,rt=route(),qi=rt.indexOf(n.id),al=curAlloc(),ps=new Set([...al,...rt]);
  let st,act='';
  if(al.has(n.id))st='已點';
@@ -114,7 +118,16 @@ export function tInfo(){
  const col=n.s<0?'#fff':n.t==='key'?'#ffd60a':SEC[n.s].c;
  let extra='';
  // 精通／星門：選一個效果
- if(n.opts){const cur=optOf(n,h);extra+=`<div class="ty" style="color:#fff;margin-top:8px">選擇一個效果（隨時可以換）</div><div class="bt">${n.opts.map((o,i)=>`<button class="btn s${o===cur?' p':''}" data-op="${i}" style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${o[0]}<br><small style="opacity:.8">${o[1].map(([k,v])=>descStat(k,v)).join('、')}</small></button>`).join('')}</div>`}
+ const ist=imp(h)[n.id]||0;
+ if(n.opts){const cur=optsOf(n,h),two=n.t==='mast'&&ist>=2;extra+=`<div class="ty" style="color:#fff;margin-top:8px">${two?'選擇兩個效果':'選擇一個效果'}（隨時可以換）</div><div class="bt">${n.opts.map((o,i)=>{const lk=optLock(n,i,h);return`<button class="btn s${cur.includes(o)?' p':''}" data-op="${i}" ${lk?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${o[0]}<br><small style="opacity:.8">${lk||o[1].map(([k,v])=>descStat(k,v)).join('、')}</small></button>`}).join('')}</div>`}
+ // 共鳴孔：插一個已解鎖的輔助
+ if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(unl);
+  extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助（效果 ${resPct()}%，同一種只能插一個孔）</div><div class="bt">${own.map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
+ // 英雄印記
+ const it=IMPT[n.t];if(it){const cap=impCap(h),left=cap-impUsed(h),mx=it==='h'?IMP_HERO:3,cost=it==='h'?IMP_HERO:1;
+  const nxt={s:['','效果 ×2','效果 ×3','效果 ×4'],n:['','效果 ×1.8','效果 ×2.6','效果 ×3.2，再多一條小效果'],k:['','代價 −25%','代價 −50%','好處 +25%'],m:['','開放第 5 個選項','可以同時選 2 個','選的效果 ×1.5'],h:['','喚醒']}[it];
+  const cur=it==='h'?(ist?1:0):ist,next=it==='h'?(ist?null:nxt[1]):ist<3?nxt[ist+1]:null;
+  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">英雄印記 ${it==='h'?(ist?'已喚醒':'未喚醒'):'★'.repeat(ist)+'☆'.repeat(3-ist)} · 剩 ${left}/${cap} 點${next?`<br><span style="color:#c7c7cc">下一${it==='h'?'步':'星'}：${next}（${cost} 點）</span>`:''}</div><div class="bt">${next?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>${it==='h'?'喚醒':'加一星'}</button>`:''}${cur?`<button class="btn s" id="idn">${it==='h'?'取消喚醒':'減一星'}</button>`:''}</div>`}
  // 星核孔：插入星核
  if(n.t==='glyph'){const gs=S.gsock[h]||{},own=Object.keys(S.glyphs).filter(g=>S.glyphs[g]>0);
   extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核（同一種只能插一個孔）</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${glyphText(g,lv)}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">還沒有星核：抵達新的深度或到「星核」頁取得</div>`}
@@ -122,13 +135,17 @@ export function tInfo(){
  el.style.display='block';
  el.innerHTML=`<h4 style="color:${col}">${n.n}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+'扇區（'+AFF[SECAFF[n.s]].n+'） · 第 '+n.r+' 環':''} · ${st}</div><ul>${ndesc(n,h).map(s=>`<li>${s}</li>`).join('')||'<li>起點</li>'}</ul>${n.cl!=null?(()=>{const c=CL[n.cl],k=c.m.filter(i=>ps.has(i)).length;return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${k===c.m.length?'（已完成）':''}</div><div class="ty">點滿整座星座：${c.st.map(([a,b])=>descStat(a,b)).join('、')}，${AFF[c.af].n}親和 +${c.av}</div>`})():''}${extra}<div class="bt">${act}<button class="btn s" id="tx">關閉</button></div>`;
  const live=()=>{save();if(G&&!G.dead)recalc();treeDirty=true;tInfo()};
- el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{(S.mast[h]||(S.mast[h]={}))[n.id]=+b.dataset.op;live()});
+ el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{const m=S.mast[h]||(S.mast[h]={}),i=+b.dataset.op;
+  if(n.t==='mast'&&ist>=2){let v=optsOf(n,h).map(o=>n.opts.indexOf(o));v=v.includes(i)?v.filter(x=>x!==i):[...v,i].slice(-2);m[n.id]=v.length?v:[i]}else m[n.id]=i;live()});
+ el.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const rk=S.rsock[h]||(S.rsock[h]={});if(b.dataset.rs)rk[n.id]=b.dataset.rs;else delete rk[n.id];live()});
+ if($('iup'))$('iup').onclick=()=>{const o=imp(h),c=IMPT[n.t]==='h'?IMP_HERO:1;if(impCap(h)-impUsed(h)<c)return;o[n.id]=(o[n.id]||0)+c;live()};
+ if($('idn'))$('idn').onclick=()=>{const o=imp(h);if(IMPT[n.t]==='h'||o[n.id]<=1)delete o[n.id];else o[n.id]--;live()};
  el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{const gs=S.gsock[h]||(S.gsock[h]={});if(b.dataset.gl)gs[n.id]=b.dataset.gl;else delete gs[n.id];live()});
  if($('tadd'))$('tadd').onclick=()=>{const p=bfsPath(new Set([...curAlloc(),...route()]),n.id);if(p){route().push(...p);save();if(G&&!G.dead)spendPts();treeDirty=true;tInfo()}};
  if($('trm'))$('trm').onclick=()=>{route().splice(route().indexOf(n.id));save();treeDirty=true;tInfo()};
  $('tx').onclick=close;
 }
-export function glyphText(g,lv){const G1=GLYPH[g];if(G1.hole)return`半徑 ${glyphR(lv)} 內已點的一般天賦效果 ×${(1.4+0.02*lv).toFixed(2)}`;
+export function glyphText(g,lv){const G1=GLYPH[g];if(G1.hole)return`半徑 ${glyphR(lv)} 內已點的一般天賦效果 ×${holeMul(lv).toFixed(2)}`;
  const cn=G1.c<0?'任何顏色':AFF[G1.c].n+'之';
  return[G1.base&&descStat(G1.base[0],Math.round((G1.base[1]+G1.base[2]*(lv-1))*10)/10),G1.per&&`半徑 ${glyphR(lv)} 內每點${cn}星輝：${descStat(G1.per[0],G1.per[1])}`,G1.thr&&`半徑內${cn}星輝達 ${G1.thr[0]} 點：${G1.thr[1].map(([k,v])=>descStat(k,v)).join('、')}`].filter(Boolean).join('；')}
 (function treeInput(){
@@ -145,5 +162,8 @@ export function glyphText(g,lv){const G1=GLYPH[g];if(G1.hole)return`半徑 ${gly
 })();
 $('tq').oninput=e=>{TV.q=e.target.value.trim();treeDirty=true};
 $('tcen').onclick=()=>{TV.x=0;TV.y=0;TV.z=0.2;treeDirty=true};
-$('trec').onclick=()=>{if(route().length&&!confirm('用推薦路線取代目前的路線？'))return;S.route[S.hero]=recommend(S.hero,150);save();if(G&&!G.dead)spendPts();treeDirty=true;tInfo()};
-$('tclr').onclick=()=>{if(confirm('清除這位英雄的天賦路線？')){S.route[S.hero]=[];save();treeDirty=true;tInfo()}};
+$('trec').onclick=()=>{if(route().length&&!confirm('用推薦路線取代目前的路線？（英雄印記與空著的共鳴孔也會照推薦放）'))return;const h=S.hero;if(!impUsed(h))autoImp(h,[]);const r=recommend(h,150);setRoute(r);if(!impUsed(h)||Object.keys(imp(h)).every(i=>N[i].t==='hero'))autoImp(h,r);const rk=S.rsock[h]||{};if(!Object.keys(rk).length)autoRes(h,r);save();if(G&&!G.dead)spendPts();treeDirty=true;tInfo()};
+$('tclr').onclick=()=>{if(confirm('清除這條天賦路線？')){setRoute([]);save();treeDirty=true;tInfo()}};
+// 三條路線切換
+export function rRoutes(){const i=S.rsel[S.hero]||0;$('trs').innerHTML=[0,1,2].map(k=>`<button class="btn s${k===i?' p':''}" data-rt="${k}">${k+1}</button>`).join('')}
+$('trs').onclick=e=>{const b=e.target.closest('[data-rt]');if(!b)return;S.rsel[S.hero]=+b.dataset.rt;save();if(G&&!G.dead)spendPts();rRoutes();treeDirty=true;tInfo()};
