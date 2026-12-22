@@ -17,7 +17,7 @@ export function card(id,isMain){
  return`<div class="cd r${s.r} ${u?'':'lock'}" data-id="${id}">${fav(id)?'<span class="st">★</span>':''}${isMain&&S.seal[id]?`<span class="cnt">刻印 ${S.seal[id]}</span>`:''}${ico(isMain?'skills':'supports',id,46)}<div class="nm">${u?s.nm:'？？？'}</div><div class="sub">${RAR[s.r]}</div></div>`;
 }
 export function rSkill(){
- let h=`<div class="seg">${[['run','本局'],['deck','牌組'],['main','主技能'],['sup','輔助'],['seal','刻印']].map(([k,n])=>`<button data-tab="${k}" class="${SKV.tab===k?'on':''}">${n}</button>`).join('')}</div>`;
+ let h=`<div class="seg">${[['run','本局'],['deck','星譜'],['main','主技能'],['sup','輔助'],['seal','刻印']].map(([k,n])=>`<button data-tab="${k}" class="${SKV.tab===k?'on':''}">${n}</button>`).join('')}</div>`;
  if(SKV.tab==='run'){
   if(!G||G.dead)h+=`<div class="box"><div class="li"><div class="m">還沒開始戰鬥<small>開局後，這裡會顯示本局的技能、輔助與深淵詞綴</small></div></div></div>`;
   else{
@@ -26,14 +26,14 @@ export function rSkill(){
    h+=`<div class="box"><h3>共鳴孔 · 效果 ${resPct()}%</h3>${(G.rs||[]).length?G.rs.map(u=>`<div class="li">${supIcon(u)}<div class="m">${SU[u].nm}<small>${SU[u].d}${SU[u].tags?'（只對'+SU[u].tags.map(t=>TAGN[t]).join('、')+'技能）':''}</small></div></div>`).join(''):'<div class="li"><div class="m sub">還沒有點到插著輔助的共鳴孔</div></div>'}</div>`;
   }
  } else if(SKV.tab==='deck'){
-  // 牌組：選這局會掉哪些技能
+  // 星譜：選這局會掉哪些技能
   const H=S.hero,di=S.dk[H]??-1;
-  h+=`<div class="chips">${[-1,...Array.from({length:DECK_N},(_,i)=>i)].map(i=>`<button data-dk="${i}" class="${di===i?'on':''}">${i<0?'不用牌組':`牌組 ${i+1} · Lv ${deckLv(decks(H)[i])}`}</button>`).join('')}</div>`;
-  if(di<0)h+=`<div class="box"><div class="li"><div class="m">不用牌組<small>首領會從全部已解鎖的技能裡挑。技能越多，越難拿到想要的，建議選一副牌組。</small></div></div></div>`;
+  h+=`<div class="chips">${[-1,...Array.from({length:DECK_N},(_,i)=>i)].map(i=>`<button data-dk="${i}" class="${di===i?'on':''}">${i<0?'不用星譜':`星譜 ${i+1} · Lv ${deckLv(decks(H)[i])}`}</button>`).join('')}</div>`;
+  if(di<0)h+=`<div class="box"><div class="li"><div class="m">不用星譜<small>首領會從全部已解鎖的技能裡挑。技能越多，越難拿到想要的，建議選一副星譜。</small></div></div></div>`;
   else{const d=decks(H)[di],lv=deckLv(d),nx=DECK_XP[lv],k=SKV.dsub,isM=k==='sk';
    const n={sk:d.sk.filter(unl).length,su:d.su.filter(unl).length},mn={sk:deckMin(d,'sk'),su:deckMin(d,'su')},ok=n.sk>=mn.sk&&n.su>=mn.su;
-   h+=`<div class="box"><h3>牌組 ${di+1} · Lv ${lv}</h3><div class="li"><div class="m">${nx!=null?`經驗 ${d.xp}/${nx}`:'已滿級'}<div class="dbar"><i style="width:${nx!=null?Math.min(100,d.xp/nx*100):100}%"></i></div><small>用這副牌組打完一局 +1，每 5 分鐘再 +1。等級越高，最少要放的數量越少。</small></div></div>
-    <div class="li"><div class="m">主技能 <b style="color:${n.sk>=mn.sk?'#30d158':'#ff9f0a'}">${n.sk}</b> / 最少 ${mn.sk} · 輔助 <b style="color:${n.su>=mn.su?'#30d158':'#ff9f0a'}">${n.su}</b> / 最少 ${mn.su}<small>${ok?'下一局會套用：首領只會掉牌組裡的技能（還沒解鎖的新技能例外）':'還沒湊滿，下一局不套用'}</small></div></div></div>`;
+   h+=`<div class="box"><h3>星譜 ${di+1} · Lv ${lv}</h3><div class="li"><div class="m">${nx!=null?`經驗 ${d.xp}/${nx}`:'已滿級'}<div class="dbar"><i style="width:${nx!=null?Math.min(100,d.xp/nx*100):100}%"></i></div><small>用這副星譜打完一局 +1，每 5 分鐘再 +1。等級越高，最少要放的數量越少。</small></div></div>
+    <div class="li"><div class="m">主技能 <b style="color:${n.sk>=mn.sk?'#30d158':'#ff9f0a'}">${n.sk}</b> / 最少 ${mn.sk} · 輔助 <b style="color:${n.su>=mn.su?'#30d158':'#ff9f0a'}">${n.su}</b> / 最少 ${mn.su}<small>${ok?'下一局會套用：首領只會掉星譜裡的技能（還沒解鎖的新技能例外）':'還沒湊滿，下一局不套用'}</small></div></div></div>`;
    const pool=(isM?SKK:SUK).filter(id=>unl(id)&&!(isM&&isSig(id))),sel=new Set(d[k]);
    h+=`<div class="seg">${[['sk','主技能'],['su','輔助']].map(([x,nm])=>`<button data-ds="${x}" class="${k===x?'on':''}">${nm}</button>`).join('')}</div>
     <div class="chips"><button data-dall="1">全部放入</button><button data-dall="0">全部拿掉</button></div>
