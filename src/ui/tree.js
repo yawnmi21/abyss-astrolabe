@@ -23,21 +23,32 @@ export const TYC={res:'#64d2ff',hero:'#ffd60a',mast:'#6cf2a0',glyph:'#5ac8fa',co
 export const TART={res:'socket',hero:'keystone',mast:'growth',glyph:'socket',star:'star',note:'notable',key:'keystone',gate:'gate',sock:'socket',mu:'mutate',conv:'convert',aura:'aura',prism:'prism',fork:'fork',worm:'wormhole',grow:'growth',edge:'edge',tide:'tide',meteor:'meteor'};
 export const TSZ={res:34,hero:30,mast:36,glyph:36,star:16,note:32,key:48,gate:44,sock:28,mu:36,conv:36,aura:38,prism:36,fork:36,worm:26,grow:24,edge:24,tide:24,meteor:24};
 export const BIGT=new Set(['conv','fork','mu','aura','prism']);
+const STARS=new Set(['small','star','note','key']);
 export const LBY=n=>n.t==='key'?36:BIGT.has(n.t)||n.t==='note'||n.t==='gate'||n.t==='sock'?26:20;
+// 深海裡的浮游光點：固定位置，只算一次
+const DUST=(()=>{let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;return Array.from({length:700},()=>{const a=r()*6.283,d=Math.sqrt(r())*2400;return[Math.cos(a)*d,Math.sin(a)*d,0.6+r()*1.6,0.08+r()*0.3]})})();
+// 節點顏色：沒有扇區的（起點、本命）用青白色
+const nc=n=>n.s<0?'#c8fffb':n.t==='small'||n.t==='root'?AFF[SECAFF[n.s]].c:SEC[n.s].c;
+// 點亮的光暈（兩圈淡色，不用漸層，畫很多個也不卡）
+function halo(x,y,r,c){tx.fillStyle=c+'14';tx.beginPath();tx.arc(x,y,r*2,0,7);tx.fill();tx.fillStyle=c+'2e';tx.beginPath();tx.arc(x,y,r*1.25,0,7);tx.fill()}
 export function drawTree(){
- treeDirty=false;rRoutes();const[w,h]=fit(tc);tx.setTransform(DPR,0,0,DPR,0,0);tx.fillStyle='#04040a';tx.fillRect(0,0,w,h);
+ treeDirty=false;rRoutes();const[w,h]=fit(tc);tx.setTransform(DPR,0,0,DPR,0,0);tx.fillStyle='#02070b';tx.fillRect(0,0,w,h);
  const z=TV.z;tx.setTransform(DPR*z,0,0,DPR*z,DPR*(w/2-TV.x*z),DPR*(h/2-TV.y*z));
  // 星雲
- SEC.forEach((s,i)=>{const a=secAng(i),x=Math.cos(a)*1100,y=Math.sin(a)*1100;const g=tx.createRadialGradient(x,y,0,x,y,1100);g.addColorStop(0,s.c+'1c');g.addColorStop(1,s.c+'00');tx.fillStyle=g;tx.beginPath();tx.arc(x,y,1100,0,7);tx.fill()});
- tx.lineWidth=1/z;tx.strokeStyle='rgba(255,255,255,.05)';for(let k=0;k<5;k++){tx.beginPath();tx.arc(0,0,BAND[k][1]+20,0,7);tx.stroke()}
- tx.setLineDash([6/z,10/z]);tx.strokeStyle='rgba(255,255,255,.04)';for(let s=0;s<8;s++){const a=secAng(s)+W8/2;tx.beginPath();tx.moveTo(Math.cos(a)*80,Math.sin(a)*80);tx.lineTo(Math.cos(a)*1980,Math.sin(a)*1980);tx.stroke()}tx.setLineDash([]);
+ // 每個扇區一團色雲（外圈大而淡、內圈小而亮），再撒上浮游光點
+ SEC.forEach((s,i)=>{const a=secAng(i);for(const[d,R,al]of[[1150,1150,'16'],[900,520,'12']]){const x=Math.cos(a)*d,y=Math.sin(a)*d,g=tx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,s.c+al);g.addColorStop(1,s.c+'00');tx.fillStyle=g;tx.beginPath();tx.arc(x,y,R,0,7);tx.fill()}});
+ for(const[x,y,r,a]of DUST){tx.fillStyle=`rgba(159,255,250,${a})`;tx.beginPath();tx.arc(x,y,Math.max(r,0.8/z),0,7);tx.fill()}
  const al=curAlloc(),rt=route(),qs=new Set(rt),ps=new Set([...al,...rt]);
  const minx=TV.x-w/2/z-40,maxx=TV.x+w/2/z+40,miny=TV.y-h/2/z-40,maxy=TV.y+h/2/z+40;
  const vis=n=>n.x>minx&&n.x<maxx&&n.y>miny&&n.y<maxy;
  const pass=(f,c,lw)=>{tx.strokeStyle=c;tx.lineWidth=lw;tx.beginPath();for(const[a,b]of EDGES){const A=N[a],B=N[b];if(A.t==='worm'&&B.t==='worm')continue;if(!vis(A)&&!vis(B))continue;if(!f(a,b))continue;tx.moveTo(A.x,A.y);tx.lineTo(B.x,B.y)}tx.stroke()};
- pass(()=>true,'#262632',Math.max(1.5,1/z));
- pass((a,b)=>(qs.has(a)||al.has(a))&&(qs.has(b)||al.has(b))&&!(al.has(a)&&al.has(b)),'#a8860c',Math.max(3,2/z));
- pass((a,b)=>al.has(a)&&al.has(b),'#ffe9a8',Math.max(3.5,2.4/z));
+ // 連線：沒點的幾乎透明；路線用扇區色虛線；點過的用扇區色實線加光暈（依顏色分批畫）
+ pass(()=>true,'rgba(255,255,255,.1)',Math.max(1.2,0.9/z));
+ const ec=(a,b)=>{const B=N[b].s>=0?N[b]:N[a];return B.s<0?'#c8fffb':SEC[B.s].c};
+ const cols=[...SEC.map(s=>s.c),'#c8fffb'];
+ tx.setLineDash([8/z,6/z]);for(const c of cols)pass((a,b)=>ec(a,b)===c&&(qs.has(a)||al.has(a))&&(qs.has(b)||al.has(b))&&!(al.has(a)&&al.has(b)),c+'99',Math.max(2.2,1.6/z));tx.setLineDash([]);
+ for(const c of cols)pass((a,b)=>ec(a,b)===c&&al.has(a)&&al.has(b),c+'33',Math.max(9,6/z));
+ for(const c of cols)pass((a,b)=>ec(a,b)===c&&al.has(a)&&al.has(b),c,Math.max(2.6,1.8/z));
  // 蟲洞：選取或已點時才畫出遠方連線
  for(const n of N)if(n.t==='worm'&&n.id<n.wp&&(TV.sel===n.id||TV.sel===n.wp||al.has(n.id)||al.has(n.wp))){const B=N[n.wp];tx.strokeStyle='#e040fb88';tx.lineWidth=Math.max(2,1.5/z);tx.setLineDash([10/z,8/z]);tx.beginPath();tx.moveTo(n.x,n.y);tx.quadraticCurveTo((n.x+B.x)*0.15,(n.y+B.y)*0.15,B.x,B.y);tx.stroke();tx.setLineDash([])}
  // 完成的星座：外圈光暈
@@ -49,18 +60,19 @@ export function drawTree(){
  tx.textAlign='center';tx.textBaseline='middle';
  const labs=[];
  for(const n of N){if(!vis(n))continue;
-  const col=n.s<0?'#ffffff':n.t==='small'||n.t==='root'?AFF[SECAFF[n.s]].c:SEC[n.s].c;const on=al.has(n.id),inq=qs.has(n.id);
+  const col=nc(n);const on=al.has(n.id),inq=qs.has(n.id);
   // 規劃中（已點＋路線）還點不到：變暗；互斥被選走才打紅叉
   const why=!on&&!inq&&blockWhy(ps,n.id),blk=!!why&&why.startsWith('已選');let im=null;
-  if(TART[n.t]&&(im=artImg('nodes',TART[n.t]))){const z=TSZ[n.t]||22,tc=n.t==='note'||n.t==='star'?col:TYC[n.t]||col;
-   if(on){tx.fillStyle=tc+'40';tx.beginPath();tx.arc(n.x,n.y,z*0.75,0,7);tx.fill()}
+  // 小點、星座星、重要天賦、基石用星形；其他特殊節點用圖示
+  if(!STARS.has(n.t)&&TART[n.t]&&(im=artImg('nodes',TART[n.t]))){const z=TSZ[n.t]||22,tc=TYC[n.t]||col;
+   if(on)halo(n.x,n.y,z*0.6,tc);
    else if(inq){tx.strokeStyle='#d4a514';tx.lineWidth=2.5;tx.beginPath();tx.arc(n.x,n.y,z*0.62,0,7);tx.stroke()}
    tx.globalAlpha=on?1:why?0.18:inq?0.75:0.42;tx.drawImage(im,n.x-z/2,n.y-z/2,z,z);tx.globalAlpha=1;
    if(n.t==='note'&&gly){tx.fillStyle=on?'#fff':col;tx.font='bold 13px sans-serif';tx.fillText(n.g,n.x,n.y+1)}
    if(n.g==='淵'&&n.t==='note'){tx.strokeStyle='#ff375f';tx.lineWidth=2;tx.beginPath();tx.arc(n.x,n.y,z*0.52,0,7);tx.stroke()}
    if(blk){tx.strokeStyle='#ff453a';tx.lineWidth=2;tx.beginPath();tx.moveTo(n.x-z/3,n.y-z/3);tx.lineTo(n.x+z/3,n.y+z/3);tx.stroke()}}
-  else if(n.t==='small'){tx.fillStyle=on?col:inq?'#6b5510':'#33333f';tx.beginPath();tx.arc(n.x,n.y,4,0,7);tx.fill()}
-  else if(n.t==='star'){star(tx,n.x,n.y,on?8:7,4,0.4);tx.fillStyle=on?col:inq?'#a8860c':'#4a4a5c';tx.fill()}
+  else if(n.t==='small'){if(on)halo(n.x,n.y,6,col);tx.fillStyle=on?col:inq?col+'aa':'rgba(255,255,255,.4)';tx.beginPath();tx.arc(n.x,n.y,on?4.5:3,0,7);tx.fill()}
+  else if(n.t==='star'){if(on)halo(n.x,n.y,9,col);star(tx,n.x,n.y,on?9:7,4,0.32);tx.fillStyle=on?col:inq?col+'aa':'rgba(230,230,240,.55)';tx.fill()}
   else if(TYC[n.t]){const big=BIGT.has(n.t),r=big?14:10,tc=TYC[n.t];
    if(on){tx.fillStyle=tc+'33';tx.beginPath();tx.arc(n.x,n.y,r+8,0,7);tx.fill()}
    tx.beginPath();if(n.t==='prism'){tx.moveTo(n.x,n.y-r-2);tx.lineTo(n.x+r+1,n.y+r*0.8);tx.lineTo(n.x-r-1,n.y+r*0.8);tx.closePath()}else if(n.t==='edge'||n.t==='mu'){star(tx,n.x,n.y,r+2,n.t==='mu'?8:4,n.t==='mu'?0.82:0.62)}else tx.arc(n.x,n.y,r,0,7);
@@ -68,29 +80,33 @@ export function drawTree(){
    if(gly){tx.fillStyle=on?'#000':blk?'#55303a':tc;tx.font=`bold ${big?13:10}px sans-serif`;tx.fillText(n.g,n.x,n.y+(n.t==='prism'?3:1))}
    if(blk){tx.strokeStyle='#ff453a';tx.lineWidth=2;tx.beginPath();tx.moveTo(n.x-r,n.y-r);tx.lineTo(n.x+r,n.y+r);tx.stroke()}}
   else if(n.t==='note'){
-   if(on){tx.fillStyle=col+'33';tx.beginPath();tx.arc(n.x,n.y,22,0,7);tx.fill()}
-   tx.fillStyle=on?col:'#14141c';tx.beginPath();tx.arc(n.x,n.y,13,0,7);tx.fill();
-   tx.strokeStyle=inq&&!on?'#d4a514':n.g==='淵'?'#ff375f':col+(on?'':'99');tx.lineWidth=2.5;tx.stroke();
-   if(gly){tx.fillStyle=on?'#000':col;tx.font='bold 13px sans-serif';tx.fillText(n.g,n.x,n.y+1)}}
+   // 重要天賦：四芒星，中間一個深色圓放主題字
+   if(on)halo(n.x,n.y,18,col);
+   star(tx,n.x,n.y,on?24:21,4,0.42);tx.fillStyle=on?col:inq?col+'99':'rgba(216,216,224,.5)';tx.fill();
+   if(n.g==='淵'){tx.strokeStyle='#ff375f';tx.lineWidth=2;tx.stroke()}
+   tx.fillStyle='#02070b';tx.beginPath();tx.arc(n.x,n.y,9,0,7);tx.fill();
+   if(gly){tx.fillStyle=on?col:'#c7c7cc';tx.font='bold 12px sans-serif';tx.fillText(n.g,n.x,n.y+1)}}
   else if(n.t==='key'){
-   if(on){tx.fillStyle='rgba(255,214,10,.2)';tx.beginPath();tx.arc(n.x,n.y,34,0,7);tx.fill()}
-   tx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;i?tx.lineTo(n.x+Math.cos(a)*22,n.y+Math.sin(a)*22):tx.moveTo(n.x+22,n.y)}tx.closePath();
-   tx.fillStyle=on?'#ffd60a':'#1c1708';tx.fill();tx.strokeStyle=inq&&!on?'#d4a514':'#d4b45a';tx.lineWidth=3;tx.stroke();
-   if(gly){tx.fillStyle=on?'#000':'#ffd60a';tx.font='bold 15px sans-serif';tx.fillText('◆',n.x,n.y+1)}}
+   // 基石：八芒星；歸墟基石用紫色
+   const kc=kAlt(n,S.hero)?'#bf5af2':'#ffd60a';
+   if(on)halo(n.x,n.y,26,kc);
+   star(tx,n.x,n.y,30,8,0.45);tx.fillStyle=on?kc:inq?kc+'aa':'rgba(242,242,247,.55)';tx.fill();
+   tx.fillStyle='#02070b';tx.beginPath();tx.arc(n.x,n.y,8,0,7);tx.fill();
+   if(gly){tx.fillStyle=on?kc:'#f2f2f7';tx.font='bold 11px sans-serif';tx.fillText('◆',n.x,n.y+1)}}
   else if(n.t==='gate'){
    if(on){tx.fillStyle=col+'40';tx.beginPath();tx.arc(n.x,n.y,30,0,7);tx.fill()}
    star(tx,n.x,n.y,20,4,0.42);tx.fillStyle=on?col:'#101018';tx.fill();tx.strokeStyle=inq&&!on?'#d4a514':col;tx.lineWidth=2.5;tx.stroke()}
   else if(n.t==='sock'){tx.fillStyle=on?'#5ac8fa':'#0f1a20';tx.strokeStyle=inq&&!on?'#d4a514':'#5ac8fa';tx.lineWidth=2.5;tx.beginPath();tx.rect(n.x-10,n.y-10,20,20);tx.fill();tx.stroke();
    if(gly){tx.fillStyle=on?'#000':'#5ac8fa';tx.font='bold 11px sans-serif';tx.fillText('孔',n.x,n.y+1)}}
   else if(n.t==='root'){tx.fillStyle='#04040a';tx.strokeStyle=col;tx.lineWidth=2;tx.beginPath();tx.arc(n.x,n.y,8,0,7);tx.fill();tx.stroke()}
-  else{const g=tx.createRadialGradient(0,0,0,0,0,40);g.addColorStop(0,'#fff');g.addColorStop(0.4,'rgba(200,190,255,.6)');g.addColorStop(1,'rgba(120,90,255,0)');tx.fillStyle=g;tx.beginPath();tx.arc(0,0,40,0,7);tx.fill()}
+  else{const g=tx.createRadialGradient(0,0,0,0,0,44);g.addColorStop(0,'#fff');g.addColorStop(0.35,'rgba(200,255,250,.7)');g.addColorStop(1,'rgba(95,242,230,0)');tx.fillStyle=g;tx.beginPath();tx.arc(0,0,40,0,7);tx.fill()}
   if(q&&!lockedN(n)&&(n.n.includes(q)||ndesc(n).some(s=>s.includes(q)))){tx.strokeStyle='#ff375f';tx.lineWidth=3/z;tx.beginPath();tx.arc(n.x,n.y,26,0,7);tx.stroke()}
   const ist=imp(S.hero)[n.id];if(ist&&gly&&n.t!=='hero'){tx.fillStyle='#ffd60a';tx.font='bold 10px sans-serif';tx.fillText('★'.repeat(ist),n.x,n.y-(n.t==='small'||n.t==='star'?11:22))}
   if(n.id===TV.sel){tx.strokeStyle='#fff';tx.lineWidth=2/z;tx.beginPath();tx.arc(n.x,n.y,n.t==='small'||n.t==='star'?11:28,0,7);tx.stroke()}
   if(lbl&&LBP[n.t]&&!lockedN(n))labs.push(n);
  }
  // 尚未擴展的外環蓋上暗幕
- if(ringCap()<5){const r0=BAND[ringCap()][0]-25;tx.fillStyle='rgba(4,4,10,.78)';tx.beginPath();tx.arc(0,0,2300,0,Math.PI*2);tx.moveTo(r0,0);tx.arc(0,0,r0,0,Math.PI*2,true);tx.fill('evenodd');
+ if(ringCap()<5){const r0=BAND[ringCap()][0]-25;tx.fillStyle='rgba(2,7,11,.8)';tx.beginPath();tx.arc(0,0,2300,0,Math.PI*2);tx.moveTo(r0,0);tx.arc(0,0,r0,0,Math.PI*2,true);tx.fill('evenodd');
   tx.fillStyle='#8e8e93';tx.font=`${Math.max(14,13/z)}px sans-serif`;tx.fillText(`第 ${ringCap()+1} 環以外：${RING_WHY[ringCap()+1]}`,0,-r0-30)}
  // 標籤：依重要度排序，在螢幕座標避開重疊與頂部工具列
  labs.sort((A,B)=>LBP[B.t]-LBP[A.t]||(TV.sel===B.id)-(TV.sel===A.id));const placed=[];
