@@ -2,8 +2,9 @@
 import '../state.js';
 import { LAYER, hooks, setArena, sockets, startRun, xpNeed, zone } from '../game.js';
 import { hlv, save, spdList } from '../save.js';
-import { HE, SK } from '../skills.js';
-import { ABL, MAPN, MAPS, TIERS, TMAX, abyssOpen, cellOpen, cellReward, claimed, mapOpen, mc, rewardText, tierName } from '../maps.js';
+import { HE, PACT, PACT_MAX, SK } from '../skills.js';
+import { abMax } from '../tree.js';
+import { ABL, MAPN, MAPS, TIERS, TMAX, abNext, abStart, abStarts, abyssOpen, cellOpen, cellReward, claimed, mapOpen, mc, rewardText, tierName } from '../maps.js';
 import { STORY, storySeen } from '../story.js';
 import { $, artImg, fmt, ico, mmss } from '../util.js';
 
@@ -88,7 +89,7 @@ export function drawRun(rdt){
  for(const p of G.Pj)gl('#ffb347',p.x,p.y,11,0.9);
  for(const m of G.Mn)gl('#2ee28a',m.x,m.y,14,0.5);
  for(const sl of G.slots)if(sl.bm)for(const a of[sl.bm[0],sl.bm[0]+Math.PI]){const L=sl.bm[1],ux=Math.cos(a),uy=Math.sin(a);cx.strokeStyle='rgba(255,214,10,.35)';cx.lineWidth=16/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();cx.strokeStyle='#fff6c0';cx.lineWidth=3/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();gl('#ffd60a',ux*L,uy*L,18,0.8)}
- for(const o of G.Tt){gl('#ff7a45',o.x,o.y,20,0.6);gl('#fff2c0',o.x,o.y-8,6,1)}
+ for(const o of G.Tt){if(o.rf){const w=1+0.15*Math.sin(G.t*9);gl('#bf5af2',o.x,o.y,30*w,0.55);gl('#ff2d55',o.x,o.y,10,0.9);continue}gl('#ff7a45',o.x,o.y,20,0.6);gl('#fff2c0',o.x,o.y-8,6,1)}
  for(const sl of G.slots)if(sl.ob)for(const[x,y]of sl.ob){gl(G.burn?'#fff3b0':'#ff8a00',x,y,26,0.75);gl('#fff2c0',x,y,9,1)}
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
  drawHero(sc);
@@ -150,7 +151,7 @@ const firstOpenT=(H,m,t)=>{if(cellOpen(H,m,t))return t;for(let k=TMAX;k>=0;k--)i
 // 卡片 1～5 是地圖，第 6 張（AB）是歸墟之下
 const AB=6,open=m=>m===AB?abyssOpen():mapOpen(m),can=(H,m,t)=>m===AB?abyssOpen():cellOpen(H,m,t);
 function pick(){const H=S.hero,p=S.pick[H]||{m:1,t:0};let m=p.m;if(m===AB&&abyssOpen())return{m,t:0};if(m>MAPN)m=MAPN;while(m>1&&!mapOpen(m))m--;return{m,t:firstOpenT(H,m,p.t)}}
-const go=s=>s.m===AB?startRun(0,0,ABL):startRun(s.m,s.t);
+const go=s=>s.m===AB?startRun(0,0,abStart(S.hero)):startRun(s.m,s.t);
 let sel={m:1,t:0};
 const tierLine=t=>t?`怪物生命 ×${Math.pow(1.15,t).toFixed(2)} · 傷害 ×${Math.pow(1.08,t).toFixed(2)} · 獎勵 +${20*t}%`:'基本難度';
 const NAV=['tree','skill','hero','meta','help'];
@@ -163,7 +164,7 @@ function resHtml(){
  const L=LAST,mp=MAPS[L.m],w=L.win,ex=[];
  if(w&&w.got.length)ex.push(`<span style="color:#30d158">首通 ${w.got.join('、')}</span>`);if(w&&w.open.length)ex.push(`<span style="color:#5ac8fa">開放 ${w.open.join('、')}</span>`);
  if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.gl&&L.gl.length)ex.push(`<span style="color:#5ac8fa">星核 ${L.gl.join('、')}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
- const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`歸墟之下 第 ${L.layer} 層${L.ab?' · 新紀錄':''}`;
+ const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`歸墟之下 第 ${L.layer} 層${L.pn?` · 契約 ${L.pn}`:''}${L.ab||L.abp?' · 新紀錄':''}`;
  return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>
  <div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>
  ${ex.map(x=>`<div class="sub" style="text-align:center">${x}</div>`).join('')}
@@ -175,6 +176,13 @@ function gridHtml(){
  TIERS.forEach((T,t)=>{h+=`<span class="gt" style="color:${T.c}">${T.k||'—'}</span>`;for(let m=1;m<=MAPN;m++){const r=cellReward(m,t),op=cellOpen(H,m,t),cl=c[m]>=t;
   h+=`<button class="gc ${cl?'ok':op?'op':'lk'} ${sel.m===m&&sel.t===t?'cur':''} ${r.sk?'sk':r.su?'su':''}" data-g="${m},${t}" ${op?'':'disabled'}>${claimed(m,t)?'✓':rewardText(r).replace('星塵 ','✦')}</button>`}});
  return h+`</div><div class="sub" style="margin-top:8px">綠＝已通關 · 亮框＝可挑戰 · 點格子選關</div>`}
+// 歸墟之下：下一個里程碑＋深淵契約
+const MS=[[20,'歸墟基石'],[25,'英雄覺醒（這位英雄）'],[30,'歸墟限定技能'],[40,'歸墟之眼']];
+function abInfo(H){const b=abMax(),bh=(S.abyss||{})[H]||0,pc=S.pact||[],pr=(S.abP||{})[H]||{};
+ const nx=MS.find(([L,n],i)=>(i===1?bh:b)<L);
+ return`<div><b style="color:#bf5af2">歸墟之下</b> · ${nx?`下一個里程碑：第 ${nx[0]} 層 ${nx[1]}`:'沒有終點，一層比一層深'}</div>
+ <div class="pn">契約 ${pc.length}/${PACT_MAX}${pc.length?` · 獎勵 +${pc.length*25}% · 紀錄 ${pr[pc.length]?`第 ${pr[pc.length]} 層`:'—'}`:' · 每條獎勵 +25%'}</div>
+ <div class="pcs">${PACT.map((c,i)=>{const on=pc.includes(i);return`<button class="pc${on?' on':''}" data-pc="${i}" ${!on&&pc.length>=PACT_MAX?'disabled':''}>${c[0]}</button>`}).join('')}</div>`}
 function abCard(){const op=abyssOpen(),b=(S.abyss||{})[S.hero]||0;
  return`<div class="mc ab ${op?'':'lk'}" data-m="${AB}" style="--bg:#030106;--ac:#bf5af2;--ray:0"><div class="dep">水深 ？？？</div><div class="no">∞</div><h3>歸墟之下</h3><div class="bn">${op?(b?`最深 第 ${b} 層`:'還沒下去過'):'？？？'}</div><div class="ms">無盡 · 從第 ${ABL} 層開始</div>${op?'':`<div class="lkm">🔒 通關${MAPS[MAPN].nm}後開放</div>`}</div>`}
 function stageHtml(){
@@ -192,9 +200,13 @@ function renderSel(){
  const H=S.hero,{m,t}=sel;
  document.querySelectorAll('.mc').forEach(e=>e.classList.toggle('on',+e.dataset.m===m));
  document.querySelectorAll('.cdots i').forEach(e=>e.classList.toggle('on',+e.dataset.d===m));
- if(m===AB){const op=abyssOpen();$('stars').innerHTML='';
-  $('tinf').innerHTML=op?`<div><b style="color:#bf5af2">歸墟之下</b> · 沒有終點，一層比一層深</div><div class="pn">越深的首領掉越多星核材料 · 第 20 層起深淵侵蝕削弱護甲與回復</div>`:`<div style="color:#ff9f0a">需要先通關：${MAPS[MAPN].nm}</div>`;
-  const g=$('go');g.disabled=!op;if(autoT<=0)g.textContent=op?'下潛':'未開放';return}
+ if(m===AB){const op=abyssOpen(),st=$('stars'),cur=abStart(H),nx=abNext(H);
+  // 起跳點：沿用光譜那一排按鈕，最後一顆是下一個還沒解鎖的
+  st.innerHTML=op?abStarts(H).map(L=>`<button class="sr ${L===cur?'on':''} cl" data-ab="${L}" style="--tc:#bf5af2"><i>${L}</i><span>${L===ABL?'入口':'起跳點'}</span></button>`).join('')+`<button class="sr lk" style="--tc:#bf5af2" disabled><i>${nx}</i><span>到 ${nx+2} 層</span></button>`:'';
+  st.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{(S.abS||(S.abS={}))[H]=+b.dataset.ab;save();renderSel()});
+  $('tinf').onclick=ev=>{const b=ev.target.closest('[data-pc]');if(!b)return;const i=+b.dataset.pc,pc=S.pact||(S.pact=[]);const j=pc.indexOf(i);if(j>=0)pc.splice(j,1);else if(pc.length<PACT_MAX)pc.push(i);save();renderSel()};
+  $('tinf').innerHTML=op?abInfo(H):`<div style="color:#ff9f0a">需要先通關：${MAPS[MAPN].nm}</div>`;
+  const g=$('go');g.disabled=!op;if(autoT<=0)g.textContent=op?`從第 ${cur} 層下潛`:'未開放';return}
  const c=mc(H),op=cellOpen(H,m,t);
  const st=$('stars');st.innerHTML=TIERS.map((T,k)=>{const o=cellOpen(H,m,k);return`<button class="sr ${k===t?'on':''} ${c[m]>=k?'cl':''} ${o?'':'lk'}" data-t="${k}" style="--tc:${T.c}"><i>${o?T.k||'○':'🔒'}</i><span>${T.nm}</span></button>`}).join('');
  const on=st.querySelector('.on');if(on)st.scrollTo({left:on.offsetLeft-st.offsetLeft-(st.clientWidth-on.offsetWidth)/2,behavior:'smooth'});

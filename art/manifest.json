@@ -17,7 +17,8 @@
     "trail",
     "dash",
     "totem",
-    "mirror"
+    "mirror",
+    "rift"
   ],
   "supports": [
     "brutal",
@@ -69,7 +70,9 @@
     "quick",
     "stack",
     "cull",
-    "thunder"
+    "thunder",
+    "nihil",
+    "abd"
   ],
   "heroes": [
     "ash_portrait",

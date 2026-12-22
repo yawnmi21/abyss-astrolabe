@@ -13,6 +13,11 @@ export const MAPS=[null,
 export const MAPN=5,TMAX=10;
 // 歸墟之下：通關超深淵帶後開放的無盡模式，從超深淵帶的下一層開始
 export const ABL=MAPS[5].L0+MAPS[5].n,abyssOpen=()=>Object.values(S.mc).some(a=>a[5]>=0);
+// 起跳點：第 17 層，以及每 5 層一個（20、25、30…）；最深紀錄超過它 2 層以上才能從那裡出發
+export const abBest=h=>(S.abyss||{})[h]||0;
+export const abStarts=h=>{const b=abBest(h),o=[ABL];for(let L=20;L<=b-2;L+=5)o.push(L);return o};
+export const abNext=h=>{const s=abStarts(h),l=s[s.length-1];return l===ABL?20:l+5};
+export const abStart=h=>{const s=abStarts(h),v=(S.abS||{})[h];return s.includes(v)?v:s[s.length-1]};
 // 光譜等級：每級怪物生命 ×1.15、傷害 ×1.08、數量 +8%、速度 +3%，獎勵 +20%；並且多一條懲罰（往上累積）
 export const TIERS=[
  {k:'',nm:'無光',c:'#8e8e93'},
@@ -62,6 +67,7 @@ export function claim(m,t){
 }
 // 技能從哪裡解鎖（技能頁顯示用）
 export function whereUnl(id){
+ if((SK[id]||SU[id]||{}).ab)return'歸墟之下第 30 層';
  if(SU[id]&&SU[id].r==='l')return'首領掉落';
  for(let t=0;t<=TMAX;t++)for(let m=1;m<=MAPN;m++){const r=cellReward(m,t);if(r.sk===id||r.su===id)return`${MAPS[m].nm} · ${tierName(t)} 首通`}
  return'無盡模式';

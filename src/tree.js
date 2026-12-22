@@ -1,12 +1,12 @@
 'use strict';
 import './state.js';
 import { ML, imp, ringCap } from './save.js';
-import { mapDone } from './maps.js';
+import { abBest, mapDone } from './maps.js';
 import { DEEP, SEC, W8, secAng } from './sectors.js';
 import { HE, SK, SU } from './skills.js';
 import { descStat } from './text.js';
 import { cn, mulberry } from './util.js';
-import { AFF, CL_AFF, GATE_OPT, GATE_REQ, GLYPH, GLYPH_MAX, KS5, MAST, MAST5, SECAFF, SKAFF, TAGCL, glyphR } from './talents.js';
+import { AFF, CL_AFF, GATE_OPT, GATE_REQ, GLYPH, GLYPH_MAX, KS5, KSA, MAST, MAST5, SECAFF, SKAFF, TAGCL, glyphR } from './talents.js';
 
 // ================= 天賦樹產生（星座版型 v4） =================
 // 每個點都有用途：路徑點給星輝（星核孔的計數），星座完成給親和（高階星座的門檻），
@@ -134,6 +134,8 @@ export const N=[],CL=[];
    A.tc++;const nd=add({x,y,s,r:ring,t:'small',n:`${A.nm}之徑・${cn(A.tc)}`,st:[['lum'+af,1]],g:'',tr:1});link(prev,nd);prev=nd}
   link(prev,pb);
  }
+ // 第 4 個本命節點「覺醒」：放在最後產生，其他節點的編號不變
+ {const h3=N.find(n=>n.t==='hero'&&n.hi===2),a=247.5*Math.PI/180;const aw=add({x:Math.cos(a)*34,y:Math.sin(a)*34,s:-1,r:0,t:'hero',hi:3,n:'本命・覺醒',st:[],g:'覺'});link(h3,aw)}
  // 星核孔：預先算好半徑內的節點，計算時不用每次掃全樹
  const RMAX=glyphR(GLYPH_MAX);
  for(const g of N)if(g.t==='glyph'){g.near=[];for(const o of N){const d=Math.hypot(o.x-g.x,o.y-g.y);if(d<=RMAX&&o!==g)g.near.push([o.id,d])}}
@@ -161,6 +163,7 @@ export function blockWhy(set,y){
  const n=N[y];
  if(n.r>ringCap())return'未解鎖';
  if(n.t==='worm'&&!mapDone(4))return'未解鎖';
+ if(n.t==='hero'&&n.hi===3&&abBest(S.hero)<25)return'這位英雄要在歸墟之下打到第 25 層';
  if(n.t==='hero'&&!imp(S.hero)[n.id])return'先花英雄印記喚醒';
  if(n.ex!=null&&set.has(n.ex))return'已選了互斥的另一條路';
  if(n.req&&!reqOK(set,n.req))return'親和不足：需要 '+n.req.map(([k,v])=>`${AFF[k].n} ${v}`).join('、');
@@ -169,6 +172,10 @@ export function blockWhy(set,y){
 }
 export const blocked=(set,y)=>blockWhy(set,y)!=null;
 // 精通選項：一開始 2 個，通關暮光帶、深淵帶各多 1 個；第 5 個要 1 星印記
+// 歸墟之下的全帳號最深層數；第 20 層起第 5 環基石可以換成歸墟基石
+export const abMax=()=>Math.max(0,...Object.values(S.abyss||{}));
+export const kAlt=(n,h)=>!!(n.kd&&abMax()>=20&&((S.kalt||{})[h]||{})[n.id]);
+export const kOf=(n,h)=>kAlt(n,h)?KSA[n.s]:[n.n,n.st,n.kd];
 export const optLock=(n,i,hero)=>{if(n.t!=='mast')return'';const st=imp(hero)[n.id]||0;
  if(i===4)return st>=1?'':'英雄印記 1 星開放';
  if(i===2&&!mapDone(2))return'通關暮光帶後開放';if(i===3&&!mapDone(4))return'通關深淵帶後開放';return''};
@@ -185,10 +192,11 @@ export const ndesc=(n,hero)=>{
  if(n.t==='mast')return optsOf(n,hero).map(o=>`選擇：${o[0]}（${stx(o[1])}）`);
  if(n.t==='glyph'){const g=S.gsock&&S.gsock[hero]&&S.gsock[hero][n.id];return[g?`插著星核：${GLYPH[g].nm}`:'可以插入一個星核（到星核頁取得）']}
  if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`插著輔助：${SU[u].nm}`:'可以插入一個已解鎖的輔助技能',`這局所有標籤相符的主技能都吃到這個輔助，效果 ${resPct()}%`]}
+ if(n.t==='hero'&&n.hi===3){const A=HE[hero].awk;return[`${A[0]}：${A[1]}`,abBest(hero)>=25?'花 2 點英雄印記喚醒':`這位英雄在歸墟之下打到第 25 層後才能喚醒（目前最深 ${abBest(hero)||'—'} 層）`]}
  if(n.t==='hero')return heroAsc(n.hi,hero).map(a=>`${a[0]}：${stx(a[1].map(([k,v])=>[k,k.startsWith('x_')?1+(v-1)*2:v*2]))}`);// 本命節點效果 ×2（game.js calcP）
  if(n.t==='prism')return[`複製最近的重要天賦「${N[n.cp].n}」的效果（該天賦也要點）`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,v))];
  if(n.t==='mu')return[MUT[n.sk][1],`需要裝備「${SK[n.sk].nm}」才有效`];
- if(n.kd)return[n.kd];
+ if(n.kd)return[kOf(n,hero)[2]];
  const a=n.st.map(([k,v])=>descStat(k,v));
  if(n.t==='fork')a.push(`與「${N[n.ex].n}」互斥，只能二選一`);
  if(n.t==='worm')a.push(`連通遠方的「${N[n.wp].n}」`);

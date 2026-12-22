@@ -7,8 +7,8 @@ import { unl } from '../save.js';
 import { autoImp, autoRes, recommend, spendPts } from '../game.js';
 import { SEC, W8, secAng } from '../sectors.js';
 import { descStat } from '../text.js';
-import { BAND, CL, EDGES, N, ORB, RING_WHY, TYN, bfsPath, blockWhy, ndesc, optLock, optsOf, resPct, setInfo } from '../tree.js';
-import { AFF, GLYPH, IMPT, IMP_HERO, SECAFF, glyphR, holeMul } from '../talents.js';
+import { BAND, CL, EDGES, N, ORB, RING_WHY, TYN, abMax, bfsPath, blockWhy, kAlt, kOf, ndesc, optLock, optsOf, resPct, setInfo } from '../tree.js';
+import { AFF, GLYPH, IMPT, IMP_HERO, KSA, SECAFF, glyphR, holeMul } from '../talents.js';
 import { recalc } from '../game.js';
 import { fit } from './run.js';
 import { $, artImg } from '../util.js';
@@ -94,10 +94,10 @@ export function drawTree(){
   tx.fillStyle='#8e8e93';tx.font=`${Math.max(14,13/z)}px sans-serif`;tx.fillText(`第 ${ringCap()+1} 環以外：${RING_WHY[ringCap()+1]}`,0,-r0-30)}
  // 標籤：依重要度排序，在螢幕座標避開重疊與頂部工具列
  labs.sort((A,B)=>LBP[B.t]-LBP[A.t]||(TV.sel===B.id)-(TV.sel===A.id));const placed=[];
- for(const n of labs){const fs=n.t==='key'?13:11;tx.font=`${fs}px sans-serif`;const tw=tx.measureText(n.n).width*z,th=fs*z+2;
+ for(const n of labs){const nm=n.kd?kOf(n,S.hero)[0]:n.n,fs=n.t==='key'?13:11;tx.font=`${fs}px sans-serif`;const tw=tx.measureText(nm).width*z,th=fs*z+2;
   const sx=(n.x-TV.x)*z+w/2,sy=(n.y+LBY(n)-TV.y)*z+h/2;const r=[sx-tw/2-2,sy-th/2,sx+tw/2+2,sy+th/2];
   if(r[1]<82)continue;if(placed.some(p=>r[0]<p[2]&&r[2]>p[0]&&r[1]<p[3]&&r[3]>p[1]))continue;placed.push(r);
-  tx.fillStyle=n.t==='key'?'#ffd60a':'#c7c7cc';tx.fillText(n.n,n.x,n.y+LBY(n))}
+  tx.fillStyle=n.t==='key'?'#ffd60a':'#c7c7cc';tx.fillText(nm,n.x,n.y+LBY(n))}
  if(z<0.2){tx.font=`bold ${22/z}px sans-serif`;SEC.forEach((s,i)=>{const a=secAng(i),r=2150;tx.fillStyle=s.c+'cc';tx.fillText(s.n,Math.cos(a)*r,Math.sin(a)*r)})}
  tx.textAlign='left';tx.textBaseline='alphabetic';
  const used=G&&!G.dead?G.alloc.size-1:0;
@@ -120,6 +120,9 @@ export function tInfo(){
  // 精通／星門：選一個效果
  const ist=imp(h)[n.id]||0;
  if(n.opts){const cur=optsOf(n,h),two=n.t==='mast'&&ist>=2;extra+=`<div class="ty" style="color:#fff;margin-top:8px">${two?'選擇兩個效果':'選擇一個效果'}（隨時可以換）</div><div class="bt">${n.opts.map((o,i)=>{const lk=optLock(n,i,h);return`<button class="btn s${cur.includes(o)?' p':''}" data-op="${i}" ${lk?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${o[0]}<br><small style="opacity:.8">${lk||o[1].map(([k,v])=>descStat(k,v)).join('、')}</small></button>`}).join('')}</div>`}
+ // 第 5 環基石：打到歸墟之下第 20 層後可以換成歸墟基石
+ if(n.kd){const ab=abMax()>=20,alt=kAlt(n,h);
+  extra+=ab?`<div class="ty" style="color:#fff;margin-top:8px">選擇版本（隨時可以換）</div><div class="bt"><button class="btn s${alt?'':' p'}" data-ka="0">${n.n}</button><button class="btn s${alt?' p':''}" data-ka="1" style="${alt?'':'color:#bf5af2'}">${KSA[n.s][0]}</button></div>`:`<div class="ty" style="margin-top:6px;color:#bf5af2">歸墟之下打到第 20 層後，可以換成歸墟基石</div>`}
  // 共鳴孔：插一個已解鎖的輔助
  if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(unl);
   extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助（效果 ${resPct()}%，同一種只能插一個孔）</div><div class="bt">${own.map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
@@ -133,10 +136,11 @@ export function tInfo(){
   extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核（同一種只能插一個孔）</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${glyphText(g,lv)}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">還沒有星核：抵達新的深度或到「星核」頁取得</div>`}
  if(n.req)extra+=`<div class="ty" style="margin-top:6px">親和門檻：${n.req.map(([k,v])=>{const have=setInfo(ps).aff[k];return`<span style="color:${have>=v?'#30d158':AFF[k].c}">${AFF[k].n} ${have}/${v}</span>`}).join('、')}</div>`;
  el.style.display='block';
- el.innerHTML=`<h4 style="color:${col}">${n.n}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+'扇區（'+AFF[SECAFF[n.s]].n+'） · 第 '+n.r+' 環':''} · ${st}</div><ul>${ndesc(n,h).map(s=>`<li>${s}</li>`).join('')||'<li>起點</li>'}</ul>${n.cl!=null?(()=>{const c=CL[n.cl],k=c.m.filter(i=>ps.has(i)).length;return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${k===c.m.length?'（已完成）':''}</div><div class="ty">點滿整座星座：${c.st.map(([a,b])=>descStat(a,b)).join('、')}，${AFF[c.af].n}親和 +${c.av}</div>`})():''}${extra}<div class="bt">${act}<button class="btn s" id="tx">關閉</button></div>`;
+ el.innerHTML=`<h4 style="color:${kAlt(n,h)?'#bf5af2':col}">${n.kd?kOf(n,h)[0]:n.n}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+'扇區（'+AFF[SECAFF[n.s]].n+'） · 第 '+n.r+' 環':''} · ${st}</div><ul>${ndesc(n,h).map(s=>`<li>${s}</li>`).join('')||'<li>起點</li>'}</ul>${n.cl!=null?(()=>{const c=CL[n.cl],k=c.m.filter(i=>ps.has(i)).length;return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${k===c.m.length?'（已完成）':''}</div><div class="ty">點滿整座星座：${c.st.map(([a,b])=>descStat(a,b)).join('、')}，${AFF[c.af].n}親和 +${c.av}</div>`})():''}${extra}<div class="bt">${act}<button class="btn s" id="tx">關閉</button></div>`;
  const live=()=>{save();if(G&&!G.dead)recalc();treeDirty=true;tInfo()};
  el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{const m=S.mast[h]||(S.mast[h]={}),i=+b.dataset.op;
   if(n.t==='mast'&&ist>=2){let v=optsOf(n,h).map(o=>n.opts.indexOf(o));v=v.includes(i)?v.filter(x=>x!==i):[...v,i].slice(-2);m[n.id]=v.length?v:[i]}else m[n.id]=i;live()});
+ el.querySelectorAll('[data-ka]').forEach(b=>b.onclick=()=>{const o=(S.kalt||(S.kalt={}))[h]||(S.kalt[h]={});if(b.dataset.ka==='1')o[n.id]=1;else delete o[n.id];live()});
  el.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const rk=S.rsock[h]||(S.rsock[h]={});if(b.dataset.rs)rk[n.id]=b.dataset.rs;else delete rk[n.id];live()});
  if($('iup'))$('iup').onclick=()=>{const o=imp(h),c=IMPT[n.t]==='h'?IMP_HERO:1;if(impCap(h)-impUsed(h)<c)return;o[n.id]=(o[n.id]||0)+c;live()};
  if($('idn'))$('idn').onclick=()=>{const o=imp(h);if(IMPT[n.t]==='h'||o[n.id]<=1)delete o[n.id];else o[n.id]--;live()};
