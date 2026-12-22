@@ -5,11 +5,11 @@ import { SK, SU } from './skills.js';
 // ================= 地圖與光譜難度 =================
 // 5 張地圖照海洋深度命名；L0 是起始層（對應怪物強度），n 是層數
 export const MAPS=[null,
- {nm:'透光帶',n:4,L0:1,bg:'#0b1a2c',min:5,rng:.03,bomb:0},
- {nm:'暮光帶',n:5,L0:3,bg:'#17112a',min:6,bomb:.13},
- {nm:'午夜帶',n:6,L0:5,bg:'#05070f',min:7,rng:.2,dark:1},
- {nm:'深淵帶',n:7,L0:7,bg:'#140616',min:8,elite:1.7,af2:1},
- {nm:'超深淵帶',n:8,L0:9,bg:'#060208',min:10,fin:1}];
+ {nm:'透光帶',boss:'潮痕看守',dep:'0–200 公尺',ac:'#4fc3f7',n:4,L0:1,bg:'#0b1a2c',min:5,rng:.03,bomb:0},
+ {nm:'暮光帶',boss:'燈顎',dep:'200–1000 公尺',ac:'#a78bfa',n:5,L0:3,bg:'#17112a',min:6,bomb:.13},
+ {nm:'午夜帶',boss:'盲眼祭司',dep:'1000–4000 公尺',ac:'#6e7cf0',n:6,L0:5,bg:'#05070f',min:7,rng:.2,dark:1},
+ {nm:'深淵帶',boss:'鐵鯨',dep:'4000–6000 公尺',ac:'#e0457b',n:7,L0:7,bg:'#140616',min:8,elite:1.7,af2:1},
+ {nm:'超深淵帶',boss:'歸墟之心',dep:'6000 公尺以下',ac:'#ff2d55',n:8,L0:9,bg:'#060208',min:10,fin:1}];
 export const MAPN=5,TMAX=10;
 // 光譜等級：每級怪物生命 ×1.25、傷害 ×1.15、數量 +8%、速度 +3%，獎勵 +20%；並且多一條懲罰（往上累積）
 export const TIERS=[
@@ -39,8 +39,11 @@ export function cellReward(m,t){
 }
 // 每位英雄各自的進度：mc[m] = 這張地圖通關過的最高光譜（-1 = 沒通過）
 export const mc=h=>S.mc[h]||(S.mc[h]=[0,-1,-1,-1,-1,-1]);
-export const mapOpen=(h,m)=>m===1||mc(h)[m-1]>=0;
-export const tierOpen=h=>Math.min(TMAX,mc(h)[MAPN]+1);
+// 地圖整個帳號共用：任何英雄通關前一張就開放
+export const mapOpen=m=>m===1||Object.values(S.mc).some(a=>a[m-1]>=0);
+// 光譜每位英雄各自一格一格往上：要先通關同地圖低一級；第 2 張起還要通關前一張地圖的同光譜
+export const cellOpen=(h,m,t)=>t===0?mapOpen(m):mc(h)[m]>=t-1&&(m===1||mc(h)[m-1]>=t);
+export const topTier=h=>Math.max(-1,...mc(h).slice(1));
 export const claimed=(m,t)=>!!S.fc[m+'-'+t];
 export const rewardText=r=>r.sk?SK[r.sk].nm:r.su?SU[r.su].nm:`星塵 ${r.dust}`;
 // 領取首通獎勵：解鎖技能或給星塵，回傳顯示用文字；已領過回傳空字串

@@ -3,7 +3,8 @@ import './state.js';
 import { ML, bestL, fav, hlv, ringCap, route, save, unl } from './save.js';
 import { SEC } from './sectors.js';
 import { AFX, HE, MODS, SK, SKK, SU, SUK } from './skills.js';
-import { MAPN, MAPS, TIERS, TMAX, claim, mc, tierName } from './maps.js';
+import { MAPN, MAPS, TIERS, TMAX, cellOpen, claim, mc, tierName } from './maps.js';
+import { storyAdd } from './story.js';
 import { EL, ST, XN } from './text.js';
 import { CL, N, NOAURA, bfsPath, blocked, optOf } from './tree.js';
 import { GLYPH, METP, glyphR, holeMul } from './talents.js';
@@ -99,7 +100,7 @@ export function startRun(m,t){
  if(D>1){G.silent=true;for(let i=1;i<D;i++)addMod();const tl=(S.lvl[S.hero]||{})[D]||lvFor(D);while(G.lv<tl)levelUp();for(let i=1;i<D;i++)bossDrop(true);G.silent=false}
  G.lvAt[D]=G.lv;
  recalc();G.hp=G.mhp;S.runs++;if(m)S.pick[S.hero]={m,t};save();
- $('ov').style.display='none';
+ $('ov').style.display='none';$('v-run').classList.remove('ovon');
  if(mp)toast(t?`${mp.nm} · ${tierName(t)}`:mp.nm,TIERS[t].c);
 }
 export function addMod(i,f){const m=MODS[i!=null?i:Math.floor(R()*MODS.length)];f=f||1;const t=f>1?`${m[0]}（×${f}）`:m[0];G.mods.push(t);G.mv[m[1]]+=m[2]*f;return t}
@@ -293,7 +294,8 @@ export function step(dt){
  const g=G;g.t+=dt;g.lt+=dt;
  // 每層 LAYER 秒後出現首領，擊敗才會下潛；首領出現 40 秒還沒擊敗，難度開始持續上升
  if(!g.bossUp&&g.lt>=LAYER){g.bossUp=1;const fin=g.Lend&&g.L>=g.Lend;g.bossN=fin&&g.T>=10?2:1;
-  for(let i=0;i<g.bossN;i++){const b=spawn('boss');b.lb=1;if(fin&&MAPS[g.m].fin&&!i){b.fin=1;b.hp=b.mhp*=1.5}}toast(g.bossN>1?'雙王現身':fin?'最終首領':'首領現身','#ff453a',1)}
+  const nm=fin&&MAPS[g.m].boss;
+  for(let i=0;i<g.bossN;i++){const b=spawn('boss');b.lb=1;if(nm)b.nm=i?nm+'・影':nm;if(fin&&MAPS[g.m].fin&&!i){b.fin=1;b.hp=b.mhp*=1.5}}toast(nm?(g.bossN>1?nm+' ×2':nm):'首領現身','#ff453a',1)}
  g.d=(g.L-1)+0.5*Math.min(1,g.lt/LAYER)+Math.max(0,g.lt-LAYER-30)*0.04;
  if(g.offer&&(g.offer.t-=dt)<=0)pickMod(false);
  if(g.trans>0)g.trans-=dt;
@@ -395,9 +397,12 @@ function finBoss(e,dt){const g=G,ph=e.hp>e.mhp*0.66?0:e.hp>e.mhp*0.33?1:2;
 }
 // 打完地圖最後一層的首領：記錄通關、領首通獎勵（這張地圖到目前光譜為止沒領過的都補領），然後結算
 export function mapClear(){
- const g=G,c=mc(S.hero),m=g.m,t=g.T;const nt=m===MAPN&&c[m]<t&&t<TMAX;c[m]=Math.max(c[m],t);
+ const g=G,h=S.hero,c=mc(h),m=g.m,t=g.T;
+ const was=[[m+1,t],[m,t+1]].filter(([a,b])=>a<=MAPN&&b<=TMAX&&!cellOpen(h,a,b));c[m]=Math.max(c[m],t);
  const got=[];for(let k=0;k<=t;k++){const r=claim(m,k);if(r)got.push(r)}
- g.shards+=Math.round(30*m*(1+0.2*t));g.win={got,nt:nt?t+1:0};
+ const open=was.filter(([a,b])=>cellOpen(h,a,b)).map(([a,b])=>b===t?MAPS[a].nm:`${MAPS[a].nm} · ${tierName(b)}`);
+ if(t===0)storyAdd('m'+m);if(m===1&&t<TMAX)storyAdd('t'+(t+1));if(m===MAPN&&t===TMAX)storyAdd('end');
+ g.shards+=Math.round(30*m*(1+0.2*t));g.win={got,open};
  tick('通關','#ffd60a');endRun();
 }
 export function endRun(){

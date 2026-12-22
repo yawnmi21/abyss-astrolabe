@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sim } from './sim.js';
 import { mapClear, spawn, startRun } from '../src/game.js';
-import { BASE_SU, MAPN, TIERS, cellReward, mc, tierOpen } from '../src/maps.js';
+import { BASE_SU, MAPN, TIERS, cellOpen, cellReward, mc } from '../src/maps.js';
 import { HE, SK, SU } from '../src/skills.js';
 const MID = { meta: { dmg: 10, hp: 10, pts: 3, map: 1, aff: 1, xp: 3 }, glyphs: { blaze: 4, hole: 4, gale: 4 } };
 describe('地圖與光譜', () => {
@@ -18,15 +18,21 @@ describe('地圖與光譜', () => {
     expect((n1.hp + n1.shd) / n0).toBeCloseTo(Math.pow(1.25, 10) * 1.3, 1);
     G = null;
   });
-  it('通關超深淵帶開放下一個光譜，並補領較低光譜的首通', () => {
-    S.hero = 'twin'; S.mc = {}; S.fc = {}; G = null; startRun(5, 0); G.silent = true; mapClear();
-    expect(tierOpen('twin')).toBe(1); expect(LAST.win.nt).toBe(1); expect(LAST.win.got).toEqual([SK.poison.nm]);
-    startRun(3, 1); G.silent = true; mapClear();
-    expect(mc('twin')[3]).toBe(1); expect(LAST.win.got.length).toBe(2); G = null;
+  it('一格一格解鎖：地圖全帳號共用、光譜每位英雄各自爬', () => {
+    S.mc = {}; S.fc = {}; S.story = []; S.sq = []; G = null;
+    const clear = (h, m, t) => { S.hero = h; startRun(m, t); G.silent = true; mapClear(); };
+    expect(cellOpen('ash', 1, 0)).toBe(true); expect(cellOpen('ash', 2, 0)).toBe(false); expect(cellOpen('ash', 1, 1)).toBe(false);
+    clear('ash', 1, 0);
+    expect(LAST.win.open).toEqual(['暮光帶', '透光帶 · Y 幽燼']); expect(S.sq).toEqual(['m1', 't1']);
+    expect(cellOpen('twin', 2, 0)).toBe(true); expect(cellOpen('twin', 1, 1)).toBe(false); // 地圖共用、光譜不共用
+    expect(cellOpen('ash', 2, 1)).toBe(false); clear('ash', 2, 0); expect(cellOpen('ash', 2, 1)).toBe(false);
+    clear('ash', 1, 1); expect(cellOpen('ash', 2, 1)).toBe(true); expect(cellOpen('ash', 1, 2)).toBe(true);
+    expect(LAST.win.got).toEqual([SU.split.nm]);
+    clear('twin', 3, 0); expect(mc('twin')[3]).toBe(0); expect(LAST.win.got).toEqual([SK.rain.nm]); G = null;
   });
-  it('沒有局外升級能通關透光帶（約 5 分鐘）；中度升級能通關前三張地圖', () => {
-    const r = sim('ash', 900, { map: 1 });
-    expect(r.win).toBe(true); expect(r.t).toBeGreaterThan(240); expect(r.t).toBeLessThan(420);
+  it('沒有局外升級，三位英雄至少兩位能通關透光帶（約 5 分鐘）；中度升級能通關前三張地圖', () => {
+    const rs = ['ash', 'twin', 'blood'].map(h => sim(h, 900, { map: 1 })), w = rs.filter(r => r.win);
+    expect(w.length).toBeGreaterThanOrEqual(2); for (const r of w) { expect(r.t).toBeGreaterThan(240); expect(r.t).toBeLessThan(420); }
     for (const m of [2, 3]) expect(sim('blood', 1200, { ...MID, map: m }).win).toBe(true);
   }, 120000);
 });

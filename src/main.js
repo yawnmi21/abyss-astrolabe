@@ -8,7 +8,7 @@ import './sectors.js';
 import { SK } from './skills.js';
 import { save } from './save.js';
 import './tree.js';
-import { TQ, startRun, step } from './game.js';
+import { TQ, hooks, startRun, step } from './game.js';
 import { drawRun, hud, pickRun, showOv } from './ui/run.js';
 import { drawTree, tInfo } from './ui/tree.js';
 import { SKV, closeSheet, rSkill } from './ui/skill.js';
@@ -20,6 +20,7 @@ import { rHelp } from './ui/help.js';
 VIEW='run';
 export function go(v){VIEW=v;$('app').classList.toggle('run',v==='run');document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
  if(v==='tree'){treeDirty=true;tInfo()}if(v==='skill'){closeSheet();rSkill()}if(v==='hero')rHero();if(v==='meta')rMeta();if(v==='help')rHelp()}
+hooks.go=go;
 document.querySelectorAll('#tabs button,#fnav button').forEach(b=>b.onclick=()=>go(b.dataset.v));$('app').classList.add('run');
 $('slots').onclick=()=>{SKV.tab='run';go('skill')};
 export let last=performance.now(),acc=0,treeT=0,hudT=0;

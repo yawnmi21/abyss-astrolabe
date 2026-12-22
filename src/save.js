@@ -2,11 +2,12 @@
 import './state.js';
 import { HE } from './skills.js';
 import { BASE_SU, MAPN, MAPS, claim, mc } from './maps.js';
+import { storyAdd } from './story.js';
 
 // ================= 存檔 =================
 export const SAVE='abyss-astro-p1';
 S=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}})()||{};
-S=Object.assign({hero:'ash',route:{},unl:[],fav:[],onlyFav:false,shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,auto:false,dust:0,meta:{},pact:[],refine:{},seen:0,mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{}},S);
+S=Object.assign({hero:'ash',route:{},unl:[],fav:[],onlyFav:false,shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,auto:false,dust:0,meta:{},pact:[],refine:{},seen:0,mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[]},S);
 export const ML=id=>S.meta[id]||0;
 // 天賦樹改版：舊路線、精通與星核孔的選擇失效
 if(S.treeV!==4){S.route={};S.mast={};S.gsock={};S.treeV=4}
@@ -16,6 +17,7 @@ if(S.mapV!==1){
  for(const h in S.best)for(let m=1;m<=MAPN;m++)if(S.best[h]>MAPS[m].L0+MAPS[m].n-1){mc(h)[m]=Math.max(0,mc(h)[m]);claim(m,0)}
  const dp=S.meta.depth||0;for(let l=0;l<dp;l++)S.dust+=25+25*l*l;delete S.meta.depth;S.pact=[];S.mapV=1;
 }
+storyAdd('i');
 export const save=()=>{S.seen=Date.now();try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
 export const route=()=>S.route[S.hero]||(S.route[S.hero]=[]);
 export const unl=id=>S.unl.includes(id)||Object.values(HE).some(h=>h.sig===id);

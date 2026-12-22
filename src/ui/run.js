@@ -3,7 +3,8 @@ import '../state.js';
 import { LAYER, hooks, setArena, sockets, startRun, xpNeed, zone } from '../game.js';
 import { hlv, save, spdList } from '../save.js';
 import { HE, SK } from '../skills.js';
-import { MAPN, MAPS, TIERS, cellReward, claimed, mapOpen, mc, rewardText, tierName, tierOpen } from '../maps.js';
+import { MAPN, MAPS, TIERS, TMAX, cellOpen, cellReward, claimed, mapOpen, mc, rewardText, tierName } from '../maps.js';
+import { STORY, storySeen } from '../story.js';
 import { $, artImg, fmt, ico, mmss } from '../util.js';
 
 // ================= 戰鬥畫面 =================
@@ -35,6 +36,7 @@ export function drawEnemy(e,sc){
  cx.restore();
  if(e.shd>0){cx.strokeStyle='#7cc4ff';cx.lineWidth=2.5;cx.beginPath();cx.arc(e.x,e.y,e.r+3,-1.57,-1.57+6.283*e.shd/e.mshd);cx.stroke()}
  if(e.k===1||e.af){cx.strokeStyle=e.af==='護盾'?'#5ac8fa':e.af==='分裂'?'#30d158':e.af==='再生'?'#ff375f':e.af==='疾速'?'#fff':'#d4a514';cx.lineWidth=2;cx.setLineDash([4,3]);cx.lineDashOffset=-G.t*20;cx.beginPath();cx.arc(e.x,e.y,e.r+5,0,7);cx.stroke();cx.setLineDash([])}
+ if(e.nm){cx.font='700 12px -apple-system,sans-serif';cx.textAlign='center';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.85)';cx.strokeText(e.nm,e.x,e.y-e.r-17);cx.fillStyle='#ffb3c1';cx.fillText(e.nm,e.x,e.y-e.r-17)}
  if(e.k){const w=e.k===2?e.r*3:e.r*2;cx.fillStyle='rgba(0,0,0,.75)';cx.fillRect(e.x-w/2,e.y-e.r-12,w,5);cx.fillStyle=e.k===2?'#ff2d55':'#ffb340';cx.fillRect(e.x-w/2,e.y-e.r-12,w*Math.max(0,e.hp/e.mhp),5)}
 }
 // 英雄：白金核心 + 金色符文環 + 地面光圈，敵人永遠不用這組顏色
@@ -137,44 +139,80 @@ document.querySelectorAll('#tabs button').forEach(b=>{b.querySelector('i').inner
 document.querySelectorAll('#fnav button').forEach(b=>{b.innerHTML=ico('ui','tab_'+b.dataset.v,22).replace(' class="ai"','')});
 hooks.aspect=()=>cv.clientWidth&&cv.clientHeight?cv.clientWidth/cv.clientHeight:0;
 
-// 開局卡片：選地圖與光譜難度；上一局結果；首通獎勵表
-let ovGrid=false;
-const pick=()=>{const p=S.pick[S.hero]||{m:1,t:0};const t=Math.min(p.t,tierOpen(S.hero));let m=p.m;while(m>1&&!mapOpen(S.hero,m))m--;return{m,t}};
+// ================= 開局：結算 → 劇情 → 選關（滑動地圖卡 + 光譜星列），星圖總覽 =================
+let ovMode='';
+const firstOpenT=(H,m,t)=>{if(cellOpen(H,m,t))return t;for(let k=TMAX;k>=0;k--)if(cellOpen(H,m,k))return k;return 0};
+function pick(){const H=S.hero,p=S.pick[H]||{m:1,t:0};let m=p.m;while(m>1&&!mapOpen(m))m--;return{m,t:firstOpenT(H,m,p.t)}}
+let sel={m:1,t:0};
 const tierLine=t=>t?`怪物生命 ×${Math.pow(1.25,t).toFixed(2)} · 傷害 ×${Math.pow(1.15,t).toFixed(2)} · 獎勵 +${20*t}%`:'基本難度';
-function lastBox(){
- if(!LAST)return'';const L=LAST,mp=MAPS[L.m],w=L.win;
- const head=w?`<span style="color:#ffd60a">通關</span> · ${mp.nm}${L.T?' · '+tierName(L.T):''}`:`${mp?mp.nm+' '+(L.layer-mp.L0+1)+'/'+mp.n:'第 '+L.layer+' 層'}${L.cause?' · '+L.cause:''}`;
- const ex=[];if(w&&w.got.length)ex.push(`<span style="color:#30d158">首通 ${w.got.join('、')}</span>`);if(w&&w.nt)ex.push(`<span style="color:${TIERS[w.nt].c}">開放 ${tierName(w.nt)}</span>`);
+const NAV=['tree','skill','hero','meta','help'];
+// 還缺哪一格沒通關
+function need(H,m,t){const c=mc(H),o=[];
+ if(t===0){if(!mapOpen(m))o.push(MAPS[m-1].nm)}
+ else{if(c[m]<t-1)o.push(`${MAPS[m].nm} · ${tierName(t-1)}`);if(m>1&&c[m-1]<t)o.push(`${MAPS[m-1].nm} · ${tierName(t)}`)}
+ return o.join('、')}
+function resHtml(){
+ const L=LAST,mp=MAPS[L.m],w=L.win,ex=[];
+ if(w&&w.got.length)ex.push(`<span style="color:#30d158">首通 ${w.got.join('、')}</span>`);if(w&&w.open.length)ex.push(`<span style="color:#5ac8fa">開放 ${w.open.join('、')}</span>`);
  if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.gl&&L.gl.length)ex.push(`<span style="color:#5ac8fa">星核 ${L.gl.join('、')}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);
- return`<div class="lr"><div class="ty">${head}</div><div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>${ex.map(x=>`<div class="sub">${x}</div>`).join('')}</div>`;
-}
+ const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`第 ${L.layer} 層`;
+ return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>
+ <div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>
+ ${ex.map(x=>`<div class="sub" style="text-align:center">${x}</div>`).join('')}
+ <div class="r2"><button class="btn s" id="rsel">選關</button><button class="btn" id="go">${autoT>0?`${Math.ceil(autoT)} 秒後開始`:'再來一次'}</button></div></div>`}
+function storyHtml(id){const[t,x]=STORY[id];return`<div class="card sty"><div class="sk">星誌</div><h3>${t}</h3><p>${x.replace(/\n/g,'<br>')}</p><button class="btn" id="snext">繼續</button></div>`}
 function gridHtml(){
- let n=0;for(let m=1;m<=MAPN;m++)for(let t=0;t<TIERS.length;t++)if(claimed(m,t))n++;
- let h=`<div class="gh"><button class="btn s" id="gback">返回</button><b>首通獎勵</b><span class="ty">${n} / ${MAPN*TIERS.length}</span></div><div class="gd"><span></span>${MAPS.slice(1).map(mp=>`<span class="gm">${mp.nm}</span>`).join('')}`;
- TIERS.forEach((T,t)=>{h+=`<span class="gt" style="color:${T.c}">${T.k||'—'}</span>`;for(let m=1;m<=MAPN;m++){const r=cellReward(m,t),c=claimed(m,t);h+=`<span class="gc ${c?'ok':''} ${r.sk?'sk':r.su?'su':''}">${rewardText(r).replace('星塵 ','✦')}</span>`}});
- return h+`</div><div class="sub" style="margin-top:8px">綠色＝已領取 · 規則見說明</div>`;
+ const H=S.hero,c=mc(H);let n=0;for(let m=1;m<=MAPN;m++)for(let t=0;t<=TMAX;t++)if(claimed(m,t))n++;
+ let h=`<div class="gh"><button class="btn s" id="gback">返回</button><b>星圖</b><span class="ty">首通 ${n}/${MAPN*(TMAX+1)}</span></div><div class="gd"><span></span>${MAPS.slice(1).map(mp=>`<span class="gm">${mp.nm}</span>`).join('')}`;
+ TIERS.forEach((T,t)=>{h+=`<span class="gt" style="color:${T.c}">${T.k||'—'}</span>`;for(let m=1;m<=MAPN;m++){const r=cellReward(m,t),op=cellOpen(H,m,t),cl=c[m]>=t;
+  h+=`<button class="gc ${cl?'ok':op?'op':'lk'} ${sel.m===m&&sel.t===t?'cur':''} ${r.sk?'sk':r.su?'su':''}" data-g="${m},${t}" ${op?'':'disabled'}>${claimed(m,t)?'✓':rewardText(r).replace('星塵 ','✦')}</button>`}});
+ return h+`</div><div class="sub" style="margin-top:8px">綠＝已通關 · 亮框＝可挑戰 · 點格子選關</div>`}
+function stageHtml(){
+ const H=S.hero,h=HE[H],c=mc(H);
+ const cards=MAPS.slice(1).map((mp,i)=>{const k=i+1,op=mapOpen(k);
+  return`<div class="mc ${op?'':'lk'}" data-m="${k}" style="--bg:${mp.bg};--ac:${mp.ac};--ray:${(5-k)/4}"><div class="dep">水深 ${mp.dep}</div><div class="no">0${k}</div><h3>${mp.nm}</h3><div class="bn">首領・${op?mp.boss:'？？？'}</div><div class="ms">${mp.n} 層 · 約 ${mp.min} 分</div>
+  <div class="pr">${TIERS.map((T,t)=>`<i style="${c[k]>=t?`background:${T.c};box-shadow:0 0 6px ${T.c}`:''}"></i>`).join('')}</div>${op?'':`<div class="lkm">🔒 通關${MAPS[k-1].nm}後開放</div>`}</div>`}).join('');
+ return`<div class="stg"><div class="sh"><div class="hn"><b>${h.nm}</b><small>Lv ${hlv(H)} · ✦ ${fmt(S.dust)} · ◆ ${fmt(S.shards)}</small></div><div class="snav">${NAV.map(v=>`<button data-v="${v}">${ico('ui','tab_'+v,20).replace(' class="ai"','')}</button>`).join('')}</div></div>
+ <div class="car" id="car">${cards}</div><div class="cdots">${MAPS.slice(1).map((_,i)=>`<i data-d="${i+1}"></i>`).join('')}</div>
+ <div class="stars" id="stars"></div><div class="tinf" id="tinf"></div>
+ <div class="sbar"><button class="btn s" id="ggrid">星圖</button><span style="flex:1"></span><span class="ty">自動重開</span><button class="tg ${S.auto?'on':''}" id="atg"></button></div>
+ <button class="btn go" id="go">開始</button><span class="ver">v${__VER__}</span></div>`}
+// 只更新選中的地圖／光譜相關部分，地圖卡不重畫（不然滑動位置會跳）
+function renderSel(){
+ const H=S.hero,{m,t}=sel,c=mc(H),op=cellOpen(H,m,t);
+ document.querySelectorAll('.mc').forEach(e=>e.classList.toggle('on',+e.dataset.m===m));
+ document.querySelectorAll('.cdots i').forEach(e=>e.classList.toggle('on',+e.dataset.d===m));
+ const st=$('stars');st.innerHTML=TIERS.map((T,k)=>{const o=cellOpen(H,m,k);return`<button class="sr ${k===t?'on':''} ${c[m]>=k?'cl':''} ${o?'':'lk'}" data-t="${k}" style="--tc:${T.c}"><i>${o?T.k||'○':'🔒'}</i><span>${T.nm}</span></button>`}).join('');
+ const on=st.querySelector('.on');if(on)st.scrollTo({left:on.offsetLeft-st.offsetLeft-(st.clientWidth-on.offsetWidth)/2,behavior:'smooth'});
+ st.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{sel.t=+b.dataset.t;if(cellOpen(H,sel.m,sel.t))S.pick[H]={...sel},save();renderSel()});
+ const T=TIERS[t],pens=TIERS.slice(1,t+1).map((P,k)=>`<span style="color:${P.c}" class="${k+1===t?'nw':''}">${P.p}</span>`).join('');
+ const rws=[];if(op)for(let k=0;k<=t;k++)if(!claimed(m,k))rws.push(rewardText(cellReward(m,k)));
+ $('tinf').innerHTML=`<div><b style="color:${T.c}">${tierName(t)}</b> · ${tierLine(t)}</div>${pens?`<div class="pn">${pens}</div>`:''}${op?(rws.length?`<div class="rwl">★ 首通 ${rws.join('、')}</div>`:'<div>首通獎勵已領完</div>'):`<div style="color:#ff9f0a">需要先通關：${need(H,m,t)}</div>`}`;
+ const g=$('go');g.disabled=!op;if(autoT<=0)g.textContent=op?'開始':'未開放';
 }
-export function showOv(){
- const o=$('ov');o.style.display='flex';const H=S.hero,h=HE[H],{m,t}=pick(),c=mc(H),to=tierOpen(H);
- if(ovGrid){o.innerHTML=`<div class="card">${gridHtml()}</div>`;$('gback').onclick=()=>{ovGrid=false;showOv()};return}
- const maps=MAPS.slice(1).map((mp,i)=>{const k=i+1,op=mapOpen(H,k),cl=c[k]>=t,rw=!claimed(k,t);
-  return`<button class="mi ${k===m?'on':''} ${op?'':'lk'}" data-m="${k}" ${op?'':'disabled'}><b>${k}</b><span>${mp.nm}<small>${op?`${mp.n} 層 · 約 ${mp.min} 分`:`通關${MAPS[k-1].nm}後開放`}</small></span><i>${op?(cl?'<em class="ok">✓</em>':'')+(rw?'<em class="rw">★</em>':''):'🔒'}</i></button>`}).join('');
- const tiers=TIERS.map((T,k)=>k>to+1?'':`<button class="${k===t?'on':''} ${k>to?'lk':''}" data-t="${k}" ${k>to?'disabled':''} style="--tc:${T.c}">${k>to?'🔒 ':''}${T.k?T.k+' ':''}${T.nm}</button>`).join('');
- const pens=TIERS.slice(1,t+1).map((T,k)=>`<span style="color:${T.c}" class="${k+1===t?'nw':''}">${T.p}</span>`).join('');
- const rws=[];for(let k=0;k<=t;k++)if(!claimed(m,k))rws.push(rewardText(cellReward(m,k)));
- let ng=0;for(let a=1;a<=MAPN;a++)for(let b=0;b<TIERS.length;b++)if(claimed(a,b))ng++;
- o.innerHTML=`<div class="card"><span class="ver">v${__VER__}</span><h2>${h.nm}</h2><div class="ty">Lv ${hlv(H)} · 碎片 ${fmt(S.shards)} · 星塵 ${fmt(S.dust)}</div>${lastBox()}
-  <div class="mp">${maps}</div>
-  <div class="chips tr">${tiers}</div>
-  <div class="ti"><div>${tierLine(t)}</div>${pens?`<div class="pn">${pens}</div>`:''}${rws.length?`<div class="rwl">★ 首通 ${rws.join('、')}</div>`:''}</div>
-  <div class="row"><button class="btn s" id="ggrid">首通獎勵 ${ng}/${MAPN*TIERS.length}</button><span style="flex:1"></span><span class="ty">自動重開</span><button class="tg ${S.auto?'on':''}" id="atg"></button></div>
-  <button class="btn" id="go" style="width:100%;margin-top:14px">${autoT>0?`${Math.ceil(autoT)} 秒後開始`:'開始'}</button></div>`;
- const tr=o.querySelector('.tr'),on=tr.querySelector('.on');if(on)tr.scrollLeft=on.offsetLeft-tr.offsetLeft-(tr.clientWidth-on.offsetWidth)/2;
- $('go').onclick=()=>{autoT=0;startRun(m,t)};
- o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.pick[H]={m:+b.dataset.m,t};save();showOv()});
- o.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.pick[H]={m,t:+b.dataset.t};save();showOv()});
- $('ggrid').onclick=()=>{ovGrid=true;showOv()};
- $('atg').onclick=()=>{S.auto=!S.auto;save();if(!S.auto)autoT=0;showOv();syncBtns()};
+function bindStage(){
+ const car=$('car'),cs=[...car.children];
+ const center=(k,sm)=>{const e=cs[k-1];car.scrollTo({left:e.offsetLeft-(car.clientWidth-e.offsetWidth)/2,behavior:sm?'smooth':'auto'})};
+ center(sel.m,false);renderSel();
+ let tm=0;car.onscroll=()=>{clearTimeout(tm);tm=setTimeout(()=>{const mid=car.scrollLeft+car.clientWidth/2;let b=1,bd=1e9;cs.forEach((e,i)=>{const d=Math.abs(e.offsetLeft+e.offsetWidth/2-mid);if(d<bd){bd=d;b=i+1}});
+  if(b!==sel.m){sel={m:b,t:firstOpenT(S.hero,b,sel.t)};if(mapOpen(b))S.pick[S.hero]={...sel},save();renderSel()}},90)};
+ cs.forEach((e,i)=>e.onclick=()=>{if(i+1!==sel.m)center(i+1,true)});
+ document.querySelectorAll('.cdots i').forEach(e=>e.onclick=()=>center(+e.dataset.d,true));
+ document.querySelectorAll('.snav button').forEach(b=>b.onclick=()=>hooks.go(b.dataset.v));
+ $('ggrid').onclick=()=>showOv('grid');
+ $('atg').onclick=()=>{S.auto=!S.auto;save();if(!S.auto)autoT=0;$('atg').classList.toggle('on',S.auto);syncBtns()};
+ $('go').onclick=()=>{if(!cellOpen(S.hero,sel.m,sel.t))return;autoT=0;startRun(sel.m,sel.t)};
+}
+export function showOv(mode){
+ const o=$('ov');o.style.display='flex';$('v-run').classList.add('ovon');
+ if(!mode)mode=LAST&&!LAST.seen?'res':S.sq.length?'story':'stage';ovMode=mode;
+ if(mode!=='grid')sel=pick();
+ o.className='ov '+mode;
+ if(mode==='res'){o.innerHTML=resHtml();const done=()=>{LAST.seen=true};$('rsel').onclick=()=>{done();autoT=0;showOv()};$('go').onclick=()=>{done();autoT=0;pickRun()};return}
+ if(mode==='story'){const id=S.sq[0];o.innerHTML=storyHtml(id);$('snext').onclick=()=>{storySeen(id);save();showOv()};return}
+ if(mode==='grid'){o.innerHTML=`<div class="card">${gridHtml()}</div>`;$('gback').onclick=()=>showOv('stage');
+  o.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const[m,t]=b.dataset.g.split(',').map(Number);S.pick[S.hero]={m,t};save();showOv('stage')});return}
+ o.innerHTML=stageHtml();bindStage();
 }
 export const pickRun=()=>{const p=pick();startRun(p.m,p.t)};
 export function syncBtns(){$('b-spd').textContent='×'+S.spd;$('b-auto').textContent='自動';$('b-auto').classList.toggle('on',!!S.auto)}
