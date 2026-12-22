@@ -44,10 +44,10 @@ G=null,P={},LAST=null,autoT=0;
 export const XKEYS=Object.keys(XN);
 // 基石的好處與代價：x_ 鍵小於 1（受到的傷害、敵人速度則是大於 1）或一般鍵為負，算代價
 const isCost=(k,v)=>k==='x_taken'||k==='x_enemyspd'?v>1:k.startsWith('x_')?v<1:v<0;
-// 英雄印記的倍率：一般點 ×2/3/4，重要天賦 ×1.8/2.6/3.2，3 星再多一條小效果；精通 3 星 ×1.5，基石代價 −25%/−50%、3 星好處 +25%
+// 英雄印記的倍率：一般點 ×2/3/4，重要天賦 ×2/3/4，3 星再多一條小效果；精通 3 星 ×1.5，基石代價 −25%/−50%、3 星好處 +25%
 // 數量類的數值放大後取整數
 const INTS=new Set(['proj','pierce','chain','minion','socket','orb_bonus','meteor','sklv']);
-const IMPF={s:[1,2,3,4],n:[1,1.8,2.6,3.2]};
+const IMPF={s:[1,2,3,4],n:[1,2,3,4]};
 export function calcP(){
  P={};for(const k in ST)P[k]=0;for(const k of XKEYS)P[k]=1;
  const addSt=(st,f=1)=>{for(const[k,v]of st){const m=typeof f==='function'?f(k,v):f;if(k.startsWith('x_'))P[k]*=1+(v-1)*m;else P[k]+=INTS.has(k)?Math.round(v*m):v*m}};
@@ -116,7 +116,7 @@ const lvFor=D=>LVT[Math.min(D,15)]+Math.max(0,D-15)*2;
 export function startRun(m,t){
  const h=HE[S.hero];m=m??1;t=t||0;const mp=MAPS[m],D=mp?mp.L0:1;
  G={m,T:t,Lend:mp?mp.L0+mp.n-1:0,bossN:0,Hz:[],win:0,t:0,lt:0,bossUp:0,d0:D-1,d:D-1,L:D,lv:1,xp:0,kills:0,alloc:new Set([0]),E:[],Pj:[],Bo:[],Fx:[],Pt:[],Del:[],Gr:[],Mn:[],slots:[],slotN:1,emptyT:null,eliteT:20,spawnAcc:0,shards:0,bossKill:0,newUnl:[],emb:0,ekill:0,burn:0,sur:0,hm:1,dead:false,expQ:[],mhp:0,hp:0,gmat:0,mods:[],mv:{spd:0,rng:0,elite:0,hp:0,dmg:0,bomb:0,cnt:0},lvAt:{},thr:0,cz:{contact:0,ranged:0,bomb:0,boss:0,fire:0},cheated:false,surge:false,silent:false,met:{},pts:0,dice:R()*1.5,dust:0,rw:1,shB:1,offer:null,trans:0,aw:0,ah:0,ax:0,ay:0,vx:0,vy:0,Dn:[],shake:0};setArena(hooks.aspect?hooks.aspect():0);
- G.rw=1+0.2*t;
+ G.rw=1+0.2*t;G.oic=impCap(S.hero);
  G.slots.push(newSlot(h.sig));
  recalc();
  G.pts=ML('pts')*2;spendPts();recalc();
@@ -458,6 +458,6 @@ export function endRun(){
  const lv=S.lvl[h]||(S.lvl[h]={});for(const k in g.lvAt)lv[k]=Math.max(lv[k]||0,g.lvAt[k]);
  const ohl=hlv(h);S.hxp[h]=(S.hxp[h]||0)+g.t/60*(1+0.1*layer);
  let cz='contact';for(const k in g.cz)if(g.cz[k]>g.cz[cz])cz=k;
- LAST={t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,gl,boss:g.bossKill,unl:g.newUnl,rec,cause:g.win?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,hup:hlv(h)>ohl};
+ LAST={t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,gl,boss:g.bossKill,unl:g.newUnl,rec,cause:g.win?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,hup:hlv(h)>ohl,ipt:impCap(h)-(g.oic||0)};
  save();autoT=S.auto?3:0;hooks.showOv();
 }

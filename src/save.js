@@ -2,7 +2,6 @@
 import './state.js';
 import { HE } from './skills.js';
 import { BASE_SU, MAPN, MAPS, claim, mapDone, mc } from './maps.js';
-import { IMP_CAP } from './talents.js';
 import { storyAdd } from './story.js';
 
 // ================= 存檔 =================
@@ -14,6 +13,8 @@ export const ML=id=>S.meta[id]||0;
 // 天賦樹改版：舊路線、精通、星核孔與共鳴孔的選擇失效
 if(S.treeV!==5){S.routes={};S.mast={};S.gsock={};S.rsock={};S.imp={};delete S.route;S.treeV=5}
 // 星塵改制：傷害、生命改成每級 ×1.05、最多 20 級；星圖擴展改成通關地圖開放。超出的等級與星圖擴展退還星塵
+// 印記規則改了：已放的印記退回重放
+if(S.impV!==2){S.imp={};S.impV=2}
 if(S.metaV!==2){const oc=l=>Math.round(6+4*Math.pow(l,1.6));
  for(const k of['dmg','hp']){const l=S.meta[k]||0;for(let i=20;i<l;i++)S.dust+=oc(i);if(l>20)S.meta[k]=20}
  const mp=S.meta.map||0;for(let i=0;i<mp;i++)S.dust+=[40,150,400][i];delete S.meta.map;S.metaV=2}
@@ -34,9 +35,11 @@ export const fav=id=>S.fav.includes(id);
 // 第 4、5 環：通關午夜帶、超深淵帶後開放
 export const ringCap=()=>3+(mapDone(3)?1:0)+(mapDone(5)?1:0);
 export const hlv=h=>Math.min(50,Math.floor(Math.sqrt((S.hxp[h]||0)/2)));
-// 英雄印記：每級 1 點，最多 30 點
+// 英雄印記：跟著這位英雄的進度慢慢拿，最多 25 點
+// 英雄等級每 5 級 1 點（10）＋ 無光通關一張地圖 1 點（5）＋ 最高通關光譜每級 1 點（10）
 export const imp=h=>S.imp[h]||(S.imp[h]={});
-export const impCap=h=>Math.min(IMP_CAP,hlv(h));
+export const impSrc=h=>{const c=mc(h).slice(1);return[Math.floor(hlv(h)/5),c.filter(x=>x>=0).length,Math.max(0,...c)]};
+export const impCap=h=>impSrc(h).reduce((a,b)=>a+b,0);
 export const impUsed=h=>Object.values(imp(h)).reduce((a,b)=>a+b,0);
 export const bestL=h=>S.best[h]||0;
 export const spdList=()=>Object.values(S.best).some(b=>b>=6)?[1,2,4,8]:[1,2,4];

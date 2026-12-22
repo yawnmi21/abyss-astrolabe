@@ -125,7 +125,7 @@ export function tInfo(){
   extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助（效果 ${resPct()}%，同一種只能插一個孔）</div><div class="bt">${own.map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
  // 英雄印記
  const it=IMPT[n.t];if(it){const cap=impCap(h),left=cap-impUsed(h),mx=it==='h'?IMP_HERO:3,cost=it==='h'?IMP_HERO:1;
-  const nxt={s:['','效果 ×2','效果 ×3','效果 ×4'],n:['','效果 ×1.8','效果 ×2.6','效果 ×3.2，再多一條小效果'],k:['','代價 −25%','代價 −50%','好處 +25%'],m:['','開放第 5 個選項','可以同時選 2 個','選的效果 ×1.5'],h:['','喚醒']}[it];
+  const nxt={s:['','效果 ×2','效果 ×3','效果 ×4'],n:['','效果 ×2','效果 ×3','效果 ×4，再多一條小效果'],k:['','代價 −25%','代價 −50%','好處 +25%'],m:['','開放第 5 個選項','可以同時選 2 個','選的效果 ×1.5'],h:['','喚醒']}[it];
   const cur=it==='h'?(ist?1:0):ist,next=it==='h'?(ist?null:nxt[1]):ist<3?nxt[ist+1]:null;
   extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">英雄印記 ${it==='h'?(ist?'已喚醒':'未喚醒'):'★'.repeat(ist)+'☆'.repeat(3-ist)} · 剩 ${left}/${cap} 點${next?`<br><span style="color:#c7c7cc">下一${it==='h'?'步':'星'}：${next}（${cost} 點）</span>`:''}</div><div class="bt">${next?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>${it==='h'?'喚醒':'加一星'}</button>`:''}${cur?`<button class="btn s" id="idn">${it==='h'?'取消喚醒':'減一星'}</button>`:''}</div>`}
  // 星核孔：插入星核

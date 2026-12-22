@@ -108,6 +108,6 @@ export const TAGCL = [['ring', 'phys'], ['proj', 'chain'], ['fire', 'light'], ['
 export const SKAFF = { fire: 0, phys: 0, light: 1, cold: 2, chaos: 3 };
 // 星核升級改用星核材料（首領掉落）
 export const glyphMat = l => 2 * l + 1;
-// 英雄印記：每個節點最多 3 星；本命節點喚醒一次要 3 點
-export const IMP_CAP = 30, IMP_HERO = 3;
+// 英雄印記：每個節點最多 3 星；本命節點喚醒一次要 2 點
+export const IMP_HERO = 2;
 export const IMPT = { small: 's', star: 's', root: 's', worm: 's', note: 'n', fork: 'n', prism: 'n', key: 'k', mast: 'm', hero: 'h' };

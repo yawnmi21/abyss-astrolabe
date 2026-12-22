@@ -6,9 +6,9 @@ hooks.showOv = () => {};
 // full：模擬養成完的帳號（地圖全通關、英雄 30 級、印記與共鳴孔照推薦放）
 export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, tier = 0, lvl = null, full = false, cleared = 0, route = null } = {}) {
   S.hero = hero; S.meta = { ...meta }; S.unl = [...SKK, ...SUK]; S.glyphs = { ...glyphs }; S.gsock = {}; S.imp = {}; S.rsock = {}; S.rsel = {};
-  if (full) cleared = 5;
-  S.mc = cleared ? { [hero]: [0, ...[1, 2, 3, 4, 5].map(m => (m <= cleared ? 0 : -1))] } : {};
-  S.hxp = full ? { [hero]: 2 * 30 * 30 } : {};
+  // 養成完：英雄 50 級、地圖與光譜全通關 → 印記 25 點
+  S.mc = full ? { [hero]: [0, 10, 10, 10, 10, 10] } : cleared ? { [hero]: [0, ...[1, 2, 3, 4, 5].map(m => (m <= cleared ? 0 : -1))] } : {};
+  S.hxp = full ? { [hero]: 5000 } : {};
   if (full) autoImp(hero, []);
   const rt = route || recommend(hero, routeN); S.routes = { [hero]: [rt, [], []] };
   if (full) { autoImp(hero, rt); autoRes(hero, rt); }
