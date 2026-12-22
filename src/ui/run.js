@@ -127,6 +127,7 @@ export function hud(){
  $('xpb').firstChild.style.width=(G.xp/xpNeed(G.lv)*100)+'%';
  const sub=[];
  if(S.hero==='ash')sub.push(G.burn?`<b style="color:#ff9f0a">焚身 ${Math.ceil(G.burn)}</b>`:`餘燼 ${G.emb}/10`);
+ if(S.hero==='blood')sub.push(`<span style="color:#ff375f">血誓 ${Math.floor(G.bst||0)}</span>`);
  if(S.hero==='twin')sub.push(P.twin_both?'日月同輝':Math.floor(G.t/10)%2===0?'☀ 日相':'☾ 月相');
  if(G.surge)sub.push('<b style="color:#ff453a">深淵潮</b>');
  if(G.mods.length)sub.push(`詞綴 ${G.mods.length}`);

@@ -219,6 +219,7 @@ export function kill(e,ef){
  const g=G;g.kills++;g.xp+=e.xp*(1+P.xp/100);
  if(S.hero==='ash'&&!g.burn&&++g.ekill>=25-P.emb_need){g.ekill=0;if(++g.emb>=10){g.emb=0;g.burn=8+P.burn_dur;toast('焚身','#ff9f0a')}}
  // shortcut: 擊殺回復每秒上限 2% 最大生命，避免高擊殺數直接無敵
+ if(S.hero==='blood')g.bst=Math.min(100+P.blood_cap,(g.bst||0)+1);
  const kh=(S.hero==='blood'?0.3+P.blood_heal:0)+P.onkill_heal;if(kh>0&&g.khb<g.mhp*0.02){const v=Math.min(g.mhp*kh/100,g.mhp*0.02-g.khb);g.khb+=v;g.hp=Math.min(g.mhp,g.hp+v)}
  if(ef!==0&&R()*100<P.explode+(ef?ef.explode:0))g.expQ.push(e);
  if(ef&&ef.kcast&&R()*100<ef.kcast&&g.kq.length<4)g.kq.push(ef.sl);
@@ -323,7 +324,7 @@ export function syncMinions(){
   for(let j=0;j<n;j++)keep.push(mine[j]||{si:i,x:(R()-.5)*40,y:(R()-.5)*40,cd:0,tg:null})});
  G.Mn=keep;
 }
-export const spdB=()=>P.aspd+(G.burn?50:0)+(S.hero==='blood'&&G.hp<G.mhp*.5?P.blood_spd:0);
+export const spdB=()=>P.aspd+(G.burn?50:0)+(S.hero==='blood'&&(G.bst||0)>=80?P.blood_spd:0);
 export function cdOf(sl){const ef=sl.ef;return SK[sl.id].cd*ef.cd/(1+(spdB()+ef.spd)/100)*(1-Math.min(60,P.cdr)/100)}
 // 施放：計數（疊勢）、脈衝（以你為中心的技能 0.4 秒後再爆一次）
 export function cast(sl,i){
@@ -395,8 +396,9 @@ export function step(dt){
  let hm=1,tk=1;
  if(S.hero==='ash'){tk*=1-0.04*g.emb;if(g.burn){hm*=2+P.burn_more/100;tk*=1-P.burn_dr/100}}
  const sun=Math.floor(g.t/10)%2===0,both=P.twin_both>0;
- if(S.hero==='twin'){if(sun||both)hm*=1.4+P.sun_more/100;if(!sun||both)tk*=0.7-P.moon_dr/100}
- if(S.hero==='blood')hm*=1+(0.6+P.blood_cap/100)*(1-g.hp/g.mhp);
+ if(S.hero==='twin'){if(sun||both)hm*=1.8+P.sun_more/100;if(!sun||both)tk*=0.7-P.moon_dr/100}
+ // 血誓者：血誓每層更多 1%，生命越低再更多最多 60%
+ if(S.hero==='blood'){g.bst=Math.max(0,(g.bst||0)-3*dt);hm*=(1+g.bst/100)*(1+0.6*(1-g.hp/g.mhp));tk*=1-Math.min(0.3,g.bst*0.002)}
  tk*=P.x_taken;if(!g.mvg&&g.slots.some(s=>s.ef.still))tk*=0.7;if(!g.surge)tk*=1-Math.min(50,P.calm_dr)/100;
  g.hm=hm;
  // 生成：深淵潮每 90 秒的最後 30 秒
