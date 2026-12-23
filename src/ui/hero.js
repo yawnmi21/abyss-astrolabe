@@ -29,7 +29,7 @@ export function rHero(){
  const go=own?`<button class="btn go" data-hero="${k}" ${S.hero===k?'disabled':''}>${S.hero===k?'使用中':'選擇'}</button>`:`<button class="btn go" data-buy="${k}" ${pay?'':'disabled'}>${ok?`帶回 · ${cost.toLocaleString()} 碎片`:`先通關${MAPS[m].nm}`}</button>`;
  $('he').innerHTML=`<div class="hs ${own?'':'off'}" style="--hc:${h.c}">
   <div class="hart">${!own?LOCK:FULL[k]?`<img class="full" src="${FULL[k]}" alt="${h.nm}">`:ico('heroes',k+'_portrait',190)}</div>
-  <div class="hid"><small>${h.ti}</small><h2>${h.nm}</h2>${own?`<div>${tags(h)}</div><p>${h.qt.replace("，","，<br>")}</p>`:''}</div>${own?paths(k):''}</div>
+  <div class="hid"><small>${h.ti}</small><h2>${h.nm}</h2>${own?`<div>${tags(h)}</div><p>${h.qt.replace(/\n/g,'<br>')}</p>`:''}</div>${own?paths(k):''}</div>
  <div class="hrow">${Object.keys(HE).map(x=>`<button data-see="${x}" class="${x===k?'on':''} ${hown(x)?'':'off'}" style="--hc:${HE[x].c}" aria-label="${HE[x].nm}">${hown(x)?ico('heroes',x+'_portrait',46):LOCK}${x===S.hero?'<i></i>':''}</button>`).join('')}</div>
  <div class="box hinf" style="--hc:${h.c}"><h3>特質</h3><dl class="pts">${(own?h.pt:[h.pt[h.main||0]]).map(([t,x],i)=>own&&i>=traitN(k)?`<dt class="pl">${t}</dt><dd class="pl">Lv ${PT_LV[i]} 開放</dd>`:`<dt>${t}</dt><dd>${fx(x)}</dd>`).join('')}</dl>
   ${own?stats(k):`<div class="need"><span class="${ok?'ok':''}">通關${MAPS[m].nm}</span><span class="${S.shards>=cost?'ok':''}">碎片 ${Math.min(S.shards,cost).toLocaleString()} / ${cost.toLocaleString()}</span></div>`}</div>

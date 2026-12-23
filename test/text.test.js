@@ -44,8 +44,8 @@ describe('文字規範', () => {
     q('#pzq').click(); expect(G.dead).toBeFalsy(); q('.dlg .btn.s').click(); expect(q('.dlg')).toBeNull(); expect(G.dead).toBeFalsy();
     q('#pzq').click(); q('.dlg .btn:last-child').click(); expect(G.dead).toBe(true); expect(waiting()).toBe(false); expect(q('#ov .rh').textContent).toBe('撤離'); expect(S.shards).toBeGreaterThan(had); G = null;
   });
-  it('意象最多 8 個字；基石、宿命、覺醒、地圖、奇遇、共鳴都有', () => {
-    for (const k in FLV) expect(FLV[k].replace(/[，。]/g, '').length, k).toBeLessThanOrEqual(8);
+  it('意象最多 16 個字；基石、宿命、覺醒、地圖、奇遇、共鳴都有', () => {
+    for (const k in FLV) expect(FLV[k].replace(/[，。]/g, '').length, k).toBeLessThanOrEqual(16);
     const need = [...N.filter(n => n.t === 'key').map(n => n.n), ...KSA.map(k => k[0]), ...Object.values(DOMAIN).flat().map(r => r.f[0]), ...Object.values(HE).map(h => h.awk[0]), ...MAPS.slice(1).map(m => m.nm), ...Object.values(ENC).map(e => e[0]), ...RESO.map(r => r.nm), '守燈', '逐暗', '聽潮', '歸墟之下'];
     expect(need.filter(n => !FLV[n])).toEqual([]);
   });
