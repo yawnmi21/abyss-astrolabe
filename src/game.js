@@ -518,8 +518,8 @@ const GEN=new Set(['dmg','aspd','crit','critm','x_dmg','layer_more','cdr','supam
 function nval(st,tg){let v=0;for(const[k]of st){if(DEF.has(k))v+=2.4;else if(k.startsWith('mn_')||k==='tt_dur')v+=tg.includes('minion')?1:0;else if(GEN.has(k))v+=1;else if(tg.some(t=>k==='dmg_'+t||k==='x_'+t)||(k==='dmg_elem'||k==='x_elem')&&tg.some(t=>EL.has(t))||k===({proj:'proj',chain:'chain',minion:'minion',area:'area',ring:'area',orbit:'area'})[tg[0]]||k==='lum2'&&tg[0]!=='proj'||k===(tg[0]==='proj'?'projdmg':'near')||tg[0]==='ring'&&(k==='bld_ring'||k==='ring4'||k==='x_near'))v+=1}return v}
 // base：已點亮的節點，推薦只往外接，不用付錢退點
 export function recommend(hero,n,base=[]){
- const hs=HE[hero].sec,sig=HE[hero].sig,tg=SK[sig].tags,al=new Set([0,...base]),out=[...base],hasG=Object.keys(S.glyphs).length>0;
- while(out.length<n){
+ const hs=HE[hero].sec,sig=HE[hero].sig,tg=SK[sig].tags,al=new Set([0,...base]),out=[...base],gn=Object.keys(S.glyphs).length;
+ while(out.length<n){const hasG=out.filter(i=>N[i].t==='glyph').length<gn;
   const dist=new Map(),prev=new Map(),q=[];for(const s of al){dist.set(s,0);q.push(s)}
   let best=null,bs=1e9;
   for(let i=0;i<q.length;i++){const x=q[i],d=dist.get(x);if(d>60)break;

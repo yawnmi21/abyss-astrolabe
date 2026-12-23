@@ -8,7 +8,7 @@ import { starters } from '../game.js';
 import { FORMT, ROLE } from '../notes.js';
 import { GOAL_MAX, solve } from '../route.js';
 import { DOMAIN, FIMP, dimp } from '../domain.js';
-import { canImp, freePts, impPath, keepValid, lightTo, lightUp, optCost, refund, refundOf, resetAll, resetCost, swap, swapOf, syncRun, talPts, trimImp } from '../talent.js';
+import { canImp, freePts, impPath, impStep, keepValid, lightTo, lightUp, optCost, refund, refundOf, resetAll, resetCost, swap, swapOf, syncRun, talPts, trimImp } from '../talent.js';
 import { SEC, W8, secAng } from '../sectors.js';
 import { descStat, flv, fx } from '../text.js';
 import { BAND, CL, CORE, EDGES, HKN, MUT, N, ORB, RING_WHY, TR, TYN, abMax, bfsPath, blockWhy, kAlt, kOf, ndesc, nmOf, optLock, optsOf, clOf, lumOf, lumSel, resPct, tagOf } from '../tree.js';
@@ -128,7 +128,7 @@ export function drawTree(){
  if(z<0.2){tx.font=`bold ${22/z}px sans-serif`;SEC.forEach((s,i)=>{const a=secAng(i),r=2150+CORE;tx.fillStyle=s.c+'cc';tx.fillText(s.n,Math.cos(a)*r,Math.sin(a)*r)})}
  tx.textAlign='left';tx.textBaseline='alphabetic';
  const lum=lumOf(rt.length?new Set(rt):al,S.hero);
- $('tpts').innerHTML=`${AFF.map((A,i)=>`<b style="color:${A.c}">${A.n} ${lum[i]}</b>`).join(' ')} <br>天賦點 <b style="color:${freePts(S.hero)?'#ffd60a':'#fff'}">${freePts(S.hero)}</b> · 已點 ${al.size-1}/${talPts(S.hero)} · 印記 ${impUsed(S.hero)}/${impCap(S.hero)}`;
+ $('tpts').innerHTML=`${AFF.map((A,i)=>`<b style="color:${A.c}">${A.n} ${lum[i]}</b>`).join(' ')} <br>天賦 <b style="color:${freePts(S.hero)?'#ffd60a':'#fff'}">${al.size-1}/${talPts(S.hero)}</b> · 印記 ${impUsed(S.hero)}/${impCap(S.hero)}`;
  rAct();
 }
 // 沒選節點時，底部顯示這張藍圖現在能做的事
@@ -176,12 +176,12 @@ export function tInfo(){
  if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(unl);
   extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助 · 效果 ${resPct()}%</div><div class="bt">${own.map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
  // 英雄印記
- const it=canImp(n)?IMPT[n.t]:0,ip=it&&impPath(h,n.id);if(it){const cap=impCap(h),left=cap-impUsed(h),cost=ip?ip.length-1+impCost(ist+1):0;
+ const it=canImp(n)?IMPT[n.t]:0,ip=it&&impPath(h,n.id);if(it){const cap=impCap(h),left=cap-impUsed(h),all=ip?ip.length-1+impCost(ist+1):0,part=all>left&&left>0&&ip&&ip.length>1,cost=part?left:all;
   const nxt={s:['','效果 ×2','效果 ×3','效果 ×4'],n:['','效果 ×2','效果 ×3','效果 ×4・多一條小效果'],k:['','代價 −25%','代價 −50%','好處 +25%'],m:['','開放第 5 個選項','同時選 2 個','選的效果 ×1.5']}[it];
   const next=n.hk?n.hk==='f'?`傷害與生命 ×${(FIMP**(ist+1)).toFixed(2)}`:`效果 ×${dimp(ist+1)}`:ist<3?nxt[ist+1]:null;
   // 拿掉最後一星時，後面接不上的會一起退
   const idn=ist===1?(()=>{const o=imp(h),b=impUsed(h);S.imp[h]={...o};delete S.imp[h][n.id];trimImp(h);const r=b-impUsed(h);S.imp[h]=o;return r})():1;
-  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">英雄印記 ${n.hk?`${ist} 星`:'★'.repeat(ist)+'☆'.repeat(3-ist)} · 剩 ${left}/${cap} 點${next?`<br><span style="color:#c7c7cc">${ip?`下一星：${next}${ip.length>1?` · 路上還差 ${ip.length-1} 星`:''}`:'先點亮這個天賦'}</span>`:''}</div><div class="bt">${next&&ip?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>${ip.length>1?'一路加星':'加一星'} · ${cost} 點</button>`:''}${ist?`<button class="btn s" id="idn">減一星${idn>1?` · 連後面共退 ${idn} 點`:''}</button>`:''}</div>`}
+  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">英雄印記 ${n.hk?`${ist} 星`:'★'.repeat(ist)+'☆'.repeat(3-ist)} · 剩 ${left}/${cap} 點${next?`<br><span style="color:#c7c7cc">${ip?`下一星：${next}${ip.length>1?` · 路上還差 ${ip.length-1} 星`:''}`:'先點亮這個天賦'}</span>`:''}${next&&ip&&all>left?`<br><span style="color:#c7c7cc">還差 ${all-left} 點・每 5 級、無光通關、提高光譜各給 1 點</span>`:''}</div><div class="bt">${next&&ip?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>${part?'先往這裡加星':ip.length>1?'一路加星':'加一星'} · ${cost} 點</button>`:''}${ist?`<button class="btn s" id="idn">減一星${idn>1?` · 連後面共退 ${idn} 點`:''}</button>`:''}</div>`}
  // 星核孔：插入星核
  if(n.t==='glyph'){const gs=S.gsock[h]||{},own=Object.keys(S.glyphs).filter(g=>S.glyphs[g]>0);
   extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${glyphText(g,lv)}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">還沒有星核 · 到「星核」頁鑄造</div>`}
@@ -196,7 +196,7 @@ export function tInfo(){
  el.querySelectorAll('[data-ka]').forEach(b=>b.onclick=()=>{const o=(S.kalt||(S.kalt={}))[h]||(S.kalt[h]={});if(b.dataset.ka==='1')o[n.id]=1;else delete o[n.id];live()});
  el.querySelectorAll('[data-mu]').forEach(b=>b.onclick=()=>{const ms=S.msock[h]||(S.msock[h]={});if(b.dataset.mu)ms[n.id]=b.dataset.mu;else delete ms[n.id];live()});
  el.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const rk=S.rsock[h]||(S.rsock[h]={});if(b.dataset.rs)rk[n.id]=b.dataset.rs;else delete rk[n.id];live()});
- if($('iup'))$('iup').onclick=()=>{const o=imp(h);if(!ip||impCap(h)-impUsed(h)<ip.length-1+impCost(ist+1))return;for(const i of ip)o[i]=(o[i]||0)+1;live()};
+ if($('iup'))$('iup').onclick=()=>{const o=imp(h);for(const i of impStep(h,n.id))o[i]=(o[i]||0)+1;live()};
  if($('idn'))$('idn').onclick=()=>{const o=imp(h);if(o[n.id]<=1){delete o[n.id];trimImp(h)}else o[n.id]--;live()};
  el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{const gs=S.gsock[h]||(S.gsock[h]={});if(b.dataset.gl)gs[n.id]=b.dataset.gl;else delete gs[n.id];live()});
  if($('tlit'))$('tlit').onclick=act(()=>lightTo(n.id));

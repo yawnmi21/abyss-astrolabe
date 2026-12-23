@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { autoImp, hooks, recommend, startRun } from '../src/game.js';
 import { hlv, impCap, impUsed, lit, lvInfo, lvNeed, route, setRoute, spdList } from '../src/save.js';
-import { extraPts, freePts, impPath, keepValid, lightTo, lightUp, lvPts, refund, refundOf, resetAll, resetCost, swap, swapOf, talPts, trimImp } from '../src/talent.js';
+import { extraPts, freePts, impPath, impStep, keepValid, lightTo, lightUp, lvPts, refund, refundOf, resetAll, resetCost, swap, swapOf, talPts, trimImp } from '../src/talent.js';
 import { N, bfsPath } from '../src/tree.js';
 hooks.showOv = () => {};
 beforeEach(() => { S.hero = 'ash'; S.meta = {}; S.mc = {}; S.abyss = {}; S.hxp = {}; S.tal = {}; S.frs = {}; S.routes = {}; S.rsel = {}; S.mast = {}; S.imp = {}; S.dust = 0; G = null; });
@@ -73,6 +73,15 @@ describe('英雄印記沿路徑放', () => {
     S.imp.ash = { [a]: 1, [b]: 1, [c]: 2, [f]: 3 }; trimImp('ash'); expect(impUsed('ash')).toBe(7);
     delete S.imp.ash[b]; trimImp('ash'); expect(S.imp.ash).toEqual({ [a]: 1 });
     S.imp.ash = { [a]: 1, [b]: 1, [c]: 2, [f]: 3 }; S.dust = 1e6; refund(b); expect(S.imp.ash).toEqual({ [a]: 1 });
+  });
+});
+describe('印記點數不夠走完整條路', () => {
+  it('先加靠核心的前幾顆，不會超過點數', () => {
+    const at = hk => N.find(n => n.hk === hk && n.hr === 0 && !n.hb).id, [a, b, c, f] = ['a', 'b', 'c', 'f'].map(at);
+    S.imp.ash = {}; S.mc = {}; S.tal.ash = [a, b, c, f];
+    S.hxp.ash = 140; const cap = impCap('ash'); expect(cap).toBe(4); expect(impStep('ash', f)).toEqual([a, b, c, f]);
+    S.imp.ash = { [a]: cap - 2 }; expect(cap - impUsed('ash')).toBe(2); expect(impStep('ash', f)).toEqual([b, c]);
+    S.hxp.ash = 0; S.imp.ash = {}; expect(impStep('ash', f)).toEqual([]); expect(impStep('ash', a)).toEqual([]);
   });
 });
 describe('自動印記', () => {

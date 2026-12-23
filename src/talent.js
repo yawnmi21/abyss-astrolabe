@@ -1,6 +1,6 @@
 'use strict';
 import './state.js';
-import { hlv, imp, lit, route, save, setLit, setRoute } from './save.js';
+import { hlv, imp, impCap, impCost, impUsed, lit, route, save, setLit, setRoute } from './save.js';
 import { abBest, mc } from './maps.js';
 import { N, bfsPath, blocked } from './tree.js';
 import { IMPT } from './talents.js';
@@ -41,6 +41,8 @@ export function impPath(h,id,im=imp(h)){
  while(q.length){const x=q.shift();for(const y of N[x].adj){const d=D.get(x)+need(y);if(!on.has(y)||d>=(D.get(y)??1e9))continue;D.set(y,d);prev.set(y,x);need(y)?q.push(y):q.unshift(y)}}
  const p=[id];for(let x=prev.get(id);x;x=prev.get(x))if(need(x))p.unshift(x);return p;
 }
+// 這次實際能加的節點：點數不夠走完整條路時，先加靠核心的前幾顆
+export function impStep(h,id){const p=impPath(h,id),left=impCap(h)-impUsed(h);if(!p)return[];return p.length>1?p.slice(0,Math.max(0,left)):impCost((imp(h)[id]||0)+1)<=left?p:[]}
 // 接不上的印記拿掉，點數自動退回
 export function trimImp(h){
  const im=imp(h),on=new Set(lit(h)),ok=new Set([0]);for(const x of ok)for(const y of N[x].adj)if(on.has(y)&&(im[y]||!canImp(N[y])))ok.add(y);

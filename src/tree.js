@@ -151,6 +151,15 @@ export const N=[],CL=[];
   at(N.find(n=>n.hk==='w'),102,247.5*Math.PI/180);
   for(const n of N)if(n.s>=0){const r=Math.hypot(n.x,n.y),f=(r+CORE)/r;n.x*=f;n.y*=f}
   for(const b of BAND){b[0]+=CORE;b[1]+=CORE}TR.forEach((r,i)=>{TR[i]=r+CORE})}
+ const segD=(p,a,b)=>{const x=b.x-a.x,y=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y)));return Math.hypot(a.x+t*x-p.x,a.y+t*y-p.y)};
+ // 補孔：每個扇區第 2、3、5 環各一個星核孔，第 3、4 環各一個共鳴孔；放在同一環最空的位置，加在最後，原本節點的編號不變
+ for(let s=0;s<8;s++)for(const[t,rs,nm,g]of[['glyph',[2,3,5],'星核孔','核'],['res',[3,4],'共鳴孔','鳴']])for(const r of rs){
+  if(N.some(n=>n.t===t&&n.s===s&&n.r===r))continue;
+  let b=null,bd=-1;const[r0,r1]=BAND[r-1],nr=N.filter(n=>Math.abs(n.r-r)<2&&[0,1,7].includes((n.s-s+8)%8));
+  for(let i=1;i<8;i++)for(let j=1;j<24;j++){const a=secAng(s)+(j/24-.5)*W8,p={x:Math.cos(a)*(r0+(r1-r0)*i/8),y:Math.sin(a)*(r0+(r1-r0)*i/8)};
+   let d=1e9;for(const n of nr){d=Math.min(d,dist(n,p));for(const y of n.adj)if(y>n.id)d=Math.min(d,1.6*segD(p,n,N[y]))}if(d>bd){bd=d;b=p}}
+  const h=add({...b,s,r,t,n:uniq(`${SEC[s].n}之${nm}`),st:[],g});
+  link(h,N.filter(o=>o.s===s&&o.r===r&&(o.t==='star'||o.t==='small')).reduce((x,o)=>dist(o,h)<dist(x,h)?o:x))}
  // 星核孔：預先算好半徑內的節點，計算時不用每次掃全樹
  const RMAX=glyphR(GLYPH_MAX);
  for(const g of N)if(g.t==='glyph'){g.near=[];for(const o of N){const d=Math.hypot(o.x-g.x,o.y-g.y);if(d<=RMAX&&o!==g)g.near.push([o.id,d])}}

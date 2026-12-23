@@ -15,7 +15,8 @@ describe('天賦樹', () => {
     for (const n of N) ty[n.t] = (ty[n.t] || 0) + 1;
     console.log('節點', N.length, JSON.stringify(ty), '星座', CL.length);
     expect(N.length).toBeGreaterThanOrEqual(1393); expect(N.length).toBeLessThan(1600); expect(ty.note).toBe(95);
-    expect(ty.gate).toBe(5); expect(ty.res).toBe(8); expect(ty.hero).toBe(16); expect(ty.glyph).toBe(16);
+    for (let s = 0; s < 8; s++) for (const [t, rs] of [['glyph', [2, 3, 5]], ['res', [3, 4]]]) expect(N.filter(n => n.s === s && n.t === t).map(n => n.r).sort()).toEqual(rs);
+    expect(ty.gate).toBe(5); expect(ty.res).toBe(16); expect(ty.hero).toBe(16); expect(ty.glyph).toBe(24);
     // 標籤星座：每扇區 2 座
     expect(CL.filter(c => c.st.some(([k]) => k.startsWith('tlv_') || k.startsWith('tsk_'))).length).toBe(16);
   });

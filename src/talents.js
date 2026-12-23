@@ -121,6 +121,14 @@ export const GLYPH = {
   prism: { nm: '稜晶', c: -1, base: ['crit', 8, 1.5], per: ['critm', 3], thr: [15, [['crit', 10], ['critm', 80]]] },
   abyss: { nm: '深淵', c: -1, base: ['layer_more', 4, 0.5], per: null, thr: [12, [['layer_hp', 5]]] },
   bulwark: { nm: '堡壘', c: 0, base: ['armor', 12, 2], per: ['armor', 0.6], thr: [10, [['x_taken', 0.8]]] },
+  blade: { nm: '刃心', c: 0, base: ['x_near', 1.15, 0.04], per: ['near', 2], thr: [10, [['x_near', 1.25]]] },
+  arrow: { nm: '流矢', c: 1, base: ['x_proj', 1.15, 0.04], per: ['dmg_proj', 2], thr: [10, [['proj', 1]]] },
+  frost: { nm: '霜魄', c: 2, base: ['dmg_cold', 25, 5], per: ['dmg_cold', 2.5], thr: [10, [['chill', 20]]] },
+  clock: { nm: '時輪', c: 2, base: ['area', 12, 2], per: ['aspd', 1], thr: [10, [['cdr', 12]]] },
+  venom: { nm: '蝕毒', c: 3, base: ['dmg_chaos', 25, 5], per: ['dmg_chaos', 2.5], thr: [10, [['weaken', 6]]] },
+  host: { nm: '群魂', c: 3, base: ['dmg_minion', 25, 5], per: ['dmg_minion', 2.5], thr: [10, [['minion', 1]]] },
+  marrow: { nm: '血髓', c: 0, base: ['hp%', 20, 4], per: ['hp%', 1.5], thr: [10, [['leech', 0.5]]] },
+  fortune: { nm: '福星', c: -1, base: ['shard', 20, 5], per: ['shard', 1.5], thr: [12, [['bossdrop', 25]]] },
 };
 // 星核沒有等級上限；影響半徑到 GLYPH_MAX 級為止（節點的鄰居表只算到這裡）
 export const GLYPH_MAX = 10;
