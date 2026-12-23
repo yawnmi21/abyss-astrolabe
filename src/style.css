@@ -322,3 +322,4 @@ button.lk::after{content:'';position:absolute;inset:0}
 @media(max-height:775px){.hpa{display:none}}
 /* 詞綴三張卡：標題從同一條線開始 */
 #offer .oc button{display:flex;flex-direction:column;justify-content:flex-start}.btn.s{min-width:34px}
+#skoffer .pki{display:flex;gap:6px;margin-top:4px}

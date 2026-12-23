@@ -1,6 +1,6 @@
 'use strict';
 import '../state.js';
-import { LAMP, lampN, mareCap, mareN, markCap, marks, ENC, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, leaveEnc, openBox, resoAfter, starable, supTo, embCap, flushOffers, hooks, phLen, pickSk, freeRR, rerollSk, rrCost, setArena, sockets, startRun, swapSlot, toast, xpNeed, zone } from '../game.js';
+import { ENC, LAMP, LAYER, PICKS, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, embCap, flushOffers, freeRR, hooks, lampN, leaveEnc, mareCap, mareN, markCap, marks, openBox, phLen, pickPrep, pickSk, rerollSk, resoAfter, rrCost, setArena, sockets, starable, startRun, supTo, swapSlot, toast, xpNeed, zone } from '../game.js';
 import { fav, hlv, save, spdList, unl } from '../save.js';
 import { BAN, HE, PACT, PACT_MAX, SK, SU } from '../skills.js';
 import { abMax } from '../tree.js';
@@ -285,9 +285,13 @@ const drawEnc=el=>{const e=G.enc,[nm,d]=ENC[e.k];el.style.display='block';
  el.innerHTML=`<div class="oh"><b>${nm}</b><span class="ty">${e.k==='ship'?`星屑 ${G.xs}`:'奇遇'}</span></div>${flv(nm)}<p class="sub">${fx(d)}</p><div class="sc">${rows.join('')}</div><div class="of"><button class="btn s" id="enx">離開</button>${e.k==='box'?'<button class="btn s p" id="eno">打開</button>':''}</div>`;
  $('enx').onclick=leaveEnc;if($('eno'))$('eno').onclick=openBox;
  el.querySelectorAll('.sk,.by').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(e.k==='altar')bleed(i);else if(!buyGem(i))toast('星屑不夠','#ff9f0a',1)})};
-hooks.drawSk=()=>{const el=$('skoffer'),s=G&&G.sko;if(G&&G.enc&&!G.dead&&!s)return drawEnc(el);if(!s||G.dead){el.style.display='none';return}
+// 歸墟出發：有上次的寶石盤時，先問要重選還是沿用
+const drawPrep=el=>{el.style.display='block';
+ el.innerHTML=`<div class="oh"><b>第 ${G.L} 層 · 出發</b><span class="ty">Lv ${G.lv}</span></div><div class="sc"><div class="skw"><button class="sk" data-p="0"><span class="sx"><b>精選 ${PICKS} 次</b><small>先選主技能，再選輔助 · 其餘自動配</small></span></button></div><div class="skw"><button class="sk" data-p="1"><span class="sx"><b>沿用上次</b><small>上次在這一層的寶石盤</small><span class="pki">${G.prep.kit.sl.filter(s=>SK[s.id]).map(s=>ico('skills',s.id,32)).join('')}</span></span></button></div></div>`;
+ el.querySelectorAll('.sk').forEach(b=>b.onclick=()=>pickPrep(+b.dataset.p))};
+hooks.drawSk=()=>{const el=$('skoffer'),s=G&&G.sko;if(G&&G.prep&&G.prep.ask&&!G.dead)return drawPrep(el);if(G&&G.enc&&!G.dead&&!s)return drawEnc(el);if(!s||G.dead){el.style.display='none';return}
  const c=rrCost(),left=G.oq.length;el.style.display='block';
- el.innerHTML=`<div class="oh"><b>${s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map((c,i)=>cardRow(c,i)).join('')}</div><div class="of"><button class="btn s" id="skb">寶石盤</button><span class="ty">${left?`後面還有 ${left} 次`:''}</span>${left>2?'<button class="btn s" id="ska">其餘自動</button>':''}<button class="btn s" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`星屑 ${c}`:`免費 ${freeRR()-G.rr}`}</button></div>`;
+ el.innerHTML=`<div class="oh"><b>${G.prep?`精選寶石 ${PICKS-left}/${PICKS}`:s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map((c,i)=>cardRow(c,i)).join('')}</div><div class="of"><button class="btn s" id="skb">寶石盤</button><span class="ty">${left&&!G.prep?`後面還有 ${left} 次`:''}</span>${left>2?'<button class="btn s" id="ska">其餘自動</button>':''}<button class="btn s" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`星屑 ${c}`:`免費 ${freeRR()-G.rr}`}</button></div>`;
  el.querySelectorAll('.sk').forEach(b=>b.onclick=()=>pickSk(+b.dataset.i));el.querySelectorAll('.bx').forEach(b=>b.onclick=()=>banSk(+b.dataset.b));
  if($('ska'))$('ska').onclick=flushOffers;
  $('skr').onclick=rerollSk;$('skb').onclick=()=>$('b-pz').click()};
