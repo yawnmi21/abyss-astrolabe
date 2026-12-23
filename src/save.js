@@ -1,6 +1,6 @@
 'use strict';
 import './state.js';
-import { DECK_MAX, DECK_N, HE, SKK, SUK, deckLv, deckMul } from './skills.js';
+import { DECK_MAX, DECK_N, HE, PT_LV, SKK, SUK, deckLv, deckMul } from './skills.js';
 import { BASE_SK, BASE_SU, MAPN, MAPS, cellReward, claim, mapDone, mc } from './maps.js';
 import { storyAdd } from './story.js';
 
@@ -64,6 +64,8 @@ export const setLit=(h,a)=>{S.tal[h]=a};
 export const lvNeed=L=>L<30?2+0.5*L:L<60?17+1.6*(L-30):65*Math.pow(1.09,L-60);
 export const lvInfo=h=>{let x=S.hxp[h]||0,l=0;for(;;){const n=lvNeed(l);if(x<n)return{lv:l,cur:x,need:n};x-=n;l++}};
 export const hlv=h=>lvInfo(h).lv;
+// 已開放幾個特質
+export const traitN=h=>{const l=hlv(h);return PT_LV.filter((x,i)=>i<HE[h].pt.length&&l>=x).length};
 // 帶回英雄：先通關對應的地圖（任何英雄都算），再花碎片
 export const hown=h=>S.hown.includes(h);
 export function buyHero(h){const u=HE[h].un;if(hown(h)||!mapDone(u[0])||S.shards<u[1])return false;S.shards-=u[1];S.hown.push(h);storyAdd('h_'+h);save();return true}

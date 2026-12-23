@@ -1,6 +1,6 @@
 'use strict';
 import '../state.js';
-import { ENC, LAMP, LAYER, PICKS, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, embCap, flushOffers, freeRR, hooks, lampN, leaveEnc, mareCap, mareN, markCap, marks, openBox, phLen, pickPrep, pickSk, rerollSk, resoAfter, rrCost, setArena, sockets, starable, startRun, supTo, swapSlot, toast, xpNeed, zone } from '../game.js';
+import { ENC, LAMP, LAYER, PICKS, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, embCap, flushOffers, freeRR, hooks, lampN, leaveEnc, mareCap, mareN, markCap, marks, openBox, phLen, pickPrep, pickSk, rerollSk, resoAfter, rrCost, setArena, sockets, starable, startRun, supTo, swapSlot, toast, tr, xpNeed, zone } from '../game.js';
 import { fav, hlv, save, spdList, unl } from '../save.js';
 import { BAN, HE, PACT, PACT_MAX, SK, SU } from '../skills.js';
 import { abMax } from '../tree.js';
@@ -149,12 +149,12 @@ export function hud(){
  $('hpb').firstChild.style.width=Math.max(0,G.hp/G.mhp*100)+'%';$('hpb').lastChild.textContent=`${fmt(Math.max(0,G.hp))} / ${fmt(G.mhp)}${G.sh>=1?` +${fmt(G.sh)}`:''}`;
  $('xpb').firstChild.style.width=(G.xp/xpNeed(G.lv)*100)+'%';
  const sub=[];
- if(S.hero==='lamp')sub.push(`<span style="color:#ffd60a">燈火 ${lampN()}/${LAMP}</span>`);
- if(S.hero==='sleep')sub.push(`<span style="color:#7fd3ff">${P.f_lord?`夢主 ×${G.lord||0}`:`夢魘 ${mareN()}/${mareCap()}`}</span>`);
- if(S.hero==='walk')sub.push(`<span style="color:#8fabff">刻痕 ${marks()}/${markCap()}</span>`);
+ if(S.hero==='lamp'&&tr(2))sub.push(`<span style="color:#ffd60a">燈火 ${lampN()}/${LAMP}</span>`);
+ if(S.hero==='sleep'&&tr(1))sub.push(`<span style="color:#7fd3ff">${P.f_lord?`夢主 ×${G.lord||0}`:`夢魘 ${mareN()}/${mareCap()}`}</span>`);
+ if(S.hero==='walk'&&tr(1))sub.push(`<span style="color:#8fabff">刻痕 ${marks()}/${markCap()}</span>`);
  if(S.hero==='ash')sub.push(P.f_ever?'<b style="color:#ff9f0a">長明</b>':G.burn?`<b style="color:#ff9f0a">焚身 ${Math.ceil(G.burn)}</b>`:`餘燼 ${G.emb}/${embCap()}`);
- if(S.hero==='blood')sub.push(`<span style="color:#ff375f">血誓 ${Math.floor(G.bst||0)}</span>`);
- if(S.hero==='twin')sub.push(P.f_sun?'☀ 永晝':P.f_moon?'☾ 永夜':G.sunOn&&G.moonOn?'日月同輝':(G.sunOn?'☀ 日相 ':'☾ 月相 ')+Math.ceil(phLen()-(G.pt||0)));
+ if(S.hero==='blood'&&tr(2))sub.push(`<span style="color:#ff375f">血誓 ${Math.floor(G.bst||0)}</span>`);
+ if(S.hero==='twin')sub.push(P.f_sun?'☀ 永晝':P.f_moon?'☾ 永夜':G.sunOn&&G.moonOn?'日月同輝':(G.sunOn?'☀ 日相 ':G.moonOn?'☾ 月相 ':'☾ 等待 ')+Math.ceil(phLen()-(G.pt||0)));
  if(G.surge)sub.push('<b style="color:#ff453a">深淵潮</b>');
  if(G.ero>0)sub.push(`<b style="color:#ff453a">侵蝕 ${Math.round(G.ero*8)}%</b>`);
  sub.push(`星屑 ${G.xs}`);
@@ -191,7 +191,7 @@ function resHtml(){
  const L=LAST,mp=MAPS[L.m],w=L.win,ex=[];
  if(w&&w.got.length)ex.push(`<span style="color:#30d158">首通 ${w.got.join('、')}</span>`);if(w&&w.open.length)ex.push(`<span style="color:#5ac8fa">開放 ${w.open.join('、')}</span>`);
  if(w&&w.nh.length)ex.push(`<span style="color:#ffd60a">${w.nh.map(k=>`${HE[k].nm} 可以帶回 · ${HE[k].un[1].toLocaleString()} 碎片`).join('、')}</span>`);
- if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.dkU&&L.dkU.up)ex.push(`<span style="color:#ff9f0a">星譜 ${L.dkU.i+1} 升到 Lv ${L.dkU.lv}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.tp>0)ex.push(`<span style="color:#6cf2a0">天賦點 +${L.tp}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
+ if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.dkU&&L.dkU.up)ex.push(`<span style="color:#ff9f0a">星譜 ${L.dkU.i+1} 升到 Lv ${L.dkU.lv}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.ntr&&L.ntr.length)ex.push(`<span style="color:#ffd60a">特質 ${L.ntr.join('、')}</span>`);if(L.tp>0)ex.push(`<span style="color:#6cf2a0">天賦點 +${L.tp}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
  const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`歸墟之下 · 第 ${L.layer} 層${L.pn?` · 契約 ${L.pn}`:''}${L.ab||L.abp?' · 新紀錄':''}`;
  return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':L.quit?'撤離':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>
  <div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>

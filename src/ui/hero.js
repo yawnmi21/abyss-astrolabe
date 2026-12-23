@@ -1,11 +1,11 @@
 'use strict';
 import '../state.js';
-import { buyHero, chase, hlv, hown, impCap, impUsed, lit, lvInfo, save } from '../save.js';
+import { buyHero, chase, hlv, hown, impCap, impUsed, lit, lvInfo, save, traitN } from '../save.js';
 import { DLV, DOMAIN } from '../domain.js';
 import { N } from '../tree.js';
 import { MAPN, MAPS, mapDone, mc, topTier } from '../maps.js';
 import { talPts } from '../talent.js';
-import { HE, SK } from '../skills.js';
+import { HE, PT_LV, SK } from '../skills.js';
 import { TAGN, fx } from '../text.js';
 import { showOv } from './run.js';
 import { $, ask, ico } from '../util.js';
@@ -14,7 +14,7 @@ import { $, ask, ico } from '../util.js';
 // 全身立繪：art/full/<英雄>.webp；還沒有圖的先放大頭圖示
 const FULL={};{const f=import.meta.glob('../../art/full/*.webp',{eager:true,query:'?url',import:'default'});for(const p in f)FULL[p.match(/([^/]+)\.webp$/)[1]]=f[p]}
 let see=null;// 正在看哪一位（不一定是使用中的）
-// 還沒帶回的不放圖，只放鎖頭；能力也只寫第一項
+// 還沒帶回的不放圖，只放鎖頭；特質也只寫一個
 const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6zM12 14.5v2"/></svg>';
 const tags=h=>[SK[h.sig].nm,...(h.aff.length?h.aff.map(t=>TAGN[t]):['最多的共鳴']).map(x=>x+' +2')].map(x=>`<span class="tag">${x}</span>`).join('');
 function stats(k){const li=lvInfo(k),tt=topTier(k),n=mc(k).slice(1).filter(x=>x>=0).length;
@@ -28,7 +28,7 @@ export function rHero(){
   <div class="hart">${!own?LOCK:FULL[k]?`<img class="full" src="${FULL[k]}" alt="${h.nm}">`:ico('heroes',k+'_portrait',190)}</div>
   <div class="hid"><small>${h.ti}</small><h2>${h.nm}</h2>${own?`<div>${tags(h)}</div><p>${h.qt.replace("，","，<br>")}</p>`:''}</div>${own?paths(k):''}</div>
  <div class="hrow">${Object.keys(HE).map(x=>`<button data-see="${x}" class="${x===k?'on':''} ${hown(x)?'':'off'}" style="--hc:${HE[x].c}" aria-label="${HE[x].nm}">${hown(x)?ico('heroes',x+'_portrait',46):LOCK}${x===S.hero?'<i></i>':''}</button>`).join('')}</div>
- <div class="box hinf" style="--hc:${h.c}"><h3>特質</h3><dl class="pts">${(own?h.pt:h.pt.slice(0,1)).map(([t,x])=>`<dt>${t}</dt><dd>${fx(x)}</dd>`).join('')}</dl>
+ <div class="box hinf" style="--hc:${h.c}"><h3>特質</h3><dl class="pts">${(own?h.pt:[h.pt[h.main||0]]).map(([t,x],i)=>own&&i>=traitN(k)?`<dt class="pl">${t}</dt><dd class="pl">Lv ${PT_LV[i]} 開放</dd>`:`<dt>${t}</dt><dd>${fx(x)}</dd>`).join('')}</dl>
   ${own?stats(k):`<div class="need"><span class="${ok?'ok':''}">通關${MAPS[m].nm}</span><span class="${S.shards>=cost?'ok':''}">碎片 ${Math.min(S.shards,cost).toLocaleString()} / ${cost.toLocaleString()}</span></div>`}</div>
  <div class="hgo">${go}</div>`;
 }
