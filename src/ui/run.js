@@ -32,7 +32,15 @@ export const EIMG={n:'normal',fast:'fast',tank:'tank',rng:'ranged',bomb:'bomb'};
 const GLOW={};
 export function glow(c){let o=GLOW[c];if(!o){o=GLOW[c]=document.createElement('canvas');o.width=o.height=64;const g=o.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,c);r.addColorStop(0.25,c);r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}return o}
 const gl=(c,x,y,r,a)=>{cx.globalAlpha=a;cx.drawImage(glow(c),x-r,y-r,r*2,r*2)};
+// 首領預兆：外框標出範圍，裡面的紅色填滿時就打下來
+function drawTl(z,sc){const k=1-z.t/z.T;cx.save();cx.translate(z.x,z.y);cx.strokeStyle=z.bolt?'#ffd60a':'#ff4d6a';cx.fillStyle=z.bolt?'#ffd60a':'#ff2d55';cx.lineWidth=2/sc;
+ if(z.k==='c'){cx.globalAlpha=0.14;cx.beginPath();cx.arc(0,0,z.r,0,7);cx.fill();cx.globalAlpha=0.9;cx.stroke();cx.globalAlpha=0.32;cx.beginPath();cx.arc(0,0,z.r*k,0,7);cx.fill()}
+ else{const L=Math.hypot(z.dx,z.dy);cx.rotate(Math.atan2(z.dy,z.dx));cx.globalAlpha=0.14;cx.fillRect(0,-z.r,L,z.r*2);cx.globalAlpha=0.9;cx.strokeRect(0,-z.r,L,z.r*2);cx.globalAlpha=0.32;cx.fillRect(0,-z.r,L*k,z.r*2)}
+ cx.restore();cx.globalAlpha=1}
+// 首領頭上的字與殼：破綻、詠唱、閉殼
+const bossSay=e=>e.wkT>G.t?['破綻','#6ee7a0']:e.act===3&&e.cs?['詠唱','#ffd60a']:e.shl>0?['閉殼','#9fc4e8']:null;
 export function drawEnemy(e,sc){
+ if(e.ty==='lure'){cx.globalCompositeOperation='lighter';gl('#ffe08a',e.x,e.y,46+6*Math.sin(G.t*6),0.8);gl('#ffffff',e.x,e.y,14,1);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.fillStyle='rgba(0,0,0,.75)';cx.fillRect(e.x-14,e.y-24,28,4);cx.fillStyle='#ffe08a';cx.fillRect(e.x-14,e.y-24,28*Math.max(0,e.hp/e.mhp),4);return}
  if(e.k){cx.globalCompositeOperation='lighter';gl(e.k===2?'#ff2d55':'#d4a514',e.x,e.y,e.r*2.6,e.k===2?0.5+0.2*Math.sin(G.t*6):0.35);cx.globalCompositeOperation='source-over';cx.globalAlpha=1}
  cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(e.x,e.y+e.r*0.8,e.r,e.r*0.4,0,0,7);cx.fill();
  cx.save();cx.translate(e.x,e.y);cx.rotate(Math.atan2(-e.y,-e.x));
@@ -46,6 +54,7 @@ export function drawEnemy(e,sc){
  cx.restore();
  if(e.shd>0){cx.strokeStyle='#7cc4ff';cx.lineWidth=2.5;cx.beginPath();cx.arc(e.x,e.y,e.r+3,-1.57,-1.57+6.283*e.shd/e.mshd);cx.stroke()}
  if(e.k===1||e.af){cx.strokeStyle=e.af==='護盾'?'#5ac8fa':e.af==='分裂'?'#30d158':e.af==='再生'?'#ff375f':e.af==='疾速'?'#fff':'#d4a514';cx.lineWidth=2;cx.setLineDash([4,3]);cx.lineDashOffset=-G.t*20;cx.beginPath();cx.arc(e.x,e.y,e.r+5,0,7);cx.stroke();cx.setLineDash([])}
+ {const s=e.k===2&&bossSay(e);if(s){if(e.shl>0||e.wkT>G.t){cx.strokeStyle=s[1];cx.lineWidth=(e.shl>0?5:2.5)/sc;cx.beginPath();cx.arc(e.x,e.y,e.r+6,0,7);cx.stroke()}cx.font='700 12px -apple-system,sans-serif';cx.textAlign='center';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.85)';cx.strokeText(s[0],e.x,e.y+e.r+20);cx.fillStyle=s[1];cx.fillText(s[0],e.x,e.y+e.r+20)}}
  if(e.nm){cx.font='700 12px -apple-system,sans-serif';cx.textAlign='center';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.85)';cx.strokeText(e.nm,e.x,e.y-e.r-17);cx.fillStyle='#ffb3c1';cx.fillText(e.nm,e.x,e.y-e.r-17)}
  if(e.k){const w=e.k===2?e.r*3:e.r*2;cx.fillStyle='rgba(0,0,0,.75)';cx.fillRect(e.x-w/2,e.y-e.r-12,w,5);cx.fillStyle=e.k===2?'#ff2d55':'#ffb340';cx.fillRect(e.x-w/2,e.y-e.r-12,w*Math.max(0,e.hp/e.mhp),5)}
 }
@@ -92,6 +101,7 @@ export function drawRun(rdt){
  // 光環：英雄身邊一圈淡淡的光
  const AC={fireaura:'255,122,69',frostaura:'159,232,255',stormaura:'255,214,10'};
  for(const sl of G.slots)if(sl.ar&&AC[sl.id]){const p=0.5+0.5*Math.sin(G.t*3);cx.fillStyle=`rgba(${AC[sl.id]},${0.05+0.03*p})`;cx.strokeStyle=`rgba(${AC[sl.id]},${0.25+0.15*p})`;cx.lineWidth=2/sc;cx.beginPath();cx.arc(0,0,sl.ar,0,7);cx.fill();cx.stroke()}
+ for(const z of G.Tl)drawTl(z,sc);
  for(const e of G.E)drawEnemy(e,sc);
  // 詛咒（紫）、腐化（綠）、印記（白色準星）
  for(const e of G.E){if(e.hp<=0)continue;const r=e.r+5;
@@ -135,7 +145,7 @@ export function drawRun(rdt){
  if(G.trans>0){const k=G.trans/1.4;cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=Math.sin(k*Math.PI)*0.6;cx.fillStyle='#000';cx.fillRect(0,0,w,h);cx.globalAlpha=Math.min(1,k);cx.strokeStyle='#bf5af2';cx.lineWidth=3;const R0=Math.hypot(w,h)/2;for(let j=0;j<4;j++){const r=(j*R0/4+(1-k)*R0)%R0;cx.beginPath();cx.arc(w/2,h/2,R0-r,0,7);cx.stroke()}cx.globalAlpha=1}
  cx.setTransform(DPR,0,0,DPR,0,0);
  // 午夜帶：只有英雄周圍看得清楚
- if(MAPS[G.m]&&MAPS[G.m].dark){const r0=230*sc,hx=w/2-G.ax*sc,hy=h/2-G.ay*sc,v=cx.createRadialGradient(hx,hy,r0*0.55,hx,hy,r0*1.6);v.addColorStop(0,'rgba(0,0,8,0)');v.addColorStop(1,'rgba(0,0,8,.82)');cx.fillStyle=v;cx.fillRect(0,0,w,h)}
+ if(MAPS[G.m]&&MAPS[G.m].dark){const r0=(G.E.some(e=>e.act===3&&e.cs)?150:230)*sc,hx=w/2-G.ax*sc,hy=h/2-G.ay*sc,v=cx.createRadialGradient(hx,hy,r0*0.55,hx,hy,r0*1.6);v.addColorStop(0,'rgba(0,0,8,0)');v.addColorStop(1,'rgba(0,0,8,.82)');cx.fillStyle=v;cx.fillRect(0,0,w,h)}
  // 螢幕邊緣：低血量紅暈、深淵潮紅框
  const lowHp=G.hp<G.mhp*0.35;
  if(lowHp||G.surge){const v=cx.createRadialGradient(w/2,h/2,Math.min(w,h)*0.35,w/2,h/2,Math.max(w,h)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,lowHp?`rgba(255,20,50,${0.35+0.15*Math.sin(t*8)})`:'rgba(255,40,40,.18)');cx.fillStyle=v;cx.fillRect(0,0,w,h)}
