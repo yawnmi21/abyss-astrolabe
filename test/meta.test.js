@@ -27,7 +27,7 @@ describe('存檔碼', () => {
     expect(readSave(enc({ hero: 'lamp' }))).toBeTruthy();
   });
   it('匯入會留一份原本的進度', () => {
-    S.shards = 7; const code = packSave(); S.shards = 99; rHelp(); document.querySelector('#hp [data-h="save"]').click(); document.getElementById('svt').value = code; document.getElementById('svi').click();
+    S.shards = 7; const code = packSave(); S.shards = 99; rHelp(); document.querySelector('#hp [data-h="set"]').click(); document.getElementById('svt').value = code; document.getElementById('svi').click();
     try { document.querySelector('.dlg .btn:last-child').click(); } catch (e) { /* jsdom 沒有 reload */ }
     expect(JSON.parse(localStorage.getItem(SAVE)).shards).toBe(7); expect(hasBak()).toBe(true); expect(JSON.parse(localStorage.getItem(SAVE + '-bak')).shards).toBe(99); localStorage.clear();
   });

@@ -6,7 +6,7 @@ import { $, mmss } from './util.js';
 import './text.js';
 import './sectors.js';
 import { SK } from './skills.js';
-import { save } from './save.js';
+import { opt, save } from './save.js';
 import './tree.js';
 import { TQ, hooks, startRun, step, waiting } from './game.js';
 import { freePts, trimImp } from './talent.js';
@@ -39,7 +39,7 @@ export function frame(now){
 }
 window.addEventListener('resize',()=>{treeDirty=true});
 // iOS 會直接凍結/關閉背景分頁：切走時先存檔
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});window.addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(opt('bg')&&VIEW==='run'&&!waiting())openPause();save()});window.addEventListener('pagehide',save);
 document.addEventListener('gesturestart',e=>e.preventDefault());
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 for(const h in S.imp)trimImp(h);// 以前可以隨處放的印記，接不上路徑的退回

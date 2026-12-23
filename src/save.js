@@ -7,7 +7,7 @@ import { storyAdd } from './story.js';
 // ================= 存檔 =================
 export const SAVE='abyss-astro-p1';
 S=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}})()||{};
-S=Object.assign({hero:'lamp',route:{},unl:[],fav:[],shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},mk:{},hxp:{},startD:{},runs:0,spd:1,dust:0,meta:{},pact:[],refine:{},mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0,tal:{},frs:{},ct:{},cx:{},hq:{},fg:[],autoP:false},S);
+S=Object.assign({hero:'lamp',route:{},unl:[],fav:[],shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},mk:{},set:{},hxp:{},startD:{},runs:0,spd:1,dust:0,meta:{},pact:[],refine:{},mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0,tal:{},frs:{},ct:{},cx:{},hq:{},fg:[],autoP:false},S);
 export const ML=id=>S.meta[id]||0;
 // 星譜：deck(h) 目前選的那副（沒選回傳 null）；收錄的寶石出現率提高，最多收錄 DECK_MAX 個
 export const decks=h=>S.decks[h]||(S.decks[h]=Array.from({length:DECK_N},()=>({sk:[],su:[],xp:0})));
@@ -66,6 +66,9 @@ export const save=()=>{if(wiped)return;try{localStorage.setItem(SAVE,JSON.string
 export const routes=h=>S.routes[h]||(S.routes[h]=[[],[],[]]);
 export const route=()=>routes(S.hero)[S.rsel[S.hero]||0];
 export const setRoute=a=>{routes(S.hero)[S.rsel[S.hero]||0]=a};
+// 設定：沒改過的用預設值。snd 音效 0～3；其他 0 關 1 開（fx 是 0 精簡 1 完整）
+const OPT={snd:1,vib:1,shk:1,dn:1,fx:1,bg:1};
+export const opt=k=>S.set[k]??OPT[k];
 export const unl=id=>S.unl.includes(id)||isSig(id);
 export const fav=id=>S.fav.includes(id);
 // 第 4、5 環：通關午夜帶、超深淵帶後開放

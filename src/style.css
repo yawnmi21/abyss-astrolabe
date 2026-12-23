@@ -339,3 +339,4 @@ button.ire::after{content:'';position:absolute;inset:0}
 .dx{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:2px 14px 14px}.dx div{padding:10px 6px;border-radius:10px;background:rgba(44,42,54,.5);text-align:center;min-width:0}.dx b{display:block;font-size:13px;font-weight:600;color:#77748a}.dx .on b{color:#ffd98a}.dx small{display:block;margin-top:3px;font-size:11px;line-height:1.35;color:var(--t2)}
 .hq h3 span{float:right;font-weight:400;font-size:11px}.qr{display:flex;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);font-size:14px}.qr b{font-weight:500;color:var(--t2);font-variant-numeric:tabular-nums}
 .vr{margin:4px 0 0;text-align:center}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 14px;border-top:1px solid var(--line);font-size:14px}.opt .seg{flex:0 0 58%;margin:0}.opt .seg button{height:36px;padding:0}

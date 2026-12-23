@@ -1,7 +1,7 @@
 'use strict';
 import '../state.js';
 import { ENC, LAMP, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, embCap, flushOffers, freeRR, hooks, lampN, leaveEnc, mareCap, mareN, markCap, marks, openBox, phLen, pickSk, rerollSk, resoAfter, rrCost, setArena, sockets, starable, startRun, supTo, swapSlot, toast, tr, xpNeed, zone } from '../game.js';
-import { fav, hlv, save, spdList, unl } from '../save.js';
+import { fav, hlv, opt, save, spdList, unl } from '../save.js';
 import { BAN, HE, PACT, PACT_MAX, SK, SU } from '../skills.js';
 import { abMax } from '../tree.js';
 import { MAPN, MAPS, MARK, TIERS, TMAX, abMarks, abPick, abyssOpen, cellOpen, cellReward, claimed, mapOpen, mc, rewardText, tierName } from '../maps.js';
@@ -84,7 +84,7 @@ export function drawRun(rdt){
  for(const[sx,sy,r,ph]of STARS){cx.globalAlpha=0.25+0.25*Math.sin(t*1.3+ph);cx.fillStyle='#cfd8ff';cx.fillRect((sx+.5)*w,(sy+.5)*h,r,r)}cx.globalAlpha=1;
  if(!G)return;
  if(w&&h)setArena(w/h);
- const sc=w/G.aw;G.shake=Math.max(0,G.shake-rdt*40);const sk=G.shake*(S.spd>1?0.5:1),ox=(Math.random()-.5)*sk,oy=(Math.random()-.5)*sk;
+ const sc=w/G.aw;G.shake=Math.max(0,G.shake-rdt*40);const sk=opt('shk')?G.shake*(S.spd>1?0.5:1):0,ox=(Math.random()-.5)*sk,oy=(Math.random()-.5)*sk;
  cx.setTransform(DPR*sc,0,0,DPR*sc,DPR*(w/2-G.ax*sc+ox),DPR*(h/2-G.ay*sc+oy));
  // 場地邊界：一圈發光的符文框
  const W=G.aw/2,H=G.ah/2;cx.save();cx.translate(G.ax,G.ay);
@@ -129,6 +129,8 @@ export function drawRun(rdt){
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
  drawHero(sc);
  cx.globalCompositeOperation='lighter';
+ // 精簡特效：只留最新的 12 個
+ if(!opt('fx')&&G.Fx.length>12)G.Fx.splice(0,G.Fx.length-12);
  for(const f of G.Fx){f.t+=rdt;const k=f.t/f.l,a=Math.max(0,1-k);cx.globalAlpha=a;cx.strokeStyle=f.c;
   if(f.k==='line'){cx.lineWidth=7/sc;cx.globalAlpha=a*0.35;jag(f.pts,30);cx.stroke();cx.globalAlpha=a;cx.lineWidth=2/sc;cx.strokeStyle='#eaf6ff';jag(f.pts,22);cx.stroke();for(const[x,y]of f.pts)gl(f.c,x,y,16,a)}
   else if(f.k==='ray'){cx.globalAlpha=a*0.22;cx.fillStyle=f.c;cx.beginPath();cx.moveTo(f.x,f.y);cx.arc(f.x,f.y,f.r,f.a0-0.09,f.a0+0.03);cx.closePath();cx.fill()}
