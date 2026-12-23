@@ -28,7 +28,7 @@ export function rHero(){
   <div class="hart">${!own?LOCK:FULL[k]?`<img class="full" src="${FULL[k]}" alt="${h.nm}">`:ico('heroes',k+'_portrait',190)}</div>
   <div class="hid"><small>${h.ti}</small><h2>${h.nm}</h2>${own?`<div>${tags(h)}</div><p>${h.qt.replace("，","，<br>")}</p>`:''}</div>${own?paths(k):''}</div>
  <div class="hrow">${Object.keys(HE).map(x=>`<button data-see="${x}" class="${x===k?'on':''} ${hown(x)?'':'off'}" style="--hc:${HE[x].c}" aria-label="${HE[x].nm}">${hown(x)?ico('heroes',x+'_portrait',46):LOCK}${x===S.hero?'<i></i>':''}</button>`).join('')}</div>
- <div class="box hinf" style="--hc:${h.c}"><h3>${own?'天生能力 · 每局都有':'特色'}</h3><dl class="pts">${(own?h.pt:h.pt.slice(0,1)).map(([t,x])=>`<dt>${t}</dt><dd>${fx(x)}</dd>`).join('')}</dl>
+ <div class="box hinf" style="--hc:${h.c}"><h3>特質</h3><dl class="pts">${(own?h.pt:h.pt.slice(0,1)).map(([t,x])=>`<dt>${t}</dt><dd>${fx(x)}</dd>`).join('')}</dl>
   ${own?stats(k):`<div class="need"><span class="${ok?'ok':''}">通關${MAPS[m].nm}</span><span class="${S.shards>=cost?'ok':''}">碎片 ${Math.min(S.shards,cost).toLocaleString()} / ${cost.toLocaleString()}</span></div>`}</div>
  <div class="hgo">${go}</div>`;
 }
