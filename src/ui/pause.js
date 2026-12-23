@@ -2,13 +2,13 @@
 import '../state.js';
 import { endRun, hooks, moveSup, zone } from '../game.js';
 import { MAPS, tierName } from '../maps.js';
-import { SKV, boardHtml } from './skill.js';
+import { SKV, boardHtml, reportHtml } from './skill.js';
 import { $, ask, fmt, mmss } from '../util.js';
 
 // ================= 暫停：這局的寶石盤、共鳴、詞綴 =================
 const draw=()=>{const m=MAPS[G.m],el=$('pz'),y=el.firstChild?el.firstChild.scrollTop:0;
  el.innerHTML=`<div class="scroll"><div class="pzh"><b>${m?`${m.nm} ${G.L-m.L0+1}/${m.n}`:`歸墟之下 · 第 ${G.L} 層`}</b><span class="ty">${m?tierName(G.T):zone()[0]}</span></div>
- <div class="kv k3"><div>時間<b>${mmss(G.t)}</b></div><div>等級<b>${G.lv}</b></div><div>擊殺<b>${fmt(G.kills)}</b></div></div>${boardHtml()}</div>
+ <div class="kv k3"><div>時間<b>${mmss(G.t)}</b></div><div>等級<b>${G.lv}</b></div><div>擊殺<b>${fmt(G.kills)}</b></div></div>${G.t?reportHtml(G.ds,G.di):''}${boardHtml()}</div>
  <div class="pzf"><button class="btn s" id="pzq">結束這局</button><button class="btn" id="pzc">${G.t?'繼續':'出發'}</button></div>`;
  el.firstChild.scrollTop=y;
  $('pzc').onclick=closePause;

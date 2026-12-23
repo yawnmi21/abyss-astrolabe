@@ -185,7 +185,7 @@ const lvFor=D=>LVT[Math.min(D,15)]+Math.max(0,D-15)*2;
 // m=0 是無盡模式；L0 可指定起始層（歸墟之下從 ABL 開始）
 export function startRun(m,t,L0){
  const h=HE[S.hero];m=m??1;t=t||0;const mp=MAPS[m],D=mp?mp.L0:L0||1;
- G={m,T:t,tr:traitN(S.hero),Lend:mp?mp.L0+mp.n-1:0,bossN:0,Hz:[],win:0,t:0,lt:0,bossUp:0,d0:D-1,dl:mp?D-1:0,d:mp?0:D-1,L:D,lv:1,xp:0,kills:0,alloc:new Set([0,...lit(S.hero)]),E:[],Pj:[],Bo:[],Fx:[],Pt:[],Del:[],Gr:[],Mn:[],Tt:[],kq:[],tg:{},cc:0,vg:0,slots:[],slotN:1,bst:0,eliteT:20,spawnAcc:0,shards:0,bossKill:0,newUnl:[],emb:0,ekill:0,burn:0,sur:0,hm:1,dead:false,expQ:[],mhp:0,hp:0,gmat:0,mods:[],mv:{spd:0,rng:0,elite:0,hp:0,dmg:0,bomb:0,cnt:0},lvAt:{},thr:0,cz:{contact:0,ranged:0,bomb:0,boss:0,fire:0},cheated:false,surge:false,silent:false,met:{},dice:R()*1.5,hc:0,htT:0,dtg:Math.floor(R()*60),dust:0,rw:1,shB:1,offer:null,trans:0,aw:0,ah:0,ax:0,ay:0,vx:0,vy:0,Dn:[],shake:0};setArena(hooks.aspect?hooks.aspect():0);
+ G={ds:{},di:{},m,T:t,tr:traitN(S.hero),Lend:mp?mp.L0+mp.n-1:0,bossN:0,Hz:[],win:0,t:0,lt:0,bossUp:0,d0:D-1,dl:mp?D-1:0,d:mp?0:D-1,L:D,lv:1,xp:0,kills:0,alloc:new Set([0,...lit(S.hero)]),E:[],Pj:[],Bo:[],Fx:[],Pt:[],Del:[],Gr:[],Mn:[],Tt:[],kq:[],tg:{},cc:0,vg:0,slots:[],slotN:1,bst:0,eliteT:20,spawnAcc:0,shards:0,bossKill:0,newUnl:[],emb:0,ekill:0,burn:0,sur:0,hm:1,dead:false,expQ:[],mhp:0,hp:0,gmat:0,mods:[],mv:{spd:0,rng:0,elite:0,hp:0,dmg:0,bomb:0,cnt:0},lvAt:{},thr:0,cz:{contact:0,ranged:0,bomb:0,boss:0,fire:0},cheated:false,surge:false,silent:false,met:{},dice:R()*1.5,hc:0,htT:0,dtg:Math.floor(R()*60),dust:0,rw:1,shB:1,offer:null,trans:0,aw:0,ah:0,ax:0,ay:0,vx:0,vy:0,Dn:[],shake:0};setArena(hooks.aspect?hooks.aspect():0);
  G.rw=1+0.2*t;G.oic=impCap(S.hero);G.otp=talPts(S.hero);
  G.dkp=deckPool(S.hero);G.dki=G.dkp?S.dk[S.hero]:-1;G.ban=new Set();G.sko=null;G.oq=[];G.rr=0;G.xs=0;
  G.gem=0;G.pn=0;if(!m)for(const i of S.pact||[]){const c=PACT[i];if(!c)continue;G.pn++;if(c[1]in G.mv)G.mv[c[1]]+=c[2];else G['p_'+c[1]]=1;G.rw+=0.25;G.shB=(G.shB||0)+0.25}
@@ -298,7 +298,7 @@ export function dnum(e,v,cr){
  if(G.silent)return;const n=e.dn;if(n&&n.t<0.35){n.v+=v;n.cr=n.cr||cr;return}
  if(G.Dn.length<(cr||e.k===2?32:20))G.Dn.push(e.dn={x:e.x,y:e.y-e.r,v,t:0,cr,b:e.k===2})}
 // 點燃、中毒、流血、反傷每一幀都在扣，湊滿 0.5 秒才顯示一次
-const dotHit=(e,v)=>{e.hp-=v;e.da=(e.da||0)+v;if(!e.daT)e.daT=G.t+0.5;else if(e.daT<=G.t){dnum(e,e.da,false);e.da=e.daT=0}};
+const dotHit=(e,v,k)=>{G.ds[k]=(G.ds[k]||0)+Math.max(0,Math.min(v,e.hp));e.hp-=v;e.da=(e.da||0)+v;if(!e.daT)e.daT=G.t+0.5;else if(e.daT<=G.t){dnum(e,e.da,false);e.da=e.daT=0}};
 export function hit(e,base,sl,ef){
  if(e.hp<=0)return 0;
  const sk=SK[sl.id],fm=sk.tags[0],el=ef.cvt||sk.tags[1];const d=Math.hypot(e.x,e.y);const lc=Lc();
@@ -345,7 +345,7 @@ const nr=P.nr_wide?200:130;
  dnum(e,v,cr);
  if(P.cull&&e.k!==2&&e.hp-v<e.mhp*Math.min(20,P.cull)/100)v=Math.max(v,e.hp+(e.shd||0));
  G.hc++;let hv=v;if(e.shd>0&&!vd){const a=Math.min(e.shd,hv);e.shd-=a;hv-=a}
- e.hp-=hv;e.fl=0.08;
+ G.ds[sl.id]=(G.ds[sl.id]||0)+Math.min(hv,e.hp);e.hp-=hv;e.fl=0.08;
  const ae=ef.addel,ac=k=>ae===k?15:0;
  if(R()*100<P.ignite+ef.ign+ac('fire')+(P.ks_venom?20:0)){e.ig=3;e.igE=ef;e.igd=Math.max(e.igd,v*0.4/3*(1+(P.dot+P.ig_dmg)/100)*(P.ks_venom?2.5:1)*ef.igm);if(P.ig_ps&&R()*100<P.ig_ps)psn(e,v,ef)}
  if(sl.id==='nova'||R()*100<P.chill+ef.chill+ac('cold')){if(P.re_frz&&!e.fz1&&e.k!==2){e.fz1=1;e.frz=G.t+1;e.frE=ef}e.ch=2*(1+P.dur/100)}
@@ -753,13 +753,13 @@ export function step(dt){if(G.kitW){G.kitW=0;saveKit()}
  if(g.Fx.length>220)g.Fx.splice(0,g.Fx.length-220);
  if(!g.still)heroMove(dt);
  buildGrid();
- const es=P.x_enemyspd,stopT=P.ks_stop&&(g.t%15)<2||(g.stT||0)>g.t,cc=P.dot_crit&&!P.ks_venom?1+Math.min(100,P.dot_crit)/100*Math.min(1,(5+P.crit)/100)*(50+P.critm)/100:1,dk=e=>cc*(e.hp<e.mhp*0.5?1+P.dot_low/100:1);let elU=0;let sur=0,dmgIn=0;const cz=g.cz;for(const k in cz)cz[k]*=Math.pow(0.5,dt/2);
+ const es=P.x_enemyspd,stopT=P.ks_stop&&(g.t%15)<2||(g.stT||0)>g.t,cc=P.dot_crit&&!P.ks_venom?1+Math.min(100,P.dot_crit)/100*Math.min(1,(5+P.crit)/100)*(50+P.critm)/100:1,dk=e=>cc*(e.hp<e.mhp*0.5?1+P.dot_low/100:1);let elU=0;let sur=0,dmgIn=0;const cz=g.cz,hb=(k,v)=>{cz[k]+=v;g.di[k]=(g.di[k]||0)+v};for(const k in cz)cz[k]*=Math.pow(0.5,dt/2);
  for(const e of g.E){
   if(e.hp<=0)continue;e.age+=dt;if(e.k)elU=1;
-  if(e.ig>0){e.ig-=dt;e.iga=Math.min(10,(e.iga||0)+dt);dotHit(e,e.igd*(1+P.ig_ramp/100*e.iga)*dk(e)*dt);if(e.hp<=0){kill(e,null);continue}}
+  if(e.ig>0){e.ig-=dt;e.iga=Math.min(10,(e.iga||0)+dt);dotHit(e,e.igd*(1+P.ig_ramp/100*e.iga)*dk(e)*dt,'_ig');if(e.hp<=0){kill(e,null);continue}}
   else e.iga=0;
-  if(e.psT>g.t){dotHit(e,e.psd*e.psN*dk(e)*dt);if(e.hp<=0){kill(e,null);continue}}
-  if(e.bdT>g.t){dotHit(e,e.bdd*(e.bdN||1)*dk(e)*dt);if(e.hp<=0){kill(e,null);continue}}
+  if(e.psT>g.t){dotHit(e,e.psd*e.psN*dk(e)*dt,'_ps');if(e.hp<=0){kill(e,null);continue}}
+  if(e.bdT>g.t){dotHit(e,e.bdd*(e.bdN||1)*dk(e)*dt,'_bd');if(e.hp<=0){kill(e,null);continue}}
   if(e.reg)e.hp=Math.min(e.mhp,e.hp+e.mhp*e.reg*dt);
   if(e.ch>0)e.ch-=dt;if(e.sh>0)e.sh-=dt;if(e.fl>0)e.fl-=dt;
   if(e.rtT>g.t&&(e.rtK=(e.rtK||0)+dt)>=0.5){e.rtK=0;if(g.slots.includes(e.rtS)){hit(e,SK.rot.base*0.5,e.rtS,e.rtS.ef);if(e.hp<=0)continue}}
@@ -769,20 +769,20 @@ export function step(dt){if(G.kitW){G.kitW=0;saveKit()}
   if(e.enr&&(e.sum=(e.sum||0)+dt)>5){e.sum=0;adds(6)}
   const d=Math.hypot(e.x,e.y)||1;if(d<160)sur++;
   const stop=14+e.r;
-  if(P.ks_thorn&&d<=stop+2){dotHit(e,g.mhp*0.4*dt*(1+P.dmg/100));e.fl=.05;if(e.hp<=0){kill(e,null);continue}}
+  if(P.ks_thorn&&d<=stop+2){dotHit(e,g.mhp*0.4*dt*(1+P.dmg/100),'_th');e.fl=.05;if(e.hp<=0){kill(e,null);continue}}
   if(e.ty==='rng'&&d<230&&(e.fcd-=dt)<=0){e.fcd=2.5;const bs=g.T>=7?240:170;g.Bo.push({x:e.x,y:e.y,vx:-e.x/d*bs,vy:-e.y/d*bs,dmg:e.dmg*1.2})}
   // 自爆怪貼身後點燃 0.5 秒引信，原地爆炸；英雄走開就能躲掉
-  if(e.fz!=null){if((e.fz-=dt)<=0){if(d<e.r+44){const v=e.dmg*3;dmgIn+=v;cz.bomb+=v}e.hp=0;g.shake=Math.max(g.shake,8);g.Fx.push({k:'ring',x:e.x,y:e.y,r:44,c:'#ff9f0a',t:0,l:0.3,f:1});burst(e.x,e.y,'#ff9f0a',8)}continue}
+  if(e.fz!=null){if((e.fz-=dt)<=0){if(d<e.r+44){const v=e.dmg*3;dmgIn+=v;hb('bomb',v)}e.hp=0;g.shake=Math.max(g.shake,8);g.Fx.push({k:'ring',x:e.x,y:e.y,r:44,c:'#ff9f0a',t:0,l:0.3,f:1});burst(e.x,e.y,'#ff9f0a',8)}continue}
   if(d>stop){const v=e.spd*es*(e.ch>0?0.7:1)*(P.mu_weak&&e.cuT>g.t?0.6:1)*(P.ps_slow&&e.psT>g.t?1-Math.min(0.4,P.ps_slow*e.psN/100):1)*(e.ty==='rng'&&d<230?0.6:1)*dt;const mv=Math.min(v,d-stop);e.x-=e.x/d*mv;e.y-=e.y/d*mv}
   else if(e.ty==='bomb')e.fz=0.5;
-  else{const v=e.dmg*dt*(e.cuT>g.t?0.8:1);dmgIn+=v;if(e.k===2)cz.boss+=v;else cz.contact+=v}
+  else{const v=e.dmg*dt*(e.cuT>g.t?0.8:1);dmgIn+=v;hb(e.k===2?'boss':'contact',v)}
  }
  g.sur=sur;g.elU=elU;
- for(const z of g.Hz){z.t-=dt;if(z.x*z.x+z.y*z.y<z.r*z.r){const v=z.dmg*dt;dmgIn+=v;cz.fire+=v}}
+ for(const z of g.Hz){z.t-=dt;if(z.x*z.x+z.y*z.y<z.r*z.r){const v=z.dmg*dt;dmgIn+=v;hb('fire',v)}}
  g.Hz=g.Hz.filter(z=>z.t>0);
  // 環繞火球可以擋下遠程彈
  const obs=[];for(const sl of g.slots)if(sl.ob)for(const o of sl.ob)obs.push(o);
- for(const b of g.Bo){if(stopT)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x*b.x+b.y*b.y<196){const v=b.dmg*(1-Math.min(60,P.rng_dr)/100);dmgIn+=v;cz.ranged+=v;b.dead=1}else for(const o of obs)if((o[0]-b.x)**2+(o[1]-b.y)**2<196){b.dead=1;break}}
+ for(const b of g.Bo){if(stopT)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x*b.x+b.y*b.y<196){const v=b.dmg*(1-Math.min(60,P.rng_dr)/100);dmgIn+=v;hb('ranged',v);b.dead=1}else for(const o of obs)if((o[0]-b.x)**2+(o[1]-b.y)**2<196){b.dead=1;break}}
  g.Bo=g.Bo.filter(b=>!b.dead&&!outA(g,b,0));
  for(const e of g.E){if(e.hp<=0)continue;around(e.x,e.y,e.r,o=>{if(o===e)return;const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||.01,ov=e.r+o.r-d;if(ov>0){const p=ov*0.6;e.x+=dx/d*p;e.y+=dy/d*p}});clampE(g,e,e.r)}
  // 深淵侵蝕：第 20 層起
@@ -888,7 +888,7 @@ export function step(dt){if(G.kitW){G.kitW=0;saveKit()}
   if(gr.bh||gr.sl.ef.pull&&!gr.c)around(gr.x,gr.y,gr.r*1.3,e=>{const dx=gr.x-e.x,dy=gr.y-e.y,d=Math.hypot(dx,dy)||1;if(d<8)return;const v=Math.min(d,(e.k===2?25:110)*dt);e.x+=dx/d*v;e.y+=dy/d*v});if(gr.gw)gr.r=gr.r0*(1+0.6*(1-gr.t/gr.T));if(gr.tk<=0){gr.tk=0.25;around(gr.x,gr.y,gr.r,e=>{e.grT=g.t+0.4;hit(e,gr.b*0.25,gr.sl,gr.sl.ef)})}}
  g.Gr=g.Gr.filter(x=>x.t>0);
  let guard=0;while(g.expQ.length&&guard++<120){const e=g.expQ.shift();const dm=e.mhp*0.1;g.Fx.push({k:'ring',x:e.x,y:e.y,r:70,c:'#ff6b3d',t:0,l:0.25,f:1});
-  around(e.x,e.y,70,o=>{if(o.hp<=0)return;o.hp-=dm*(1+P.weaken/100)*(1-o.dr);o.fl=.08;if(o.hp<=0)kill(o,P.burst_chain?null:0)})}
+  around(e.x,e.y,70,o=>{if(o.hp<=0)return;const v=dm*(1+P.weaken/100)*(1-o.dr);g.ds._ex=(g.ds._ex||0)+Math.min(v,o.hp);o.hp-=v;o.fl=.08;if(o.hp<=0)kill(o,P.burst_chain?null:0)})}
  g.expQ.length=0;
  g.E=g.E.filter(e=>e.hp>0);
  if(g.rcl){g.rcl=0;recalc()}
@@ -934,6 +934,6 @@ export function endRun(){
  // 牌組經驗：用這副牌組打完一局 +1，每 5 分鐘再 +1
  let dkU=null;if(g.dki>=0){const d=decks(h)[g.dki],l0=deckLv(d);d.xp+=1+Math.floor(g.t/300);dkU={i:g.dki,lv:deckLv(d),up:deckLv(d)>l0}}
  g.sko=g.enc=g.prep=null;g.oq=[];if(hooks.drawSk)hooks.drawSk();
- LAST={dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,boss:g.bossKill,unl:g.newUnl,rec,quit:g.quit,cause:g.win||g.quit?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,ntr:HE[h].pt.slice(otr,traitN(h)).map(x=>x[0]),tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
+ LAST={ds:g.ds,di:g.di,dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,boss:g.bossKill,unl:g.newUnl,rec,quit:g.quit,cause:g.win||g.quit?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,ntr:HE[h].pt.slice(otr,traitN(h)).map(x=>x[0]),tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
  save();hooks.showOv();
 }

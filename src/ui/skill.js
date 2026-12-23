@@ -7,7 +7,7 @@ import { deck, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
 import { DECK_MAX, DECK_N, DECK_XP, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, refCost } from '../skills.js';
 import { RAR, TAGC, TAGN, flv, fx } from '../text.js';
-import { $, ask, ico, showOn } from '../util.js';
+import { $, ask, fmt, ico, showOn } from '../util.js';
 
 // ================= 技能畫面 =================
 export const SKV={tab:'main',tag:'all',onlyF:false,dsub:'sk',mv:''};
@@ -23,6 +23,12 @@ const mvBox=(s,i)=>{const[a,u]=SKV.mv.split(':');if(+a!==i||!a||!s.sup.includes(
 // 共鳴進度：有寶石的才列，顆數多的在前
 const resoBox=()=>{const l=resoN(G.slots).map((n,i)=>[n,RESO[i]]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]);
  return`<div class="box"><h3>標籤共鳴</h3>${l.map(([n,r])=>`<div class="li"><div class="m"><b style="color:${r.c}">${r.nm}</b> <span class="sub" style="display:inline">${r.tags.map(t=>TAGN[t]).join('、')} ${n} 顆</span>${flv(r.nm)}${r.d.map((d,j)=>`<small class="rz${j<resoLv(n)?' on':''}"><i>${RT[j]}</i>${d}</small>`).join('')}</div></div>`).join('')}</div>`};
+// 戰報：每個技能的傷害佔比、受傷來源
+const DOTN={_ig:'點燃',_ps:'中毒',_bd:'流血',_th:'反傷',_ex:'連環爆炸'},HURT={contact:'怪物貼身',ranged:'遠程怪',bomb:'自爆怪',boss:'首領',fire:'火池'};
+const share=(o,n)=>{const l=Object.entries(o).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),t=l.reduce((a,x)=>a+x[1],0),r=l.slice(0,n).map(([k,v])=>[k,v,v/t*100]);const m=l.slice(n).reduce((a,x)=>a+x[1],0);if(m)r.push(['',m,m/t*100]);return r};
+const pct=p=>p<1?'<1%':Math.round(p)+'%';
+export function reportHtml(ds,di){const d=share(ds,5),h=share(di,3);if(!d.length)return'';
+ return`<div class="rpt"><h3>傷害</h3>${d.map(([k,v,p])=>`<div class="rp"><span>${k?DOTN[k]||SK[k].nm:'其他'}</span><i><u style="width:${p}%"></u></i><em>${fmt(v)}</em><b>${pct(p)}</b></div>`).join('')}${h.length?`<h3>受傷來源</h3><p>${h.map(([k,,p])=>`${HURT[k]||'其他'} ${pct(p)}`).join('・')}</p>`:''}</div>`}
 // 寶石盤：暫停時看這局的技能、共鳴、詞綴
 export function boardHtml(){
  let h='';

@@ -10,6 +10,8 @@ import { ART } from '../art.js';
 import { RESO, copies, resoLv, resoN, starOf } from '../reso.js';
 import { $, artImg, fmt, ico, mmss } from '../util.js';
 import { TAGN, flv, fx } from '../text.js';
+import { nextSteps } from '../next.js';
+import { reportHtml } from './skill.js';
 const MNR={golem:11,fireelem:8,wolves:6.5,wisp:4,spi:3.5};
 const ELC={fire:'#ff9f45',cold:'#8fe3ff',light:'#ffe066',chaos:'#c77dff',phys:'#f2f2f7'};
 
@@ -194,7 +196,7 @@ function resHtml(){
  if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.dkU&&L.dkU.up)ex.push(`<span style="color:#ff9f0a">星譜 ${L.dkU.i+1} 升到 Lv ${L.dkU.lv}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.ntr&&L.ntr.length)ex.push(`<span style="color:#ffd60a">特質 ${L.ntr.join('、')}</span>`);if(L.tp>0)ex.push(`<span style="color:#6cf2a0">天賦點 +${L.tp}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
  const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`歸墟之下 · 第 ${L.layer} 層${L.pn?` · 契約 ${L.pn}`:''}${L.ab||L.abp?' · 新紀錄':''}`;
  return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':L.quit?'撤離':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>
- <div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>
+ <div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>${reportHtml(L.ds,L.di)}
  ${ex.map(x=>`<div class="sub" style="text-align:center">${x}</div>`).join('')}
  <div class="r2"><button class="btn s" id="rsel">選關</button><button class="btn" id="go">再來一次</button></div></div>`}
 function storyHtml(id){const[t,x]=STORY[id];return`<div class="card sty"><div class="sk">星誌</div><h3>${t}</h3><p>${x.replace(/\n/g,'<br>')}</p><button class="btn" id="snext">繼續</button></div>`}
@@ -221,6 +223,7 @@ function stageHtml(){
  return`<div class="stg">${segH(0)}
  <div class="car" id="car">${cards}${abCard()}</div><div class="cdots">${[...MAPS.slice(1),0].map((_,i)=>`<i data-d="${i+1}"></i>`).join('')}</div>
  <div class="box pad"><div class="stars" id="stars"></div><div class="tinf" id="tinf"></div></div>
+ ${nextSteps(H).map(([x,v])=>`<button class="nxt" data-go="${v}">${x}<i>›</i></button>`).join('')}
  <div class="sbar"><span class="ver">v${__VER__}</span></div>
  <button class="btn go" id="go">開始</button></div>`}
 // 只更新選中的地圖／光譜相關部分，地圖卡不重畫（不然滑動位置會跳）
@@ -252,6 +255,7 @@ function bindStage(){
   if(b!==sel.m){sel={m:b,t:b===AB?0:firstOpenT(S.hero,b,sel.t)};if(open(b))S.pick[S.hero]={...sel},save();renderSel()}},90)};
  cs.forEach((e,i)=>e.onclick=()=>{if(i+1!==sel.m)center(i+1,true)});
  document.querySelectorAll('.cdots i').forEach(e=>e.onclick=()=>center(+e.dataset.d,true));
+ document.querySelectorAll('.nxt').forEach(b=>b.onclick=()=>hooks.go(b.dataset.go));
  $('ggrid').onclick=()=>showOv('grid');
  $('go').onclick=()=>{if(!can(S.hero,sel.m,sel.t))return;go(sel)};
 }

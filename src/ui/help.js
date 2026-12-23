@@ -3,13 +3,21 @@ import '../state.js';
 import { RESO, RT } from '../reso.js';
 import { TAGN } from '../text.js';
 import { TD, TH } from '../game.js';
-import { wipe } from '../save.js';
+import { hasBak, loadSave, packSave, readSave, undoLoad, wipe } from '../save.js';
 import { MAPS, TIERS } from '../maps.js';
 import { STORY, STORY_ORDER } from '../story.js';
 import { $, ask, showOn } from '../util.js';
 
 // ================= 說明 =================
 let HV='start';
+const LOAD='用這份存檔取代目前的進度？\n目前的進度會留一份，可以換回來。';
+function take(t){const j=readSave(t);if(!j)ask('這不是正確的存檔碼');else ask(LOAD,'匯入',()=>loadSave(j))}
+function bindSave(){
+ $('svc').onclick=async()=>{try{await navigator.clipboard.writeText(packSave());ask('已複製。貼到記事本或傳給自己保存。')}catch(e){ask('這個瀏覽器不能複製，請改用下載檔案。')}};
+ $('svd').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([packSave()],{type:'text/plain'}));a.download=`深淵星盤-${new Date().toLocaleDateString('sv')}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
+ $('svi').onclick=()=>take($('svt').value);
+ $('svf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)take(await f.text())};
+ if($('svu'))$('svu').onclick=()=>ask('換回匯入前的進度？','換回',undoLoad)}
 export function rHelp(){
  // 每一列：[名稱, 說明, 名稱顏色]；fold 是平常收起來的細節
  const dl=rs=>`<dl class="pts">${rs.map(([t,d,c])=>`<dt${c?` style="color:${c}"`:''}>${t}</dt><dd>${d}</dd>`).join('')}</dl>`;
@@ -37,9 +45,13 @@ export function rHelp(){
   sec('星路',[['位置','天賦樹核心旁的三條路，每位英雄不同'],['起、承、合','英雄 Lv 5、12、20 開放'],['承','二選一・英雄 Lv 40、50、60 各多一條可以都點'],['宿命','英雄 Lv 30 開放・改寫玩法・三條只能選一個'],['覺醒','歸墟第 25 層開放']])+
   sec('印記',[['取得','每 5 級 1 點・無光通關一張地圖 1 點・最高光譜每級 1 點'],['路徑','只能放在已點亮的天賦，從核心一路接過去'],['重置','免費']],fold('加星效果',[['一般天賦','效果 ×2、×3、×4'],['基石','代價 −25%、−50%，第 3 星好處 +25%'],['精通','開第 5 個選項、同時選 2 個、效果 ×1.5'],['起、承、合','每星效果 +25%・沒有上限'],['宿命','每星傷害與生命 ×1.03・沒有上限'],['花費','起、承、合與宿命每 3 星貴 1 點']])),
  story:()=>`<div class="box"><h3>星誌 ${S.story.length}/${STORY_ORDER.length}</h3>${STORY_ORDER.filter(k=>S.story.includes(k)).map(k=>`<p><b>${STORY[k][0]}</b><br>${STORY[k][1].replace(/\n/g,'<br>')}</p>`).join('')}</div>
-  <div class="box"><h3>版本 ${__VER__}</h3><p>存檔只在這個瀏覽器裡</p><p><button class="btn s" id="wipe">重置全部進度</button></p></div>`};
- const TB=[['start','入門'],['map','地圖'],['tree','天賦'],['gem','寶石'],['hero','英雄'],['story','星誌']];
+  <div class="box"><h3>存檔</h3><p>存檔只在這個瀏覽器裡。換手機或清除瀏覽資料前，先備份一份。</p><div class="svb"><button class="btn s" id="svc">複製存檔碼</button><button class="btn s" id="svd">下載檔案</button></div>
+  <details><summary>匯入存檔</summary><div class="svb"><textarea id="svt" rows="3" placeholder="貼上存檔碼" aria-label="存檔碼"></textarea><button class="btn s" id="svi">匯入</button><label class="btn s">選擇檔案<input type="file" id="svf" accept=".txt,text/plain"></label></div></details>
+  ${hasBak()?'<div class="svb"><button class="btn s" id="svu">換回匯入前的進度</button></div>':''}</div>
+  <div class="box"><h3>版本 ${__VER__}</h3><p><button class="btn s" id="wipe">重置全部進度</button></p></div>`};
+ const TB=[['start','入門'],['map','地圖'],['tree','天賦'],['gem','寶石'],['hero','英雄'],['story','星誌與存檔']];
  $('hp').innerHTML=`<div class="chips">${TB.map(([k,n])=>`<button data-h="${k}" class="${HV===k?'on':''}">${n}</button>`).join('')}</div>`+G[HV]();showOn($('hp'));
  $('hp').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{HV=b.dataset.h;rHelp();$('hp').scrollTop=0});
+ if($('svc'))bindSave();
  if($('wipe'))$('wipe').onclick=()=>{ask('刪除全部進度？無法復原','刪除',wipe)};
 }

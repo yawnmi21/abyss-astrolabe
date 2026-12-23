@@ -47,7 +47,19 @@ if(!S.hown.includes(S.hero))S.hero='lamp';
 storyAdd('i');
 // 重置進度：重新整理前瀏覽器會觸發離開頁面的自動存檔，要擋掉，不然又寫回去
 let wiped=false;
-export const wipe=()=>{wiped=true;localStorage.removeItem(SAVE);location.reload()};
+export const wipe=()=>{wiped=true;localStorage.removeItem(SAVE);localStorage.removeItem(BAK);location.reload()};
+// 匯出匯入：JSON 轉成 base64，貼到通訊軟體也不會被改掉引號
+const BAK=SAVE+'-bak',HEAD='ABYSS1.';
+export const packSave=()=>HEAD+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(S))));
+// 讀存檔碼；格式不對回傳 null。內容會直接畫到頁面上，所以不收帶角括號的（正常存檔不會有）
+export function readSave(t){try{t=t.trim();if(!t.startsWith(HEAD))return null;const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(HEAD.length).replace(/\s/g,'')),c=>c.charCodeAt(0))));
+ const j=JSON.stringify(o),kind=x=>Array.isArray(x)?'a':x===null?'n':typeof x;if(!o||kind(o)!=='object'||!HE[o.hero]||/[<>]/.test(j))return null;
+ for(const k in o)if(k in S&&kind(o[k])!==kind(S[k]))return null;return j}catch(e){return null}}
+// 換掉存檔前先留一份，按錯可以換回來
+const swapSave=j=>{const old=localStorage.getItem(SAVE)||JSON.stringify(S);localStorage.setItem(BAK,old);localStorage.setItem(SAVE,j);wiped=true;location.reload()};
+export const loadSave=j=>{save();swapSave(j)};
+export const hasBak=()=>!!localStorage.getItem(BAK);
+export const undoLoad=()=>{const b=localStorage.getItem(BAK);if(b)loadSave(b)};
 export const save=()=>{if(wiped)return;try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
 // 每位英雄可以存 3 條路線
 export const routes=h=>S.routes[h]||(S.routes[h]=[[],[],[]]);
