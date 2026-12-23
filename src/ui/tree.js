@@ -1,13 +1,13 @@
 'use strict';
 import '../state.js';
-import { imp, impCap, impUsed, lit, ringCap, route, save, setRoute } from '../save.js';
+import { imp, impCap, impCost, impUsed, lit, ringCap, route, save, setRoute } from '../save.js';
 import { mapDone } from '../maps.js';
 import { SKK, SU, SUK } from '../skills.js';
 import { unl } from '../save.js';
 import { starters } from '../game.js';
 import { FORMT, ROLE } from '../notes.js';
 import { GOAL_MAX, solve } from '../route.js';
-import { DOMAIN } from '../domain.js';
+import { DOMAIN, FIMP, dimp } from '../domain.js';
 import { freePts, keepValid, lightTo, lightUp, optCost, refund, refundOf, resetAll, resetCost, swap, swapOf, syncRun, talPts } from '../talent.js';
 import { SEC, W8, secAng } from '../sectors.js';
 import { descStat } from '../text.js';
@@ -112,7 +112,7 @@ export function drawTree(){
   if(TV.tag&&!lockedN(n)){const k=tagOf(n,TV.tag);if(k&1)mark('#30d158',27);if(k&2)mark('#ff9f0a',k&1?33:27)}
   if(gls.has(n.id)){mark('#fff',30);mark('#ffd60a',35)}
   if(q&&!lockedN(n)&&(nmOf(n).includes(q)||ndesc(n).some(s=>s.includes(q))||n.cl!=null&&CL[n.cl].c===n.id&&CL[n.cl].st.some(([k,v])=>descStat(k,v).includes(q)))){tx.strokeStyle='#ff375f';tx.lineWidth=3/z;tx.beginPath();tx.arc(n.x,n.y,26,0,7);tx.stroke()}
-  const ist=imp(S.hero)[n.id];if(ist&&gly){tx.fillStyle='#ffd60a';tx.font='bold 10px sans-serif';tx.fillText('★'.repeat(ist),n.x,n.y-(n.t==='small'||n.t==='star'?11:22))}
+  const ist=imp(S.hero)[n.id];if(ist&&gly){tx.fillStyle='#ffd60a';tx.font='bold 10px sans-serif';tx.fillText(ist>3?'★'+ist:'★'.repeat(ist),n.x,n.y-(n.t==='small'||n.t==='star'?11:22))}
   if(n.id===TV.sel){tx.strokeStyle='#fff';tx.lineWidth=2/z;tx.beginPath();tx.arc(n.x,n.y,n.t==='small'||n.t==='star'?11:28,0,7);tx.stroke()}
   if(lbl&&LBP[n.t]&&!lockedN(n))labs.push(n);
  }
@@ -176,10 +176,10 @@ export function tInfo(){
  if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(unl);
   extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助（效果 ${resPct()}%）</div><div class="bt">${own.map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
  // 英雄印記
- const it=n.hk==='f'||n.hk==='w'?0:IMPT[n.t];if(it){const cap=impCap(h),left=cap-impUsed(h);
-  const nxt={s:['','效果 ×2','效果 ×3','效果 ×4'],n:['','效果 ×2','效果 ×3','效果 ×4，再多一條小效果'],k:['','代價 −25%','代價 −50%','好處 +25%'],m:['','開放第 5 個選項','可以同時選 2 個','選的效果 ×1.5'],h:['','效果 ×1.25','效果 ×1.5','效果 ×1.75']}[it];
-  const next=ist<3?nxt[ist+1]:null;
-  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">英雄印記 ${'★'.repeat(ist)+'☆'.repeat(3-ist)} · 剩 ${left}/${cap} 點${next?`<br><span style="color:#c7c7cc">下一星：${next}（1 點）</span>`:''}</div><div class="bt">${next?`<button class="btn s p" id="iup" ${left<1?'disabled':''}>加一星</button>`:''}${ist?`<button class="btn s" id="idn">減一星</button>`:''}</div>`}
+ const it=n.hk==='w'?0:IMPT[n.t];if(it){const cap=impCap(h),left=cap-impUsed(h),cost=impCost(ist+1);
+  const nxt={s:['','效果 ×2','效果 ×3','效果 ×4'],n:['','效果 ×2','效果 ×3','效果 ×4，再多一條小效果'],k:['','代價 −25%','代價 −50%','好處 +25%'],m:['','開放第 5 個選項','可以同時選 2 個','選的效果 ×1.5']}[it];
+  const next=n.hk?n.hk==='f'?`傷害與生命 ×${(FIMP**(ist+1)).toFixed(2)}`:`效果 ×${dimp(ist+1)}`:ist<3?nxt[ist+1]:null;
+  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">英雄印記 ${n.hk?`${ist} 星`:'★'.repeat(ist)+'☆'.repeat(3-ist)} · 剩 ${left}/${cap} 點${next?`<br><span style="color:#c7c7cc">下一星：${next}（${cost} 點）</span>`:''}</div><div class="bt">${next?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>加一星</button>`:''}${ist?`<button class="btn s" id="idn">減一星</button>`:''}</div>`}
  // 星核孔：插入星核
  if(n.t==='glyph'){const gs=S.gsock[h]||{},own=Object.keys(S.glyphs).filter(g=>S.glyphs[g]>0);
   extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${glyphText(g,lv)}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">還沒有星核，到「星核」頁鑄造</div>`}
@@ -194,7 +194,7 @@ export function tInfo(){
  el.querySelectorAll('[data-ka]').forEach(b=>b.onclick=()=>{const o=(S.kalt||(S.kalt={}))[h]||(S.kalt[h]={});if(b.dataset.ka==='1')o[n.id]=1;else delete o[n.id];live()});
  el.querySelectorAll('[data-mu]').forEach(b=>b.onclick=()=>{const ms=S.msock[h]||(S.msock[h]={});if(b.dataset.mu)ms[n.id]=b.dataset.mu;else delete ms[n.id];live()});
  el.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const rk=S.rsock[h]||(S.rsock[h]={});if(b.dataset.rs)rk[n.id]=b.dataset.rs;else delete rk[n.id];live()});
- if($('iup'))$('iup').onclick=()=>{const o=imp(h);if(impCap(h)-impUsed(h)<1)return;o[n.id]=(o[n.id]||0)+1;live()};
+ if($('iup'))$('iup').onclick=()=>{const o=imp(h);if(impCap(h)-impUsed(h)<impCost((o[n.id]||0)+1))return;o[n.id]=(o[n.id]||0)+1;live()};
  if($('idn'))$('idn').onclick=()=>{const o=imp(h);if(o[n.id]<=1)delete o[n.id];else o[n.id]--;live()};
  el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{const gs=S.gsock[h]||(S.gsock[h]={});if(b.dataset.gl)gs[n.id]=b.dataset.gl;else delete gs[n.id];live()});
  if($('tlit'))$('tlit').onclick=act(()=>lightTo(n.id));

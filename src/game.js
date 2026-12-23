@@ -7,7 +7,7 @@ import { ABL, MAPN, MAPS, TIERS, TMAX, abBest, cellOpen, claim, mapDone, mc, tie
 import { storyAdd } from './story.js';
 import { EL, ST, XN } from './text.js';
 import { talPts } from './talent.js';
-import { DIMP } from './domain.js';
+import { FIMP, dimp } from './domain.js';
 import { CL, INTS, N, NOAURA, blocked, clOf, hst, lumOf, lumSel, kOf, MUT, optsOf, resPct } from './tree.js';
 import { GLYPH, IMPT, LUMB, LUMT, METP, REF_LUM, SECAFF, glyphR, holeMul } from './talents.js';
 import { $, R } from './util.js';
@@ -66,7 +66,7 @@ export function calcP(){
  for(const id of al){const n=N[id],st=im[id]||0,it=IMPT[n.t],hm=mul.get(id)||1;
   if(n.t==='mu'){const u=(S.msock[h]||{})[id];if(u&&unl(u))P['mu_'+u]=1;continue}
   if(n.hk==='w'){P.awk=1;continue}
-  if(n.hk){addSt(hst(n,h)[1],n.hk==='f'?1:DIMP[st]);continue}
+  if(n.hk){addSt(hst(n,h)[1],n.hk==='f'?1:dimp(st));if(n.hk==='f'){const v=FIMP**st;P.x_dmg*=v;P.x_hp*=v;P.layer_more+=4}continue}
   if(it==='s')addSt(n.t==='small'?optsOf(n,h)[0][1]:n.st,hm*fs*IMPF.s[st]);
   else if(it==='n'){addSt(n.st,hm*IMPF.n[st]);if(st>=3&&n.sm)addSt([n.sm])}
   else if(it==='k')addSt(kOf(n,h)[1],(k,v)=>1.25*(isCost(k,v)?[1,0.75,0.5,0.5][st]:st>=3?1.25:1));
@@ -627,7 +627,7 @@ export function step(dt){
  g.d=(g.L-1-g.dl)+0.5*Math.min(1,g.lt/LAYER)+Math.max(0,g.lt-LAYER-30)*0.04;
  if(g.trans>0)g.trans-=dt;
  // 英雄機制
- if(S.hero==='ash'){if(P.f_ever){g.burn=1;g.emb=P.emb_keep}else if(g.burn>0&&(g.burn-=dt)<=0){g.burn=0;g.emb=P.emb_keep}
+ if(S.hero==='ash'){if(P.f_ever){g.burn=1;g.emb=P.emb_keep}else if(g.burn>0&&(g.burn-=dt)<=0){g.burn=0;g.emb=P.emb_keep+(P.f_ash?5:0)}
   if(P.emb_boss&&g.bossUp&&(g.ebT=(g.ebT||0)+dt*P.emb_boss/10)>=1){g.ebT=0;gainEmb(1)}}
  if(S.hero==='twin')phase(dt);
  g.khb=Math.max(0,(g.khb||0)-kcap()*dt);g.lb=Math.max(0,(g.lb||0)-g.mhp*0.04*dt);

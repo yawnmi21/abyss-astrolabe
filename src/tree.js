@@ -1,7 +1,7 @@
 'use strict';
 import './state.js';
 import { ML, hlv, imp, ringCap } from './save.js';
-import { DIMP, DLV, DOMAIN } from './domain.js';
+import { DLV, DOMAIN, FIMP, bothN, dimp } from './domain.js';
 import { abBest, mapDone } from './maps.js';
 import { COND, ENTRY, FIXK, FORMT, KS2, MIX, NOTE, ROLE, STARU } from './notes.js';
 import { SEC, W8, secAng } from './sectors.js';
@@ -181,7 +181,9 @@ export function blockWhy(set,y){
  if(n.hk==='w')return abBest(S.hero)<25?'這位英雄要在歸墟之下打到第 25 層':null;
  if(n.t==='hero'){if(hlv(S.hero)<DLV[n.hk])return`英雄 Lv ${DLV[n.hk]} 開放`;
   // 承二選一、宿命三選一
-  for(const i of set){const o=N[i];if(i!==y&&o.hk===n.hk&&(n.hk==='b'&&o.hr===n.hr||n.hk==='f'))return`已選「${hst(o)[0]}」`}}
+  const c=[0,0,0];let sib=null;for(const i of set){const o=N[i];if(i===y||o.hk!==n.hk)continue;if(n.hk==='f')return`已選「${hst(o)[0]}」`;if(n.hk==='b'){c[o.hr]++;if(o.hr===n.hr)sib=o}}
+  // 已經兼承的星路數到上限，就只能二選一
+  if(sib){const have=c.filter(x=>x>1).length;if(have>=bothN(hlv(S.hero)))return`已選「${hst(sib)[0]}」`+(have<3?`，英雄 Lv ${40+10*have} 可以兩個都點`:'')}}
  if(n.t==='gate'&&ptsOf(set)<GATE_REQ[n.gi])return`需要先點 ${GATE_REQ[n.gi]} 個天賦`;
  return null;
 }
@@ -210,7 +212,7 @@ export const ndesc=(n,hero)=>{
  if(n.t==='glyph'){const g=S.gsock&&S.gsock[hero]&&S.gsock[hero][n.id];return[g?`插著星核：${GLYPH[g].nm}`:'可插入一個星核']}
  if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`插著輔助：${SU[u].nm}`:'可插入一個輔助',`套用到所有標籤相符的主技能，效果 ${resPct()}%`]}
  if(n.hk==='w')return[hst(n,hero)[2],...(abBest(hero)>=25?[]:[`這位英雄要到歸墟之下第 25 層（目前 ${abBest(hero)||'—'}）`])];
- if(n.hk){const[,st,d]=hst(n,hero),f=DIMP[imp(hero)[n.id]||0];return d?[d]:st.map(([k,v])=>descStat(k,INTS.has(k)?Math.round(v*f):+(v*f).toFixed(3)))}
+ if(n.hk){const[,st,d]=hst(n,hero),s=imp(hero)[n.id]||0,f=dimp(s);return d?[d,...(s?[`印記：傷害與生命 ×${(FIMP**s).toFixed(2)}`]:[])]:st.map(([k,v])=>descStat(k,INTS.has(k)?Math.round(v*f):+(v*f).toFixed(3)))}
  if(n.t==='prism')return[`複製「${N[n.cp].n}」（該天賦也要點）`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,v))];
  if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`插著質變：${MUT[u][0]}`,MUT[u][1],`需要裝備「${SK[u].nm}」才有效`]:['可插入一個技能質變']}
  if(n.kd)return[kOf(n,hero)[2]];if(n.fd)return[n.fd];

@@ -60,7 +60,10 @@ export const hlv=h=>lvInfo(h).lv;
 export const imp=h=>S.imp[h]||(S.imp[h]={});
 export const impSrc=h=>{const c=mc(h).slice(1);return[Math.floor(hlv(h)/5),c.filter(x=>x>=0).length,Math.max(0,...c)]};
 export const impCap=h=>impSrc(h).reduce((a,b)=>a+b,0);
-export const impUsed=h=>Object.values(imp(h)).reduce((a,b)=>a+b,0);
+// 第 k 星的花費：前 3 星各 1 點，之後每 3 星貴 1 點
+export const impCost=k=>Math.max(1,Math.ceil(k/3));
+const impSum=st=>{let c=0;for(let k=1;k<=st;k++)c+=impCost(k);return c};
+export const impUsed=h=>Object.values(imp(h)).reduce((a,b)=>a+impSum(b),0);
 export const bestL=h=>S.best[h]||0;
 // 倍速跟著通關進度開放，最高 3 倍
 export const spdList=()=>[1,...[[1,1.5],[3,2],[5,3]].filter(([m])=>mapDone(m)).map(x=>x[1])];
