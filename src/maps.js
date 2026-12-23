@@ -38,7 +38,8 @@ const MAPSK=[null,'chain','nova','rain','skel','poison'];
 const TSU=[null,'chainp','legion','burst','shock','lethal','leech','near','snipe','exec','boss'];
 const XSU={'1-1':'split','2-1':'ignite','3-1':'chill','4-1':'orbs','1-2':'conc'};
 // 開局就有的輔助；傳說輔助只會從首領掉落
-export const BASE_SU=['brutal','elem','haste','wide','pierce','crit'];
+export const BASE_SK=['fireball','frostcleave','whirl','homing','turret'];
+export const BASE_SU=['brutal','elem','haste','wide','pierce','crit','fireup','amp','ringup','bigshot','orbitfast','addcold','sear','rend','claw','vital'];
 // D4 的新技能與輔助：依格子的難度（地圖 + 光譜）排進原本只給星塵的格子，最難的 5 格留給星塵
 const D4R=['boomer','frost','spike','moving','cloud','swift','quick','trail','ret','giant','dash','home','linger','kcast','totem','spiral','frenzy','blackhole','scorch','melt','grav','beam','pulse','feast','ward','mirror','hcast','still','dcast','thunder'];
 const D4C={};(()=>{const c=[];for(let m=1;m<MAPN;m++)for(let t=1;t<=TMAX;t++)if(!XSU[m+'-'+t])c.push([m,t]);c.sort((a,b)=>a[0]+a[1]-b[0]-b[1]||a[1]-b[1]);D4R.forEach((id,i)=>D4C[c[i].join('-')]=id)})();

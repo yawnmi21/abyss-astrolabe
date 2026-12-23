@@ -54,7 +54,7 @@ export const MAST = [
 export const METP = [[['dmg', 20]], [['aspd', 12]], [['hp%', 20]], [['crit', 8]], [['area', 20]], [['proj', 1]], [['armor', 8]], [['xp', 20]], [['cdr', 6]], [['dmg_elem', 25]]];
 
 // 星門之道：位在核心的一條路，第 k 個星門要先點滿 GATE_REQ[k] 個天賦（不含星門）
-export const GATE_REQ = [4, 10, 20, 32, 45];
+export const GATE_REQ = [3, 8, 16, 26, 38];
 export const GATE_OPT = [
   [['輔助孔', [['socket', 1]]], ['本命', [['sklv', 2]]], ['星火', [['dmg', 15]]]],
   [['輔助孔', [['socket', 1]]], ['星軀', [['hp%', 20]]], ['星速', [['aspd', 10]]]],

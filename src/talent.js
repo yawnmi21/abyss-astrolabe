@@ -1,0 +1,55 @@
+'use strict';
+import './state.js';
+import { hlv, lit, route, save, setLit, setRoute } from './save.js';
+import { abBest, mc } from './maps.js';
+import { N, bfsPath, blocked } from './tree.js';
+
+// ================= 天賦點與點亮 =================
+// 天賦永久保留：S.tal[英雄] 是已點亮的節點（依點亮順序），藍圖（route）只是規劃
+// 等級給的點：開局 1 點，每級 1 點，逢 5 的倍數那一級 2 點
+export const lvPts=l=>1+l+Math.floor(l/5);
+// 額外點：無光通關地圖各 2、每級光譜 1、每級光譜的超深淵帶再 1、歸墟第 20～40 層每 5 層 1
+export const extraPts=h=>{const c=mc(h).slice(1);let n=c.filter(x=>x>=0).length*2+Math.max(0,...c)+Math.max(0,c[4]);for(let L=20;L<=40;L+=5)if(abBest(h)>=L)n++;return n};
+export const talPts=h=>lvPts(hlv(h))+extraPts(h);
+export const freePts=h=>Math.max(0,talPts(h)-lit(h).length);
+// 依序重新接起來：接不上或條件不符的節點會被去掉
+export function keepValid(ids){
+ const set=new Set([0]),out=[];let rest=[...ids],go=true;
+ while(go){go=false;const next=[];for(const id of rest){if(N[id]&&!set.has(id)&&N[id].adj.some(y=>set.has(y))&&!blocked(set,id)){set.add(id);out.push(id);go=true}else if(!set.has(id))next.push(id)}rest=next}
+ return out;
+}
+// 照藍圖順序把剩下的點數點完，回傳點了幾個
+export function lightUp(){
+ const h=S.hero,a=[...lit(h)],set=new Set([0,...a]);let left=freePts(h),n=0,go=true;
+ while(left>0&&go){go=false;for(const id of route()){if(left<=0)break;if(set.has(id)||!N[id].adj.some(y=>set.has(y))||blocked(set,id))continue;set.add(id);a.push(id);left--;n++;go=true}}
+ if(n){setLit(h,a);save()}
+ return n;
+}
+// 直接點亮到某個節點（路上的一起點），同時記進藍圖
+export function lightTo(id){
+ const h=S.hero,p=bfsPath(new Set([0,...lit(h)]),id);if(!p||!p.length||p.length>freePts(h))return false;
+ if(!route().length)setRoute([...lit(h)]);const r=route();for(const i of p)if(!r.includes(i))r.push(i);
+ setLit(h,[...lit(h),...p]);save();return true;
+}
+// 退點計費：第一次整盤重置（或換藍圖）免費，之後每點收「等級 ÷ 5」星塵
+export const unitPrice=h=>Math.max(1,Math.ceil(hlv(h)/5));
+export const resetCost=(h,n)=>S.frs[h]?n*unitPrice(h):0;
+// 已選過的精通／星門換選項算 1 點
+export const optCost=(h,id)=>lit(h).includes(id)&&(S.mast[h]||{})[id]!=null?unitPrice(h):0;
+// 戰鬥中改天賦馬上生效
+export const syncRun=()=>{if(G&&!G.dead)G.alloc=new Set([0,...lit(S.hero)])};
+const drop=(h,ids)=>{for(const id of ids)if(S.mast[h])delete S.mast[h][id]};
+const settle=(h,keep,cost)=>{if(S.dust<cost)return false;const k=new Set(keep);drop(h,lit(h).filter(i=>!k.has(i)));S.dust-=cost;setLit(h,keep);save();return true};
+// 退一個點：接不上的後續節點會一起退
+export const refundOf=id=>{const a=lit(S.hero),keep=keepValid(a.filter(x=>x!==id));return{keep,n:a.length-keep.length,cost:(a.length-keep.length)*unitPrice(S.hero)}};
+export function refund(id){const r=refundOf(id),k=new Set(r.keep),was=new Set(lit(S.hero));if(!settle(S.hero,r.keep,r.cost))return false;setRoute(keepValid(route().filter(i=>!was.has(i)||k.has(i))));save();return true}
+// 換成目前的藍圖：不在藍圖上的點退掉
+export const swapOf=()=>{const s=new Set(lit(S.hero)),keep=keepValid(route().filter(i=>s.has(i))),n=s.size-keep.length;return{keep,n,cost:resetCost(S.hero,n)}};
+export function swap(){const h=S.hero,r=swapOf();if(!r.n||!settle(h,r.keep,r.cost))return false;S.frs[h]=1;lightUp();save();return true}
+export function resetAll(){const h=S.hero,n=lit(h).length;if(!n||!settle(h,[],resetCost(h,n)))return false;S.frs[h]=1;save();return true}
+
+// ---- 舊存檔：以前天賦每局重置，現在照選用的路線直接點亮 ----
+if(S.talV!==1){
+ const cur=S.hero;for(const h in S.routes){S.hero=h;const r=S.routes[h];for(let i=0;i<r.length;i++)r[i]=keepValid(r[i]||[]);setLit(h,route().slice(0,talPts(h)))}
+ S.hero=cur;S.talV=1;save();
+}

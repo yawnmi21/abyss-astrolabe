@@ -8,8 +8,9 @@ import './sectors.js';
 import { SK } from './skills.js';
 import { save } from './save.js';
 import './tree.js';
-import { TQ, hooks, startRun, step } from './game.js';
-import { drawRun, hud, pickRun, showOv } from './ui/run.js';
+import { TQ, hooks, startRun, step, waiting } from './game.js';
+import { freePts } from './talent.js';
+import { drawRun, hud, showOv } from './ui/run.js';
 import { drawTree, tInfo } from './ui/tree.js';
 import { SKV, closeSheet, rSkill } from './ui/skill.js';
 import { rMeta } from './ui/meta.js';
@@ -24,15 +25,15 @@ export function go(v){VIEW=v;$('app').classList.toggle('run',v==='run');document
 hooks.go=go;$('top').onclick=e=>{if(e.target.closest('#t-he'))go('hero')};
 document.querySelectorAll('#tabs button,#fnav button').forEach(b=>b.onclick=()=>go(b.dataset.v));$('app').classList.add('run');
 $('slots').onclick=()=>{SKV.tab='run';go('skill')};
-export let last=performance.now(),acc=0,treeT=0,hudT=0,topT=1;
+export let last=performance.now(),acc=0,hudT=0,topT=1,dotOn=false;
 export function frame(now){
  const rdt=Math.min(0.1,(now-last)/1000);last=now;
- if(G&&!G.dead){acc+=rdt*S.spd;let n=0;while(acc>=1/60&&n<20){step(1/60);acc-=1/60;n++;if(G.dead)break}if(n>=20)acc=0}
- else if(autoT>0){autoT-=rdt;if(autoT<=0){autoT=0;if(S.auto)pickRun()}else if(VIEW==='run'&&$('go'))$('go').textContent=`${Math.ceil(autoT)} 秒後開始`}
+ // 有選項要選、或切到其他頁時暫停
+ if(G&&!G.dead&&VIEW==='run'&&!waiting()){acc+=rdt*S.spd;let n=0;while(acc>=1/60&&n<20){step(1/60);acc-=1/60;n++;if(G.dead||waiting()){acc=0;break}}if(n>=20)acc=0}
  if((toastT-=rdt)<=0&&TQ.length){const[s,c,sm]=TQ.shift();const t=$('toast');t.innerHTML='';const d=document.createElement('div');d.textContent=s;d.style.color=c||'#fff';if(sm)d.className='s';t.appendChild(d);toastT=0.9}
  if(VIEW==='run'){drawRun(rdt);if((hudT+=rdt)>0.1){hudT=0;hud()}}
- if(VIEW==='tree'){if(G&&!G.dead&&(treeT+=rdt)>0.5){treeT=0;treeDirty=true}if(treeDirty)drawTree()}
- if((topT+=rdt)>0.2){topT=0;rTop()}
+ if(VIEW==='tree'&&treeDirty)drawTree();
+ if((topT+=rdt)>0.2){topT=0;rTop();const f=freePts(S.hero)>0;if(f!==dotOn){dotOn=f;document.querySelectorAll('[data-v=tree]').forEach(b=>b.classList.toggle('dot',f))}}
  requestAnimationFrame(frame);
 }
 window.addEventListener('resize',()=>{treeDirty=true});

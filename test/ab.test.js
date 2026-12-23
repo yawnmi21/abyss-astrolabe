@@ -31,13 +31,13 @@ describe('歸墟之下', () => {
     if (G.L > L0) ABU.forEach(k => expect(S.unl).toContain(k));
   });
   it('歸墟裂口與兩個新輔助能打', () => {
-    startRun(0); G.silent = true; G.still = true; G.L = 5; G.slots = [newSlot('rift')]; G.slots[0].lv = 5; G.slots[0].sup = ['nihil', 'abd']; recalc();
+    startRun(0); G.silent = G.defer = true; G.still = true; G.L = 5; G.slots = [newSlot('rift')]; G.slots[0].lv = 5; G.slots[0].sup = ['nihil', 'abd']; recalc();
     for (let i = 0; i < 1800; i++) { G.hp = G.mhp; G.lt = 0; step(1 / 60); }
     expect(G.kills).toBeGreaterThan(50);
   });
   it('契約：疊數值、首領血量加倍、無法回血', () => {
     S.pact = [0, 6, 7]; startRun(0); expect(G.pn).toBe(3); expect(G.mv.hp).toBeCloseTo(0.6); expect(G.rw).toBeCloseTo(1.75);
     const b = spawn('boss'); G.E = []; S.pact = []; startRun(0); const b2 = spawn('boss'); expect(b.hp / b2.hp).toBeCloseTo(3.2, 1);
-    S.pact = [7]; startRun(0); G.silent = true; G.hp = G.mhp / 2; const h0 = G.hp; G.E = []; G.spawnAcc = -999; step(1 / 60); expect(G.hp).toBeLessThanOrEqual(h0);
+    S.pact = [7]; startRun(0); G.silent = G.defer = true; G.hp = G.mhp / 2; const h0 = G.hp; G.E = []; G.spawnAcc = -999; step(1 / 60); expect(G.hp).toBeLessThanOrEqual(h0);
   });
 });

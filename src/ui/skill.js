@@ -2,9 +2,9 @@
 import '../state.js';
 import { whereUnl } from '../maps.js';
 import { recalc, sockets } from '../game.js';
-import { deck, deckMin, decks, fav, isSig, save, unl } from '../save.js';
+import { deck, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
-import { DECK_N, DECK_XP, REF_MAX, SEAL_COST, SK, SKK, SU, SUK, deckLv, refCost } from '../skills.js';
+import { DECK_MAX, DECK_N, DECK_XP, REF_MAX, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, refCost } from '../skills.js';
 import { RAR, TAGC, TAGN, descStat } from '../text.js';
 import { $, ico } from '../util.js';
 
@@ -29,14 +29,12 @@ export function rSkill(){
   // 星譜：選這局會掉哪些技能
   const H=S.hero,di=S.dk[H]??-1;
   h+=`<div class="chips">${[-1,...Array.from({length:DECK_N},(_,i)=>i)].map(i=>`<button data-dk="${i}" class="${di===i?'on':''}">${i<0?'不用星譜':`星譜 ${i+1} · Lv ${deckLv(decks(H)[i])}`}</button>`).join('')}</div>`;
-  if(di<0)h+=`<div class="box"><div class="li"><div class="m">不用星譜<small>首領從全部已解鎖的技能裡掉落</small></div></div></div>`;
+  if(di<0)h+=`<div class="box"><div class="li"><div class="m">不用星譜<small>已解鎖的寶石照原本的機率出現</small></div></div></div>`;
   else{const d=decks(H)[di],lv=deckLv(d),nx=DECK_XP[lv],k=SKV.dsub,isM=k==='sk';
-   const n={sk:d.sk.filter(unl).length,su:d.su.filter(unl).length},mn={sk:deckMin(d,'sk'),su:deckMin(d,'su')},ok=n.sk>=mn.sk&&n.su>=mn.su;
-   h+=`<div class="box"><h3>星譜 ${di+1} · Lv ${lv}</h3><div class="li"><div class="m">${nx!=null?`經驗 ${d.xp}/${nx}`:'已滿級'}<div class="dbar"><i style="width:${nx!=null?Math.min(100,d.xp/nx*100):100}%"></i></div><small>等級越高，下限越低</small></div></div>
-    <div class="li"><div class="m">主技能 <b style="color:${n.sk>=mn.sk?'#30d158':'#ff9f0a'}">${n.sk}</b> / 最少 ${mn.sk} · 輔助 <b style="color:${n.su>=mn.su?'#30d158':'#ff9f0a'}">${n.su}</b> / 最少 ${mn.su}<small>${ok?'下一局套用':'還沒湊滿，不會套用'}</small></div></div></div>`;
+   h+=`<div class="box"><h3>星譜 ${di+1} · Lv ${lv}</h3><div class="li"><div class="m">收錄的寶石出現率 ×${deckMul(d).toFixed(2)}<div class="dbar"><i style="width:${nx!=null?Math.min(100,d.xp/nx*100):100}%"></i></div><small>${nx!=null?`經驗 ${d.xp}/${nx}`:'已滿級'}</small></div></div></div>`;
    const pool=(isM?SKK:SUK).filter(id=>unl(id)&&!(isM&&isSig(id))),sel=new Set(d[k]);
-   h+=`<div class="seg">${[['sk','主技能'],['su','輔助']].map(([x,nm])=>`<button data-ds="${x}" class="${k===x?'on':''}">${nm}</button>`).join('')}</div>
-    <div class="chips"><button data-dall="1">全部放入</button><button data-dall="0">全部拿掉</button></div>
+   h+=`<div class="seg">${[['sk','主技能'],['su','輔助']].map(([x,nm])=>`<button data-ds="${x}" class="${k===x?'on':''}">${nm} ${d[x].length}/${DECK_MAX[x]}</button>`).join('')}</div>
+    <div class="chips"><button data-dall="0">全部拿掉</button></div>
     <div class="grid">${pool.map(id=>{const s=isM?SK[id]:SU[id],on=sel.has(id);return`<div class="cd r${s.r} ${on?'din':'dout'}" data-dt="${id}" role="button" tabindex="0" aria-pressed="${on}">${on?'<span class="ck">✓</span>':''}${ico(isM?'skills':'supports',id,46)}<div class="nm">${s.nm}</div><div class="sub">${s.tags?s.tags.slice(0,2).map(t=>TAGN[t]).join('・'):'通用'}</div></div>`}).join('')}</div>`}
  } else if(SKV.tab==='main'||SKV.tab==='sup'){
   const isM=SKV.tab==='main',pool=isM?SKK:SUK,src=isM?SK:SU;
@@ -46,7 +44,6 @@ export function rSkill(){
   const list=pool.filter(id=>{const s=src[id];if(!unl(id))return false;if(SKV.onlyF&&!fav(id))return false;if(SKV.tag==='all')return true;if(SKV.tag==='none')return!s.tags;return s.tags?s.tags.includes(SKV.tag)||(!isM&&SKV.tag==='fire'&&s.tags.includes('cold')&&false):false});
   const nU=pool.filter(unl).length;
   h+=`<div class="sub" style="margin:0 2px 8px">已解鎖 ${nU}/${pool.length}</div><div class="grid">${list.map(id=>card(id,isM)).join('')||'<div class="sub">沒有符合的技能</div>'}</div>`;
-  h+=`<div class="box" style="margin-top:12px"><div class="li"><div class="m">只收偏好<small>沒標 ★ 的掉落轉成碎片</small></div><button class="tg ${S.onlyFav?'on':''}" id="ofav"></button></div></div>`;
  } else {
   const sealable=SKK.filter(id=>(S.seal[id]||0)>0);
   h+=`<div class="box"><h3>刻印欄 · 開槽時直接上陣</h3>${S.load.map((L,i)=>`<div class="li"><div class="m">刻印 ${i+1}</div><select data-ld="${i}"><option value="">不使用</option>${sealable.map(id=>`<option value="${id}" ${L.id===id?'selected':''}>${SK[id].nm} ×${S.seal[id]}</option>`).join('')}</select><select data-ls="${i}">${[2,3,4,5,6].map(k=>`<option value="${k}" ${L.slot===k?'selected':''}>第 ${k} 槽</option>`).join('')}</select></div>`).join('')}</div>`;
@@ -72,17 +69,16 @@ export function openSheet(id){
 export function closeSheet(){$('sheet').style.display=$('sheetBg').style.display='none'}
 $('sheetBg').onclick=closeSheet;
 $('sk').addEventListener('click',e=>{
- const dt=e.target.closest('[data-dt]');if(dt){const d=deck(S.hero),k=SKV.dsub,id=dt.dataset.dt;d[k]=d[k].includes(id)?d[k].filter(x=>x!==id):[...d[k],id];save();rSkill();return}
+ const dt=e.target.closest('[data-dt]');if(dt){const d=deck(S.hero),k=SKV.dsub,id=dt.dataset.dt;if(!d[k].includes(id)&&d[k].length>=DECK_MAX[k]){alert(`最多收錄 ${DECK_MAX[k]} 個`);return}d[k]=d[k].includes(id)?d[k].filter(x=>x!==id):[...d[k],id];save();rSkill();return}
  const c=e.target.closest('.cd');if(c){openSheet(c.dataset.id);return}
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tab){SKV.tab=b.dataset.tab;SKV.tag='all'}
  else if(b.dataset.tag)SKV.tag=b.dataset.tag;
  else if(b.dataset.tg==='f')SKV.onlyF=!SKV.onlyF;
  else if(b.dataset.craft){const id=b.dataset.craft,c=SEAL_COST[SK[id].r];if(S.shards>=c){S.shards-=c;S.seal[id]=(S.seal[id]||0)+1}}
- else if(b.id==='ofav')S.onlyFav=!S.onlyFav;
- else if(b.dataset.dk!=null){S.dk[S.hero]=+b.dataset.dk;const d=deck(S.hero);if(d&&!d.sk.length&&!d.su.length){d.sk=SKK.filter(id=>unl(id)&&!isSig(id));d.su=SUK.filter(unl)}}
+ else if(b.dataset.dk!=null){S.dk[S.hero]=+b.dataset.dk}
  else if(b.dataset.ds)SKV.dsub=b.dataset.ds;
- else if(b.dataset.dall!=null){const d=deck(S.hero),k=SKV.dsub,isM=k==='sk';d[k]=b.dataset.dall==='1'?(isM?SKK:SUK).filter(id=>unl(id)&&!(isM&&isSig(id))):[]}
+ else if(b.dataset.dall!=null){deck(S.hero)[SKV.dsub]=[]}
  save();rSkill()});
 $('sk').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.dt){e.preventDefault();e.target.click()}});
 $('sk').addEventListener('change',e=>{const t=e.target;if(t.dataset.ld!=null)S.load[+t.dataset.ld].id=t.value;if(t.dataset.ls!=null)S.load[+t.dataset.ls].slot=+t.value;save()});

@@ -3,7 +3,6 @@ globalThis.S = undefined;
 globalThis.G = undefined;
 globalThis.P = undefined;
 globalThis.LAST = undefined;
-globalThis.autoT = undefined;
 globalThis.toastT = undefined;
 globalThis.slotSig = undefined;
 globalThis.VIEW = undefined;

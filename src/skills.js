@@ -276,10 +276,15 @@ export const HE={
   asc:[['血債',[['blood_heal',0.2]]],['狂血',[['blood_cap',40]]],['斬裂',[['dmg_ring',40]]],['血甲',[['armor',10]]],['不死之誓',[['cheat_death',1]]],['嗜殺',[['leech',1]]],['血之輪迴',[['layer_more',5]]],['血海',[['blood_spd',40]]]]},
 };
 export const SEAL_COST={c:600,r:1500,l:4000};
-// 星譜（技能牌組）：每位英雄 3 副；星譜等級越高，最少要放的技能越少（池子越小越容易抽到想要的）
-export const DECK_N=3,DECK_XP=[0,3,8,15,25,40,60,85,115,150],DECK_MIN={sk:[40,36,32,29,26,24,22,20,19,18],su:[120,105,92,80,70,60,52,45,40,35]};
+// 星譜（技能牌組）：每位英雄 3 副；星譜等級越高，收錄的寶石越常出現
+export const DECK_N=3,DECK_XP=[0,3,8,15,25,40,60,85,115,150],DECK_MAX={sk:18,su:35};
 export const deckLv=d=>{let l=1;while(l<DECK_XP.length&&d.xp>=DECK_XP[l])l++;return l};
-export const REROLL=20,BAN=10;
+// 收錄的寶石出現率：Lv 1 ×1.5 → Lv 10 ×2
+export const deckMul=d=>1.5+(deckLv(d)-1)/18;
+// 星屑（本局貨幣）：每局免費重抽 2 次，之後 10／20／40；封掉 5
+export const FREE_RR=2,RR_COST=[10,20,40],BAN=5;
+// 技能槽隨本局等級開啟；每 GEM_LV 級選一次寶石
+export const SLOT_LV=[3,8,15,24,34],GEM_LV=5;
 // s 是效果名稱，d(等級) 是數值
 // 局外升級（星塵）：通用的傷害、生命只佔一部分，其他都是放大天賦樹
 const tc=l=>Math.round(15+10*Math.pow(l,1.5));
@@ -289,12 +294,10 @@ export const META=[
  {id:'tsm',nm:'星路',s:'路徑點與星座星效果',d:v=>`+${v*5}%`,max:10,c:tc},
  {id:'tcl',nm:'星座共鳴',s:'星座點滿獎勵',d:v=>`+${v*10}%`,max:10,c:tc},
  {id:'res',nm:'共鳴增幅',s:'共鳴孔輔助效果',d:v=>`${60+v*4}%`,max:10,c:tc},
- {id:'pts',nm:'星核初啟',s:'開局天賦點',d:v=>`+${v*2}`,max:5,c:l=>Math.round(12+14*Math.pow(l,1.5))},
  {id:'aff',nm:'星辰親和',s:'四種親和',d:v=>`+${v}`,max:3,c:l=>[60,160,320][l]},
  {id:'xp',nm:'星辰智慧',s:'經驗',d:v=>`+${v*10}%`,max:5,c:l=>Math.round(10+8*Math.pow(l,1.5))},
  {id:'shard',nm:'聚晶',s:'碎片',d:v=>`+${v*10}%`,max:10,c:l=>6+5*l*l},
- {id:'drop',nm:'天恩',s:'首領技能掉落率',d:v=>`+${v*5}%`,max:6,c:l=>15+12*l*l},
- {id:'pity',nm:'必然',s:'空技能槽保底掉落',d:v=>`${300-v*30} 秒`,max:4,c:l=>20+20*l*l},
+ {id:'drop',nm:'天恩',s:'首領多一張寶石的機率',d:v=>`+${v*5}%`,max:6,c:l=>15+12*l*l},
  {id:'idle',nm:'星核共振',s:'離線收益上限',d:v=>`${v*2} 小時`,max:4,c:l=>20+30*l*l},
 ];
 // 星核：每次刷新最深紀錄（第 3 層起）得到一個還沒有的星核，也可以用星塵鑄造

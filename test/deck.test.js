@@ -1,31 +1,42 @@
 // 星譜（技能牌組）、星譜等級、三選一、天賦路線加權
 import { describe, it, expect, beforeEach } from 'vitest';
-import { SK, SKK, SUK, DECK_MIN, deckLv } from '../src/skills.js';
-import { deck, deckMin, deckPool, isSig, unl } from '../src/save.js';
-import { bossDrop, hooks, newSlot, pick3, recalc, startRun, tagW, offerSk, endRun } from '../src/game.js';
+import { SK, SKK, SU, SUK, DECK_MAX, GEM_LV, SLOT_LV, deckLv, deckMul } from '../src/skills.js';
+import { deck, deckPool, isSig, unl } from '../src/save.js';
+import { banSk, endRun, hooks, levelUp, makeCards, offerGem, pickMod, pickSk, rerollSk, startRun, supSlot, tagW, waiting } from '../src/game.js';
 hooks.showOv = () => {};
 const ALL = SKK.filter(k => !SK[k].ab);
 beforeEach(() => { S.hero = 'ash'; S.decks = {}; S.dk = {}; S.unl = [...ALL, ...SUK]; S.meta = {}; S.routes = {}; G = null; });
 describe('星譜（技能牌組）', () => {
-  it('等級越高，最少要放的越少', () => {
-    expect(deckLv({ xp: 0 })).toBe(1); expect(deckLv({ xp: 40 })).toBe(6);
-    expect(DECK_MIN.sk[0]).toBeGreaterThan(DECK_MIN.sk[9]); expect(deckLv({ xp: 999 })).toBe(10); expect(DECK_MIN.sk[9]).toBeGreaterThanOrEqual(15); expect(DECK_MIN.su[9]).toBeGreaterThanOrEqual(30);
-  });
-  it('沒湊滿下限不套用；湊滿後只掉牌組裡的', () => {
-    S.dk.ash = 0; const d = deck('ash'); d.xp = 150; d.sk = ['shot', 'chain']; d.su = SUK.slice();
-    expect(deckPool('ash')).toBe(null);
-    d.sk = ALL.filter(k => !isSig(k)).slice(0, deckMin(d, 'sk')); expect(deckPool('ash')).not.toBe(null);
-    startRun(1, 0); G.silent = true; G.slotN = 9;
-    for (let i = 0; i < 40; i++) bossDrop(true);
-    for (const s of G.slots.slice(1)) expect(d.sk).toContain(s.id);
+  it('只加權、不限制寶石池；等級越高出現率越高，最多 ×2', () => {
+    expect(deckMul({ xp: 0 })).toBe(1.5); expect(deckMul({ xp: 999 })).toBeCloseTo(2);
+    S.dk.ash = 0; const d = deck('ash'); expect(deckPool('ash')).toBe(null);
+    d.xp = 999; d.su = SUK.filter(k => SU[k].r === 'c').slice(0, 20); startRun(1, 0);
+    let hit = 0, all = 0; for (let i = 0; i < 600; i++) for (const c of makeCards('lv')) if (c.k === 'su') { all++; if (d.su.includes(c.id)) hit++; }
+    S.dk.ash = -1; startRun(1, 0); let h0 = 0, a0 = 0; for (let i = 0; i < 600; i++) for (const c of makeCards('lv')) if (c.k === 'su') { a0++; if (d.su.includes(c.id)) h0++; }
+    expect(hit / all).toBeGreaterThan(h0 / a0 * 1.3); expect(hit).toBeLessThan(all); expect(DECK_MAX.su).toBe(35);
   });
   it('打完一局星譜加經驗', () => {
     S.dk.ash = 1; const d = deck('ash'); d.sk = ALL.filter(k => !isSig(k)); d.su = SUK.slice();
     startRun(1, 0); G.silent = true; G.t = 610; endRun(); expect(d.xp).toBe(3);
   });
-  it('三選一不重複，天賦路線投資的標籤權重比較高', () => {
+  it('卡片不重複、輔助一定插得上；有空槽時一定有主技能', () => {
     startRun(1, 0); G.silent = true;
-    const o = pick3(ALL); expect(new Set(o).size).toBe(3);
-    const w0 = tagW('shot'); P.dmg_proj = 80; expect(tagW('shot')).toBeGreaterThan(w0); expect(tagW('nova')).toBe(tagW('nova'));
+    for (let i = 0; i < 200; i++) { const o = makeCards(i % 2 ? 'boss' : 'lv'); expect(o.length).toBeGreaterThanOrEqual(3); expect(new Set(o.map(c => c.k + c.id)).size).toBe(o.length); for (const c of o) if (c.k === 'su') expect(supSlot(c.id)).toBeTruthy(); }
+    G.slotN = 2; for (let i = 0; i < 100; i++) expect(makeCards('lv').some(c => c.k === 'sk')).toBe(true);
+    const w0 = tagW('shot'); P.dmg_proj = 80; expect(tagW('shot')).toBeGreaterThan(w0); P.dmg_proj = 9999; expect(tagW('shot')).toBe(1.5);
+  });
+  it('技能槽照本局等級開；每 5 級選一次，選之前暫停', () => {
+    hooks.drawSk = () => {}; startRun(1, 0);
+    const seen = []; while (G.lv < 34) { levelUp(); if (G.lv % GEM_LV === 0) { expect(waiting()).toBe(true); seen.push(G.lv); while (G.sko) pickSk(0); } if (SLOT_LV.includes(G.lv)) expect(G.slotN).toBe(SLOT_LV.indexOf(G.lv) + 2); }
+    expect(seen).toEqual([5, 10, 15, 20, 25, 30]); expect(G.slotN).toBe(6); expect(waiting()).toBe(false);
+    delete hooks.drawSk;
+  });
+  it('重抽 2 次免費，之後花星屑；封掉的不再出現', () => {
+    hooks.drawSk = () => {}; startRun(1, 0); offerGem('boss');
+    rerollSk(); rerollSk(); expect(G.rr).toBe(2); rerollSk(); expect(G.rr).toBe(2);
+    G.xs = 35; rerollSk(); expect(G.xs).toBe(25); rerollSk(); expect(G.xs).toBe(5);
+    const id = G.sko.o[0].id; banSk(0); expect(G.xs).toBe(0); expect(G.ban.has(id)).toBe(true);
+    for (let i = 0; i < 200; i++) expect(makeCards('boss').some(c => c.id === id && c.k !== 'up')).toBe(false);
+    delete hooks.drawSk;
   });
 });

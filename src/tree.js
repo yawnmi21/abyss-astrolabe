@@ -146,8 +146,8 @@ export const TYN={res:'共鳴孔',hero:'本命節點',start:'起點',root:'扇�
 export const NOTES=N.filter(n=>n.t!=='small'&&n.t!=='star'&&n.t!=='root'&&n.t!=='start').length;
 
 // ---- 規劃用：某組已點節點的親和、點數 ----
-// 裝備的主技能也給親和；不在戰鬥中時只算本命技能
-export const skillAff=()=>{const a=[0,0,0,0],ids=G&&!G.dead?G.slots.map(s=>s.id):[HE[S.hero].sig];for(const id of ids){const k=SKAFF[SK[id].tags[1]];if(k!=null)a[k]++}return a};
+// 本命技能也給 1 點親和
+export const skillAff=()=>{const a=[0,0,0,0],k=SKAFF[SK[HE[S.hero].sig].tags[1]];if(k!=null)a[k]++;return a};
 const INFO=new WeakMap();
 export function setInfo(set){
  const sa=skillAff(),sig=sa.join();
@@ -157,8 +157,6 @@ export function setInfo(set){
  c={size:set.size,sig,aff,pts};INFO.set(set,c);return c;
 }
 export const reqOK=(set,req)=>{const a=setInfo(set).aff;return req.every(([k,v])=>a[k]>=v)};
-// 星門 4、5 對應第 5、6 個技能槽，要先開放第 4、5 環
-export const gateMap=gi=>Math.max(0,gi-2);
 export const RING_WHY={4:'通關午夜帶後開放',5:'通關超深淵帶後開放',worm:'通關深淵帶後開放'};
 export function blockWhy(set,y){
  const n=N[y];
@@ -168,7 +166,7 @@ export function blockWhy(set,y){
  if(n.t==='hero'&&!imp(S.hero)[n.id])return'先花英雄印記喚醒';
  if(n.ex!=null&&set.has(n.ex))return'已選了互斥的另一條路';
  if(n.req&&!reqOK(set,n.req))return'親和不足：需要 '+n.req.map(([k,v])=>`${AFF[k].n} ${v}`).join('、');
- if(n.t==='gate'){if(ringCap()<3+gateMap(n.gi))return RING_WHY[3+gateMap(n.gi)];if(setInfo(set).pts<GATE_REQ[n.gi])return`需要先點 ${GATE_REQ[n.gi]} 個天賦`}
+ if(n.t==='gate'&&setInfo(set).pts<GATE_REQ[n.gi])return`需要先點 ${GATE_REQ[n.gi]} 個天賦`;
  return null;
 }
 export const blocked=(set,y)=>blockWhy(set,y)!=null;
@@ -189,7 +187,7 @@ export const heroAsc=(hi,hero)=>HE[hero].asc.slice([0,3,6][hi],[3,6,8][hi]);
 const stx=st=>st.map(([k,v])=>descStat(k,v)).join('、');
 export const ndesc=(n,hero)=>{
  hero=hero||S.hero;
- if(n.t==='gate')return[`開啟第 ${n.gi+2} 個技能槽`,`需要 ${GATE_REQ[n.gi]} 個天賦${gateMap(n.gi)?`、第 ${3+gateMap(n.gi)} 環`:''}`,`選擇：${optOf(n,hero)[0]}（${stx(optOf(n,hero)[1])}）`];
+ if(n.t==='gate')return[`需要 ${GATE_REQ[n.gi]} 個天賦`,`選擇：${optOf(n,hero)[0]}（${stx(optOf(n,hero)[1])}）`];
  if(n.t==='mast')return optsOf(n,hero).map(o=>`選擇：${o[0]}（${stx(o[1])}）`);
  if(n.t==='glyph'){const g=S.gsock&&S.gsock[hero]&&S.gsock[hero][n.id];return[g?`插著星核：${GLYPH[g].nm}`:'可插入一個星核']}
  if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`插著輔助：${SU[u].nm}`:'可插入一個輔助',`套用到所有標籤相符的主技能，效果 ${resPct()}%`]}

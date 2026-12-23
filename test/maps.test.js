@@ -3,7 +3,7 @@ import { sim } from './sim.js';
 import { mapClear, spawn, startRun } from '../src/game.js';
 import { BASE_SU, MAPN, MAPS, TIERS, cellOpen, cellReward, mc } from '../src/maps.js';
 import { HE, SK, SU } from '../src/skills.js';
-const MID = { meta: { dmg: 10, hp: 10, pts: 3, aff: 1, xp: 3, tsm: 4, tcl: 4, res: 4 }, glyphs: { blaze: 4, hole: 4, gale: 4 }, cleared: 3 };
+const MID = { meta: { dmg: 10, hp: 10, aff: 1, xp: 3, tsm: 4, tcl: 4, res: 4 }, glyphs: { blaze: 4, hole: 4, gale: 4 }, cleared: 3, xp: 90 };
 describe('地圖與光譜', () => {
   it('首通獎勵表涵蓋所有非本命主技能（隕石留給無盡）與非基本、非傳說輔助，各一次', () => {
     const got = [];

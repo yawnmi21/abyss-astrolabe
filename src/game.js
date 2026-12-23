@@ -1,12 +1,13 @@
 'use strict';
 import './state.js';
-import { ML, bestL, deckPool, decks, fav, hlv, imp, impCap, route, save, unl } from './save.js';
+import { ML, bestL, deckPool, decks, fav, hlv, imp, impCap, lit, save, unl } from './save.js';
 import { SEC } from './sectors.js';
-import { ABU, AFX, BAN, HE, MODS, PACT, REF_MAX, REROLL, SK, SKK, SU, SUK, deckLv } from './skills.js';
+import { ABU, AFX, BAN, FREE_RR, GEM_LV, HE, MODS, PACT, REF_MAX, RR_COST, SK, SKK, SLOT_LV, SU, SUK, deckLv } from './skills.js';
 import { ABL, MAPN, MAPS, TIERS, TMAX, abBest, cellOpen, claim, mapDone, mc, tierName, topTier } from './maps.js';
 import { storyAdd } from './story.js';
 import { EL, ST, XN } from './text.js';
-import { CL, N, NOAURA, bfsPath, blocked, heroAsc, kOf, MUT, optsOf, resPct } from './tree.js';
+import { talPts } from './talent.js';
+import { CL, N, NOAURA, blocked, heroAsc, kOf, MUT, optsOf, resPct } from './tree.js';
 import { GLYPH, IMPT, IMP_HERO, METP, SECAFF, glyphR, holeMul } from './talents.js';
 import { $, R } from './util.js';
 
@@ -45,7 +46,7 @@ function shiftW(mx,my){const g=G;
  for(const a of[g.E,g.Pj,g.Bo,g.Del,g.Gr,g.Pt,g.Mn,g.Dn,g.Hz,g.Tt])for(const o of a){o.x-=mx;o.y-=my}
  for(const f of g.Fx){if(f.pts)for(const p of f.pts){p[0]-=mx;p[1]-=my}else{f.x-=mx;f.y-=my}}
 }
-G=null,P={},LAST=null,autoT=0;
+G=null,P={},LAST=null;
 export const XKEYS=Object.keys(XN);
 // 基石的好處與代價：x_ 鍵小於 1（受到的傷害、敵人速度則是大於 1）或一般鍵為負，算代價
 const isCost=(k,v)=>k==='x_taken'||k==='x_enemyspd'?v>1:k.startsWith('x_')?v<1:v<0;
@@ -113,36 +114,32 @@ export function recalc(){
  G.mono=new Set(G.slots.map(o=>o.ef.cvt||SK[o.id].tags[1])).size===1;
  const old=G.mhp||1;G.mhp=Math.max(10,(100+P.hp+G.lv*5)*Math.max(0.1,1+P['hp%']/100)*P.x_hp*Math.pow(1+P.layer_hp/100,Lc())*(1-Math.min(60,pen)/100));
  G.hp=G.hp?G.hp*G.mhp/old:G.mhp;
- let want=1;for(const id of G.alloc)if(N[id].t==='gate')want++;
- while(G.slotN<want){G.slotN++;openSlot(G.slotN)}
  syncMinions();
 }
 export function newSlot(id){const h=HE[S.hero];const lv=Math.max(1,Math.floor(G.lv/5))+(SK[id].tags.some(t=>h.aff.includes(t))?2:0);return{id,lv:Math.min(30,lv),sup:[],cd:0.5,cdm:1,ef:null,lvm:1}}
 export function openSlot(k){
  if(!G.silent)toast(`技能槽 ${k} 開啟`,'#5ac8fa');
  for(const L of S.load){if(L.slot===k&&L.id&&(S.seal[L.id]||0)>0&&!G.slots.some(s=>s.id===L.id)){S.seal[L.id]--;G.slots.push(newSlot(L.id));toast(`刻印：${SK[L.id].nm} 上陣`,'#ff9f0a');save();break}}
- trackEmpty();
 }
-export function trackEmpty(){const e=G.slots.length<G.slotN;if(e&&G.emptyT==null)G.emptyT=G.t;if(!e)G.emptyT=null}
 // 預設等級：沒有這一層的紀錄時，照一般進度補到差不多的等級
 const LVT=[1,1,10,20,28,34,38,42,45,48,50,53,55,57,59,61];
 const lvFor=D=>LVT[Math.min(D,15)]+Math.max(0,D-15)*2;
 // m=0 是無盡模式；L0 可指定起始層（歸墟之下從 ABL 開始）
 export function startRun(m,t,L0){
  const h=HE[S.hero];m=m??1;t=t||0;const mp=MAPS[m],D=mp?mp.L0:L0||1;
- G={m,T:t,Lend:mp?mp.L0+mp.n-1:0,bossN:0,Hz:[],win:0,t:0,lt:0,bossUp:0,d0:D-1,dl:mp?D-1:0,d:mp?0:D-1,L:D,lv:1,xp:0,kills:0,alloc:new Set([0]),E:[],Pj:[],Bo:[],Fx:[],Pt:[],Del:[],Gr:[],Mn:[],Tt:[],kq:[],tg:{},cc:0,vg:0,slots:[],slotN:1,emptyT:null,eliteT:20,spawnAcc:0,shards:0,bossKill:0,newUnl:[],emb:0,ekill:0,burn:0,sur:0,hm:1,dead:false,expQ:[],mhp:0,hp:0,gmat:0,mods:[],mv:{spd:0,rng:0,elite:0,hp:0,dmg:0,bomb:0,cnt:0},lvAt:{},thr:0,cz:{contact:0,ranged:0,bomb:0,boss:0,fire:0},cheated:false,surge:false,silent:false,met:{},pts:0,dice:R()*1.5,dust:0,rw:1,shB:1,offer:null,trans:0,aw:0,ah:0,ax:0,ay:0,vx:0,vy:0,Dn:[],shake:0};setArena(hooks.aspect?hooks.aspect():0);
- G.rw=1+0.2*t;G.oic=impCap(S.hero);
- G.dkp=deckPool(S.hero);G.dki=G.dkp?S.dk[S.hero]:-1;G.ban=new Set();G.sko=null;
+ G={m,T:t,Lend:mp?mp.L0+mp.n-1:0,bossN:0,Hz:[],win:0,t:0,lt:0,bossUp:0,d0:D-1,dl:mp?D-1:0,d:mp?0:D-1,L:D,lv:1,xp:0,kills:0,alloc:new Set([0,...lit(S.hero)]),E:[],Pj:[],Bo:[],Fx:[],Pt:[],Del:[],Gr:[],Mn:[],Tt:[],kq:[],tg:{},cc:0,vg:0,slots:[],slotN:1,eliteT:20,spawnAcc:0,shards:0,bossKill:0,newUnl:[],emb:0,ekill:0,burn:0,sur:0,hm:1,dead:false,expQ:[],mhp:0,hp:0,gmat:0,mods:[],mv:{spd:0,rng:0,elite:0,hp:0,dmg:0,bomb:0,cnt:0},lvAt:{},thr:0,cz:{contact:0,ranged:0,bomb:0,boss:0,fire:0},cheated:false,surge:false,silent:false,met:{},dice:R()*1.5,dust:0,rw:1,shB:1,offer:null,trans:0,aw:0,ah:0,ax:0,ay:0,vx:0,vy:0,Dn:[],shake:0};setArena(hooks.aspect?hooks.aspect():0);
+ G.rw=1+0.2*t;G.oic=impCap(S.hero);G.otp=talPts(S.hero);
+ G.dkp=deckPool(S.hero);G.dki=G.dkp?S.dk[S.hero]:-1;G.ban=new Set();G.sko=null;G.oq=[];G.rr=0;G.xs=0;
  G.pn=0;if(!m)for(const i of S.pact||[]){const c=PACT[i];if(!c)continue;G.pn++;if(c[1]in G.mv)G.mv[c[1]]+=c[2];else G['p_'+c[1]]=1;G.rw+=0.25;G.shB=(G.shB||0)+0.25}
  G.slots.push(newSlot(h.sig));
  recalc();
- G.pts=ML('pts')*2;spendPts();recalc();
  // 地圖每次都從 Lv 1 開始；只有歸墟之下的起跳點會照深度補等級與詞綴
- if(!mp&&D>1){G.silent=true;for(let i=1;i<D;i++)addMod();const tl=(S.lvl[S.hero]||{})[D]||lvFor(D);while(G.lv<tl)levelUp();for(let i=1;i<D;i++)bossDrop(true);G.silent=false}
+ if(!mp&&D>1){const hand=!handsOff();G.silent=true;G.defer=hand;for(let i=1;i<D;i++)addMod();const tl=(S.lvl[S.hero]||{})[D]||lvFor(D);while(G.lv<tl)levelUp();for(let i=1;i<D;i++)bossDrop(true);G.silent=G.defer=false}
  G.lvAt[D]=G.lv;
  recalc();G.hp=G.mhp;S.runs++;S.pick[S.hero]=m?{m,t}:{m:6,t:0};save();
  $('ov').style.display='none';$('v-run').classList.remove('ovon');
  toast(mp?(t?`${mp.nm} · ${tierName(t)}`:mp.nm):`歸墟之下・第 ${D} 層`,mp?TIERS[t].c:'#bf5af2');
+ if(G.oq.length)nextOffer();
 }
 export function addMod(i,f){const m=MODS[i!=null?i:Math.floor(R()*MODS.length)];f=f||1;const t=f>1?`${m[0]}（×${f}）`:m[0];G.mods.push(t);G.mv[m[1]]+=m[2]*f;return t}
 // 歸墟之下的地貌：從 ABL 層開始，每層換一個
@@ -150,11 +147,16 @@ export const BIOME=[['歸墟外環','#0a0614'],['沉星之海','#060a18'],['碎�
 export const biome=L=>BIOME[Math.max(0,L-ABL)%BIOME.length];
 // 目前場地的名稱與背景色：地圖模式用地圖，無盡模式每層換地貌
 export const zone=()=>G&&G.m?[MAPS[G.m].nm,MAPS[G.m].bg]:biome(G?G.L:1);
-// 換層時二選一：穩（一般詞綴）或險（詞綴加倍，本局星塵 +30%、碎片 +20%）；8 秒沒選自動選穩
-export function offerMod(){G.offer={i:Math.floor(R()*MODS.length),t:8};drawOffer()}
+// 換層時二選一：守燈（一般詞綴）或逐暗（詞綴加倍，本局星塵 +30%、碎片 +20%）；選之前戰鬥暫停
+export function offerMod(){G.offer={i:Math.floor(R()*MODS.length)};if(handsOff())pickMod(false);else drawOffer()}
+// 不用手選：模擬測試，或已通關的關卡開了自動選擇
+export const autoOK=()=>!!G&&(G.m?mc(S.hero)[G.m]>=G.T:G.L<abBest(S.hero));
+export const handsOff=()=>G.silent||!hooks.drawSk||S.autoP&&autoOK();
+// 有選項要選時暫停
+export const waiting=()=>!!G&&!!(G.sko||G.offer);
 export function pickMod(risky){const o=G.offer;if(!o)return;G.offer=null;const t=addMod(o.i,risky?2:1);if(risky){G.rw+=0.3;G.shB+=0.2}tick(`詞綴 ${t}`,risky?'#ff9f0a':'#ff6482');recalc();drawOffer()}
-export function drawOffer(){const el=$('offer');const o=G&&G.offer;if(!o||G.silent){el.style.display='none';return}const m=MODS[o.i];
- el.style.display='block';el.innerHTML=`<div class="oh"><b>深淵詞綴</b><span class="ty">${Math.ceil(o.t)}</span></div><div class="oc"><button data-k="0"><b>穩</b>${m[0]}</button><button data-k="1" class="rk"><b>險</b>${m[0]} ×2<small>星塵 +30% · 碎片 +20%</small></button></div>`;
+export function drawOffer(){const el=$('offer');const o=G&&G.offer;if(!o||G.silent||G.sko){el.style.display='none';return}const m=MODS[o.i];
+ el.style.display='block';el.innerHTML=`<div class="oh"><b>深淵詞綴</b></div><div class="oc"><button data-k="0"><b>守燈</b>${m[0]}</button><button data-k="1" class="rk"><b>逐暗</b>${m[0]} ×2<small>星塵 +30% · 碎片 +20%</small></button></div>`;
  el.querySelectorAll('button').forEach(b=>b.onclick=()=>pickMod(b.dataset.k==='1'))}
 export const TQ=[];
 export function toast(s,c,small){if(G&&G.silent)return;TQ.push([s,c,small]);if(TQ.length>4)TQ.splice(0,TQ.length-4)}
@@ -283,8 +285,8 @@ export function kill(e,ef){
  burst(e.x,e.y,e.c,e.k?24:5);if(!g.silent){g.Fx.push({k:'pop',x:e.x,y:e.y,r:e.r*2.2,c:e.c,t:0,l:e.k?0.45:0.22,f:1});if(e.k===2)g.shake=Math.max(g.shake,14)}
  if(G.T>=4&&e.k!==2&&(e.k===1||R()<0.06&&g.Hz.length<25))g.Hz.push({x:e.x,y:e.y,r:e.k?50:32,t:3,dmg:e.dmg*1.2});
  if(e.af==='分裂'||e.af2==='分裂'||e.k===1&&g.T>=3)for(let i=0;i<3;i++)spawn('fast',e.x+(R()-.5)*20,e.y+(R()-.5)*20);
- if(e.k===1)g.shards+=2;
- if(e.k===2)bossDrop();
+ if(e.k===1){g.shards+=2;g.xs++}
+ if(e.k===2)bossDrop(false,e.lb&&g.bossN<=1&&g.Lend&&g.L>=g.Lend);
  if(e.lb&&--g.bossN<=0){if(g.Lend&&g.L>=g.Lend)mapClear();else nextLayer()}
 }
 export function nextLayer(){
@@ -295,70 +297,69 @@ export function nextLayer(){
 }
 export function burst(x,y,c,n){if(G.silent)return;if(G.Pt.length>350)n=Math.min(n,1);for(let i=0;i<n;i++){const a=R()*6.28,s=40+R()*120;G.Pt.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,l:0.4+R()*0.3,c})}}
 
-export function rollFrom(pool){const w={c:70,r:25,l:5};let tot=0;for(const id of pool)tot+=w[(SK[id]||SU[id]).r];let x=R()*tot;for(const id of pool){x-=w[(SK[id]||SU[id]).r];if(x<=0)return id}return pool[0]}
 export function unlock(id,nm){if(!unl(id)){S.unl.push(id);G.newUnl.push(nm);toast(`解鎖：${nm}`,'#30d158')}}
-export function bossDrop(quiet){
- G.bossKill++;if(!quiet){G.shards+=Math.round(15*(1+0.15*Lc()));G.dust+=Math.round(1*G.rw);G.gmat+=1+(G.pn||0)+Math.floor(G.T/2)+(G.m?0:Math.floor(Math.max(0,G.L-ABL)/2))}
- const pity=G.emptyT!=null&&G.t-G.emptyT>=300-ML('pity')*30;
- const mul=1+P.bossdrop/100;
- // 掉落只從已解鎖的技能裡挑；傳說輔助例外，只能靠首領掉落解鎖
- const dp=G.dkp,mk=SKK.filter(k=>unl(k)&&(!dp||dp.sk.has(k))&&!G.ban.has(k)),free=mk.filter(k=>!G.slots.some(s=>s.id===k));
- // 還沒解鎖、但帳號已經打通指定地圖的技能（dp），首領掉落時有 25% 機率從這裡挑，掉到就永久解鎖
- const lk=SKK.filter(k=>SK[k].dp&&!unl(k)&&mapDone(SK[k].dp));
- if(pity||G.bossKill===1||R()<0.2*mul){const pool=(pity||G.bossKill===1)&&free.length?free:mk;
-  // 三選一：其中一張有 25% 機率換成還沒解鎖的新技能
-  const o=pick3(pool);if(lk.length&&!pity&&R()<0.25)o[o.length?o.length-1:0]=rollFrom(lk);offerSk(o.filter(Boolean))}
- if(R()<0.4*mul){const id=rollW(SUK.filter(k=>unl(k)?(!dp||dp.su.has(k)):(SU[k].dp?mapDone(SU[k].dp):SU[k].r==='l'&&!SU[k].ab)));if(id){unlock(id,SU[id].nm);acceptSup(id)}}
+export function bossDrop(quiet,last){
+ G.bossKill++;if(!quiet){G.shards+=Math.round(15*(1+0.15*Lc()));G.xs+=5;G.dust+=Math.round(1*G.rw);G.gmat+=1+(G.pn||0)+Math.floor(G.T/2)+(G.m?0:Math.floor(Math.max(0,G.L-ABL)/2))}
+ // 最後一隻首領不用再選寶石，改成 50% 機率直接解鎖一個新的
+ if(last){const l=[...lockSk(),...lockSu()];if(l.length&&R()<0.5){const id=rollW(l,true);unlock(id,(SK[id]||SU[id]).nm)}}else offerGem('boss');
  save();
 }
-// 天賦路線投資越多的標籤，掉落越常出現（標籤傷害、技能等級、輔助孔都算）
-export function tagW(id){const s=SK[id]||SU[id];if(!s.tags)return 1;let v=0;for(const t of s.tags)v+=(P['dmg_'+t]||0)+((P['tlv_'+t]||0)+(P['tsk_'+t]||0))*15;return 1+v/40}
-const RW={c:70,r:25,l:5};
-export function rollW(pool){let tot=0;const w=pool.map(id=>{const x=RW[(SK[id]||SU[id]).r]*tagW(id)*(fav(id)?1.5:1);tot+=x;return x});let x=R()*tot;for(let i=0;i<pool.length;i++){x-=w[i];if(x<=0)return pool[i]}return pool[pool.length-1]}
-export function pick3(pool){const p=[...pool],o=[];while(o.length<3&&p.length){const id=rollW(p);o.push(id);p.splice(p.indexOf(id),1)}return o}
-// 主技能三選一：沒有選的話 10 秒後自動拿第一張（偏好優先、再來是路線加權）；測試與模擬直接拿
-export function offerSk(o){if(!o.length)return;o.sort((a,b)=>fav(b)-fav(a)||tagW(b)-tagW(a));
- if(G.silent||!hooks.drawSk){takeSk(o[0]);return}if(G.sko)takeSk(G.sko.o[0]);G.sko={o,t:10};hooks.drawSk()}
-export function takeSk(id){if(!unl(id))unlock(id,SK[id].nm);acceptMain(id)}
-export function pickSk(i){const s=G.sko;if(!s)return;G.sko=null;takeSk(s.o[i]);if(hooks.drawSk)hooks.drawSk()}
-// 重抽三張（碎片）；封掉一張：這局不再出現，換一張新的
-export function rerollSk(){const s=G.sko;if(!s||S.shards<REROLL)return;S.shards-=REROLL;const dp=G.dkp,pool=SKK.filter(k=>unl(k)&&(!dp||dp.sk.has(k))&&!G.ban.has(k)&&!s.o.includes(k));const o=pick3(pool.length>=3?pool:SKK.filter(k=>unl(k)&&!G.ban.has(k)));if(o.length){s.o=o;s.t=10}hooks.drawSk()}
-export function banSk(i){const s=G.sko;if(!s||S.shards<BAN)return;S.shards-=BAN;G.ban.add(s.o[i]);const dp=G.dkp,pool=SKK.filter(k=>unl(k)&&(!dp||dp.sk.has(k))&&!G.ban.has(k)&&!s.o.includes(k));if(pool.length)s.o[i]=rollW(pool);else s.o.splice(i,1);s.t=10;if(!s.o.length)G.sko=null;hooks.drawSk()}
-export function acceptMain(id){
- const sk=SK[id];const have=G.slots.find(s=>s.id===id);
- if(have){have.lv=Math.min(40,have.lv+3);tick(`${sk.nm} 等級 +3`,'#5ac8fa');recalc();return}
- if(S.onlyFav&&!fav(id)){G.shards+=10;tick(`${sk.nm} → 碎片 +10`);return}
- if(G.slots.length<G.slotN){G.slots.push(newSlot(id));toast(sk.nm,'#ff9f0a');recalc();trackEmpty();return}
- if(fav(id)){const i=G.slots.findIndex((s,j)=>j>0&&!fav(s.id));if(i>0){const old=G.slots[i];const ns=newSlot(id);ns.lv=Math.max(ns.lv,Math.floor(old.lv/2));ns.sup=old.sup.filter(u=>!SU[u].tags||SU[u].tags.some(t=>sk.tags.includes(t)));G.slots[i]=ns;toast(`${sk.nm} 取代 ${SK[old.id].nm}`,'#ff9f0a');recalc();return}}
- G.shards+=10;tick(`${sk.nm} → 碎片 +10`);
+// 天賦投資越多的標籤越常出現，最多 ×1.5（標籤傷害、技能等級、輔助孔都算）
+export function tagW(id){const s=SK[id]||SU[id];if(!s.tags)return 1;let v=0;for(const t of s.tags)v+=(P['dmg_'+t]||0)+((P['tlv_'+t]||0)+(P['tsk_'+t]||0))*15;return 1+Math.min(0.5,v/200)}
+// ---- 選寶石：每 GEM_LV 級一次、每隻首領一次 ----
+const RW={c:70,r:25,l:5},RB={c:1,r:2,l:2.5};
+const gemW=(id,boss)=>{const r=(SK[id]||SU[id]).r;return RW[r]*(boss?RB[r]:1)*tagW(id)*(fav(id)?1.5:1)*(G.dkp&&G.dkp.ids.has(id)?G.dkp.mul:1)};
+export function rollW(pool,boss){let tot=0;const w=pool.map(id=>{const x=gemW(id,boss);tot+=x;return x});let x=R()*tot;for(let i=0;i<pool.length;i++){x-=w[i];if(x<=0)return pool[i]}return pool[pool.length-1]}
+// 輔助會插到哪一格：標籤相符、有空孔、沒插過；偏好的技能優先，再來是孔最空的
+export const supSlot=id=>{const u=SU[id],ok=G.slots.filter(s=>s.sup.length<sockets(s)&&!s.sup.includes(id)&&(!u.tags||u.tags.some(t=>SK[s.id].tags.includes(t))));return ok.sort((a,b)=>(fav(b.id)-fav(a.id))||(a.sup.length-b.sup.length))[0]};
+// 槽滿時新的主技能取代誰：不換本命與偏好，挑等級最低的
+export const swapSlot=()=>G.slots.map((s,i)=>[s,i]).filter(([s,i])=>i>0&&!fav(s.id)).sort((a,b)=>a[0].lv-b[0].lv)[0];
+// 首領限定：還沒解鎖、但條件已達成的寶石；選了就永久解鎖
+const lockSk=()=>SKK.filter(k=>SK[k].dp&&!unl(k)&&mapDone(SK[k].dp)),lockSu=()=>SUK.filter(k=>!unl(k)&&(SU[k].dp?mapDone(SU[k].dp):SU[k].r==='l'&&!SU[k].ab));
+export function makeCards(src){
+ const boss=src==='boss',n=3+(boss&&R()*100<P.bossdrop?1:0),out=[],has=(k,id)=>out.some(c=>c.k===k&&c.id===id),need=G.slots.length<G.slotN;
+ const own=id=>G.slots.some(s=>s.id===id),ok=id=>!G.ban.has(id);
+ const main=()=>{let p=SKK.filter(id=>unl(id)&&ok(id)&&!has('sk',id)&&(!need||!own(id))&&(need||own(id)||swapSlot()));if(boss&&R()<0.25){const l=lockSk().filter(id=>ok(id)&&!has('sk',id));if(l.length)p=l}
+  if(p.length)out.push({k:'sk',id:rollW(p,boss)});return p.length};
+ const sup=()=>{const f=id=>ok(id)&&!has('su',id)&&supSlot(id);let p=SUK.filter(id=>unl(id)&&f(id));if(boss&&R()<0.4){const l=lockSu().filter(f);if(l.length)p=l}
+  if(p.length)out.push({k:'su',id:rollW(p,boss)});return p.length};
+ const up=()=>{const p=G.slots.filter(s=>s.lv<40&&!has('up',s.id));if(p.length)out.push({k:'up',id:p[Math.floor(R()*p.length)].id});return p.length};
+ if(need)main();
+ while(out.length<n){const x=R();if(!boss&&x<0.3&&up())continue;if(R()<(need?0.5:0.15)&&main())continue;if(sup()||main()||up())continue;break}
+ return out;
 }
-export function acceptSup(id){
- const u=SU[id];const ok=G.slots.filter(s=>s.sup.length<sockets(s)&&!s.sup.includes(id)&&(!u.tags||u.tags.some(t=>SK[s.id].tags.includes(t))));
- // 有生存代價的輔助（risk）要設成偏好才會自動插上
- if((S.onlyFav||u.risk)&&!fav(id)||!ok.length){G.shards+=4;tick(`${u.nm} → 碎片 +4`);return}
- ok.sort((a,b)=>(fav(b.id)-fav(a.id))||(a.sup.length-b.sup.length));
- ok[0].sup.push(id);tick(`${u.nm} → ${SK[ok[0].id].nm}`,'#bf5af2');recalc();
+// 自動選擇：偏好 → 補空槽 → 稀有度與天賦標籤；有生存代價的輔助要設成偏好才拿
+const cardVal=c=>{if(c.k==='up')return 3;const s=SK[c.id]||SU[c.id],f=fav(c.id)?3:0;
+ if(c.k==='sk')return(G.slots.some(o=>o.id===c.id)?4:G.slots.length<G.slotN?10:f?5:0)+f+tagW(c.id);
+ return s.risk&&!f?0:4+{c:0,r:0.5,l:1}[s.r]+f+tagW(c.id)*(s.tags?1:0.8)};
+const bestCard=cs=>cs.reduce((a,b)=>cardVal(b)>cardVal(a)?b:a);
+export function takeCard(c){
+ const sk=SK[c.id],have=G.slots.find(s=>s.id===c.id);
+ if(c.k!=='up'&&!unl(c.id))unlock(c.id,(sk||SU[c.id]).nm);
+ if(c.k==='su'){const s=supSlot(c.id);if(s){s.sup.push(c.id);tick(`${SU[c.id].nm} → ${SK[s.id].nm}`,'#bf5af2')}}
+ else if(have){const v=c.k==='up'?2:3;have.lv=Math.min(40,have.lv+v);tick(`${sk.nm} 等級 +${v}`,'#5ac8fa')}
+ else if(G.slots.length<G.slotN){G.slots.push(newSlot(c.id));toast(sk.nm,'#ff9f0a')}
+ else{const w=swapSlot();if(w){const[old,i]=w,ns=newSlot(c.id);ns.lv=Math.max(ns.lv,Math.floor(old.lv/2));ns.sup=old.sup.filter(u=>!SU[u].tags||SU[u].tags.some(t=>sk.tags.includes(t)));G.slots[i]=ns;toast(`${sk.nm} 取代 ${SK[old.id].nm}`,'#ff9f0a')}}
+ recalc();
 }
+export function offerGem(src){if(G.defer){G.oq.push(src);return}if(handsOff()){const c=makeCards(src);if(c.length)takeCard(bestCard(c));return}G.oq.push(src);nextOffer()}
+export function nextOffer(){if(!G.sko&&G.oq.length){const src=G.oq.shift(),o=makeCards(src);if(o.length)G.sko={o,src}}if(hooks.drawSk)hooks.drawSk();drawOffer()}
+export function pickSk(i){const s=G.sko;if(!s||!s.o[i])return;G.sko=null;takeCard(s.o[i]);nextOffer()}
+// 重抽：每局免費 2 次，之後花星屑；封掉：這局不再出現，換一張新的
+export const rrCost=()=>G.rr<FREE_RR?0:RR_COST[Math.min(G.rr-FREE_RR,RR_COST.length-1)];
+export function rerollSk(){const s=G.sko,c=rrCost();if(!s||G.xs<c)return;G.xs-=c;G.rr++;s.o=makeCards(s.src);hooks.drawSk()}
+export function banSk(i){const s=G.sko,c=s&&s.o[i];if(!c||c.k==='up'||G.xs<BAN)return;G.xs-=BAN;G.ban.add(c.id);const cur=new Set(s.o.map(o=>o.k+o.id)),n=makeCards(s.src).find(o=>!cur.has(o.k+o.id));if(n)s.o[i]=n;else s.o.splice(i,1);if(!s.o.length){G.sko=null;nextOffer()}else hooks.drawSk()}
+// 把等著選的寶石一次自動選完；開了自動選擇時連詞綴一起
+export function flushOffers(){if(!G||G.dead)return;if(G.sko){const c=G.sko.o;G.sko=null;takeCard(bestCard(c))}while(G.oq.length){const c=makeCards(G.oq.shift());if(c.length)takeCard(bestCard(c))}if(G.offer&&handsOff())pickMod(false);else drawOffer();if(hooks.drawSk)hooks.drawSk()}
 
-// 只照玩家排的路線點；路線走完的點數先存著（G.pts），排了新路線再補點
-export function nextNode(){
- for(const id of route()){if(G.alloc.has(id))continue;const p=bfsPath(G.alloc,id);if(p&&p.length)return p[0]}
- return null;
-}
-export function spendPts(){
- let any=false;
- while(G.pts>0){const id=nextNode();if(id==null)break;G.alloc.add(id);G.pts--;any=true;const n=N[id];
-  if(n.t!=='small'&&n.t!=='star')tick(`✶ ${n.n}`,n.s>=0?SEC[n.s].c:'#5ac8fa');
-  if(n.cl!=null){const c=CL[n.cl];if(c.m.every(i=>G.alloc.has(i)))tick(`✦ 星座完成：${c.nm}`,'#fff')}}
- if(any){recalc();if(VIEW==='tree')treeDirty=true}
-}
 // 推薦路線：從起點貪婪挑分數最低（最划算）的節點，回傳依序要點的節點
 // 節點價值：對這位英雄有用的數值越多越好（本命技能的標籤、通用傷害、防禦）；點完一座星座也加分
 const DEF=new Set(['hp%','armor','regen','leech','onkill_heal','hp','x_hp','x_taken','calm_dr','layer_hp','lum3']);
 const GEN=new Set(['dmg','aspd','crit','critm','x_dmg','layer_more','cdr','supamp','lum0','lum1']);
 function nval(st,tg){let v=0;for(const[k]of st){if(DEF.has(k))v+=2.4;else if(GEN.has(k))v+=1;else if(tg.some(t=>k==='dmg_'+t||k==='x_'+t)||(k==='dmg_elem'||k==='x_elem')&&tg.some(t=>EL.has(t))||k===({proj:'proj',chain:'chain',minion:'minion',area:'area',ring:'area',orbit:'area'})[tg[0]]||k==='lum2'&&tg[0]!=='proj')v+=1}return v}
-export function recommend(hero,n){
- const hs=HE[hero].sec,sig=HE[hero].sig,tg=SK[sig].tags,al=new Set([0]),out=[],hasG=Object.keys(S.glyphs).length>0;
+// base：已點亮的節點，推薦只往外接，不用付錢退點
+export function recommend(hero,n,base=[]){
+ const hs=HE[hero].sec,sig=HE[hero].sig,tg=SK[sig].tags,al=new Set([0,...base]),out=[...base],hasG=Object.keys(S.glyphs).length>0;
  while(out.length<n){
   const dist=new Map(),prev=new Map(),q=[];for(const s of al){dist.set(s,0);q.push(s)}
   let best=null,bs=1e9;
@@ -375,7 +376,7 @@ export function recommend(hero,n){
 }
 // 推薦印記：先喚醒本命節點，再把路線上的精通升到 3 星，剩下的輪流加在路線上的重要天賦、基石
 export function autoImp(hero,rt){
- rt=rt.slice(0,60);// 一局大約點到 60 級，後面的點通常點不到
+ rt=rt.slice(0,Math.max(20,talPts(hero)));// 還點不到的節點先不放
  const cap=impCap(hero),o={};let left=cap;const add=(id,v)=>{if(left>=v){o[id]=(o[id]||0)+v;left-=v;return true}return false};
  for(const n of N)if(n.t==='hero'&&(n.hi<3||abBest(hero)>=25))add(n.id,IMP_HERO);
  for(let k=0;k<3;k++)for(const id of rt)if(N[id].t==='mast'&&(o[id]||0)<3)add(id,1);
@@ -390,9 +391,9 @@ export function autoRes(hero,rt){const o={},used=new Set();for(const id of rt)if
  const mq=[HE[hero].sig,...S.fav].filter((k,i,a)=>MUT[k]&&unl(k)&&a.indexOf(k)===i),m={};for(const id of rt)if(N[id].t==='mu'&&mq.length)m[id]=mq.shift();S.msock[hero]=m;return o}
 export function levelUp(){
  G.lv++;if(!G.silent)G.Fx.push({k:'lvl',x:0,y:0,r:110,c:'#ffd60a',t:0,l:0.7});
- G.pts++;spendPts();
+ while(G.slotN<=SLOT_LV.length&&G.lv>=SLOT_LV[G.slotN-1]){G.slotN++;openSlot(G.slotN)}
  if(G.lv%5===0)G.slots.forEach(s=>{if(s.lv<30)s.lv++});
- recalc();if(VIEW==='tree')treeDirty=true;
+ recalc();if(G.lv%GEM_LV===0)offerGem('lv');
 }
 // 常駐的召喚物：跟著技能槽，數量看召喚加成
 export const PERM=new Set(['skel','wolves','golem','fireelem']);
@@ -552,8 +553,6 @@ export function step(dt){
   for(const s of g.slots)if(s.ef.tboss)for(let k=0;k<3;k++)g.kq.push(s);
   for(let i=0;i<g.bossN;i++){const b=spawn('boss');b.lb=1;if(nm)b.nm=i?nm+'・影':nm;if(fin&&MAPS[g.m].fin&&!i){b.fin=1;b.hp=b.mhp*=1.5}}toast(nm?(g.bossN>1?nm+' ×2':nm):'首領現身','#ff453a',1)}
  g.d=(g.L-1-g.dl)+0.5*Math.min(1,g.lt/LAYER)+Math.max(0,g.lt-LAYER-30)*0.04;
- if(g.offer&&(g.offer.t-=dt)<=0)pickMod(false);
- if(g.sko&&(g.sko.t-=dt)<=0)pickSk(0);
  if(g.trans>0)g.trans-=dt;
  // 英雄機制
  if(g.burn>0)g.burn=Math.max(0,g.burn-dt);
@@ -741,11 +740,11 @@ export function endRun(){
  // 刷新最深紀錄（第 3 層起，所有英雄共用）：每一層給一個還沒有的星核
  const gb=S.gbest||0;const gl=[];for(let L=Math.max(3,gb+1);L<=layer;L++){const no=Object.keys(GLYPH).filter(k=>!S.glyphs[k]);if(!no.length)break;const k=no[Math.floor(R()*no.length)];S.glyphs[k]=1;gl.push(GLYPH[k].nm)}S.gbest=Math.max(gb,layer);
  const lv=S.lvl[h]||(S.lvl[h]={});for(const k in g.lvAt)lv[k]=Math.max(lv[k]||0,g.lvAt[k]);
- const ohl=hlv(h);S.hxp[h]=(S.hxp[h]||0)+g.t/60*(1+0.1*layer);
+ const ohl=hlv(h),otp=(g.otp??talPts(h));S.hxp[h]=(S.hxp[h]||0)+g.t/60*(1+0.1*layer);
  let cz='contact';for(const k in g.cz)if(g.cz[k]>g.cz[cz])cz=k;
  // 牌組經驗：用這副牌組打完一局 +1，每 5 分鐘再 +1
  let dkU=null;if(g.dki>=0){const d=decks(h)[g.dki],l0=deckLv(d);d.xp+=1+Math.floor(g.t/300);dkU={i:g.dki,lv:deckLv(d),up:deckLv(d)>l0}}
- if(g.sko){const s=g.sko;g.sko=null;takeSk(s.o[0])}
- LAST={dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,gl,boss:g.bossKill,unl:g.newUnl,rec,cause:g.win?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,ipt:impCap(h)-(g.oic||0)};
- save();autoT=S.auto?3:0;hooks.showOv();
+ g.sko=null;g.oq=[];if(hooks.drawSk)hooks.drawSk();
+ LAST={dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,gl,boss:g.bossKill,unl:g.newUnl,rec,cause:g.win?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
+ save();hooks.showOv();
 }

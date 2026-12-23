@@ -15,7 +15,7 @@ describe('天賦樹強度', () => {
   }, 120000);
   it('共鳴孔：輔助效果 60%，數量類取整數', () => {
     S.hero = 'twin'; S.meta = {}; S.mc = {}; S.imp = {}; G = null; startRun(0); G.silent = true;
-    const res = N.find(n => n.t === 'res'); G.alloc.add(res.id); S.rsock = { twin: { [res.id]: 'split' } }; S.unl = ['split']; recalc();
+    const res = N.find(n => n.t === 'res'); S.tal = {}; G.alloc.add(res.id); S.rsock = { twin: { [res.id]: 'split' } }; S.unl = ['split']; recalc();
     const e = eff(G.slots[0]);
     expect(e.proj).toBe(1); expect(e.more).toBeCloseTo(1 - 0.2 * 0.6);
     G = null;

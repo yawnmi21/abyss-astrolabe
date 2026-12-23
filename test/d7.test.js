@@ -6,7 +6,7 @@ import { N } from '../src/tree.js';
 import { ST } from '../src/text.js';
 hooks.showOv = () => {};
 function setup(ids, sups = [], L = 5) {
-  S.hero = 'blood'; S.meta = {}; S.routes = {}; G = null; startRun(0); G.silent = true; G.still = true; G.L = L;
+  S.hero = 'blood'; S.meta = {}; S.routes = {}; G = null; startRun(0); G.silent = G.defer = true; G.still = true; G.L = L;
   G.slots = ids.map(id => Object.assign(newSlot(id), { lv: 5, sup: sups })); recalc();
 }
 function run(ids, sups = [], sec = 20, L = 5) {

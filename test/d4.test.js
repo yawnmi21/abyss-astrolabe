@@ -6,7 +6,7 @@ const NEWSK = ['boomer', 'spike', 'cloud', 'trail', 'dash', 'totem', 'blackhole'
 const NEWSU = ['kcast', 'hcast', 'dcast', 'moving', 'still', 'swift', 'frost', 'scorch', 'melt', 'void', 'frenzy', 'feast', 'ward', 'forkp', 'ret', 'spiral', 'home', 'grav', 'linger', 'pulse', 'giant', 'quick', 'stack', 'cull', 'thunder'];
 // 跑 sec 秒，回傳擊殺數；slots：[[技能, [輔助...]], ...]
 function run(slots, sec = 40) {
-  S.hero = 'ash'; S.meta = {}; S.mc = {}; S.imp = {}; S.rsock = {}; S.routes = {}; G = null; startRun(0); G.silent = true; G.god = true;
+  S.hero = 'ash'; S.meta = {}; S.mc = {}; S.imp = {}; S.rsock = {}; S.routes = {}; G = null; startRun(0); G.silent = G.defer = true; G.god = true;
   G.slots = slots.map(([id, sup]) => Object.assign(newSlot(id), { sup }));
   G.slotN = G.slots.length; recalc();
   for (let i = 0; i < sec * 30; i++) step(1 / 30);
@@ -28,7 +28,7 @@ describe('D4 新技能與輔助', () => {
     }
   }, 120000);
   it('轉化：寒鋼讓物理技能吃冰冷加成', () => {
-    S.hero = 'ash'; S.meta = {}; G = null; startRun(0); G.silent = true;
+    S.hero = 'ash'; S.meta = {}; G = null; startRun(0); G.silent = G.defer = true;
     G.slots = [Object.assign(newSlot('slash'), { sup: ['frost'] })]; recalc();
     expect(G.slots[0].ef.cvt).toBe('cold'); G = null;
   });

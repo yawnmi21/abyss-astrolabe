@@ -6,7 +6,7 @@ hooks.showOv = () => {};
 const NEW = ['fireaura', 'frostaura', 'stormaura', 'weak', 'rot', 'mark', 'counter', 'deathburst', 'critbolt', 'frostarmor', 'vengeance', 'combo'];
 // 觸發技能要搭一個會自己打怪的技能
 function run(ids, sups = [], sec = 30, L = 5) {
-  S.hero = 'blood'; S.meta = {}; S.routes = {}; G = null; startRun(0); G.silent = true; G.still = true; G.L = L;
+  S.hero = 'blood'; S.meta = {}; S.routes = {}; G = null; startRun(0); G.silent = G.defer = true; G.still = true; G.L = L;
   G.slots = ids.map(id => Object.assign(newSlot(id), { lv: 5, sup: sups })); recalc();
   let dmg = 0; for (let i = 0; i < sec * 60; i++) { G.lt = 0; G.hp = G.mhp; step(1 / 60); }
   return G.kills;

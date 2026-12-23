@@ -1,21 +1,19 @@
 'use strict';
 import './state.js';
-import { DECK_MIN, DECK_N, HE, SKK, SUK, deckLv } from './skills.js';
-import { BASE_SU, MAPN, MAPS, cellReward, claim, mapDone, mc } from './maps.js';
+import { DECK_MAX, DECK_N, HE, SKK, SUK, deckLv, deckMul } from './skills.js';
+import { BASE_SK, BASE_SU, MAPN, MAPS, cellReward, claim, mapDone, mc } from './maps.js';
 import { storyAdd } from './story.js';
 
 // ================= 存檔 =================
 export const SAVE='abyss-astro-p1';
 S=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}})()||{};
-S=Object.assign({hero:'ash',route:{},unl:[],fav:[],onlyFav:false,shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,auto:false,dust:0,meta:{},pact:[],refine:{},seen:0,mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0},S);
+S=Object.assign({hero:'ash',route:{},unl:[],fav:[],shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,dust:0,meta:{},pact:[],refine:{},seen:0,mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0,tal:{},frs:{},autoP:false},S);
 export const ML=id=>S.meta[id]||0;
-// 牌組：deck(h) 目前選的那副（沒選回傳 null）；deckMin 是最少要放幾個（已解鎖的不夠時，就是全部已解鎖的）
+// 星譜：deck(h) 目前選的那副（沒選回傳 null）；收錄的寶石出現率提高，最多收錄 DECK_MAX 個
 export const decks=h=>S.decks[h]||(S.decks[h]=Array.from({length:DECK_N},()=>({sk:[],su:[],xp:0})));
 export const deck=h=>{const i=S.dk[h];return i>=0&&i<DECK_N?decks(h)[i]:null};
-export const deckMin=(d,k)=>Math.min(DECK_MIN[k][deckLv(d)-1],(k==='sk'?SKK:SUK).filter(id=>unl(id)&&!(k==='sk'&&isSig(id))).length);
 export const isSig=id=>Object.values(HE).some(h=>h.sig===id);
-// 牌組要湊滿下限才會套用；回傳這局可用的 {sk,su}（Set），不套用時回傳 null
-export const deckPool=h=>{const d=deck(h);if(!d)return null;const sk=d.sk.filter(unl),su=d.su.filter(unl);if(sk.length<deckMin(d,'sk')||su.length<deckMin(d,'su'))return null;return{sk:new Set(sk),su:new Set(su)}};
+export const deckPool=h=>{const d=deck(h);if(!d)return null;const ids=[...d.sk.slice(0,DECK_MAX.sk),...d.su.slice(0,DECK_MAX.su)].filter(unl);return ids.length?{ids:new Set(ids),mul:deckMul(d)}:null};
 // 天賦樹改版：舊路線、精通與星核孔的選擇失效
 // 天賦樹改版：舊路線、精通、星核孔與共鳴孔的選擇失效
 if(S.treeV!==8){S.routes={};S.mast={};S.gsock={};S.rsock={};S.msock={};S.imp={};delete S.route;S.treeV=8}
@@ -34,6 +32,11 @@ if(S.mapV!==1){
  for(const h in S.best)for(let m=1;m<=MAPN;m++)if(S.best[h]>MAPS[m].L0+MAPS[m].n-1){mc(h)[m]=Math.max(0,mc(h)[m]);claim(m,0)}
  const dp=S.meta.depth||0;for(let l=0;l<dp;l++)S.dust+=25+25*l*l;delete S.meta.depth;S.pact=[];S.mapV=1;
 }
+// 天賦改局外、寶石改手動選：開局寶石變多；開局天賦點與保底掉落兩項強化取消，退還星塵
+if(S.gemV!==1){for(const id of[...BASE_SK,...BASE_SU])if(!S.unl.includes(id))S.unl.push(id);
+ const rc={pts:l=>Math.round(12+14*Math.pow(l,1.5)),pity:l=>20+20*l*l};for(const k in rc){for(let i=0;i<(S.meta[k]||0);i++)S.dust+=rc[k](i);delete S.meta[k]}
+ for(const h in S.decks)for(const d of S.decks[h])for(const k of['sk','su'])if(d[k].length>DECK_MAX[k])d[k]=[...d[k]].sort((a,b)=>S.fav.includes(b)-S.fav.includes(a)).slice(0,DECK_MAX[k]);
+ S.gemV=1}
 storyAdd('i');
 export const save=()=>{S.seen=Date.now();try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
 // 每位英雄可以存 3 條路線
@@ -44,12 +47,19 @@ export const unl=id=>S.unl.includes(id)||Object.values(HE).some(h=>h.sig===id);
 export const fav=id=>S.fav.includes(id);
 // 第 4、5 環：通關午夜帶、超深淵帶後開放
 export const ringCap=()=>3+(mapDone(3)?1:0)+(mapDone(5)?1:0);
-export const hlv=h=>Math.min(50,Math.floor(Math.sqrt((S.hxp[h]||0)/2)));
+// 已點亮的天賦（永久保留）
+export const lit=h=>S.tal[h]||(S.tal[h]=[]);
+export const setLit=(h,a)=>{S.tal[h]=a};
+// 英雄等級：沒有上限，第 60 級起每級需求 ×1.09（軟牆）
+export const lvNeed=L=>L<30?2+0.5*L:L<60?17+1.6*(L-30):65*Math.pow(1.09,L-60);
+export const lvInfo=h=>{let x=S.hxp[h]||0,l=0;for(;;){const n=lvNeed(l);if(x<n)return{lv:l,cur:x,need:n};x-=n;l++}};
+export const hlv=h=>lvInfo(h).lv;
 // 英雄印記：跟著這位英雄的進度慢慢拿，最多 25 點
 // 英雄等級每 5 級 1 點（10）＋ 無光通關一張地圖 1 點（5）＋ 最高通關光譜每級 1 點（10）
 export const imp=h=>S.imp[h]||(S.imp[h]={});
-export const impSrc=h=>{const c=mc(h).slice(1);return[Math.floor(hlv(h)/5),c.filter(x=>x>=0).length,Math.max(0,...c)]};
+export const impSrc=h=>{const c=mc(h).slice(1);return[Math.min(10,Math.floor(hlv(h)/5)),c.filter(x=>x>=0).length,Math.max(0,...c)]};
 export const impCap=h=>impSrc(h).reduce((a,b)=>a+b,0);
 export const impUsed=h=>Object.values(imp(h)).reduce((a,b)=>a+b,0);
 export const bestL=h=>S.best[h]||0;
-export const spdList=()=>Object.values(S.best).some(b=>b>=6)?[1,2,4,8]:[1,2,4];
+// 倍速跟著通關進度開放，最高 3 倍
+export const spdList=()=>[1,...[[1,1.5],[3,2],[5,3]].filter(([m])=>mapDone(m)).map(x=>x[1])];
