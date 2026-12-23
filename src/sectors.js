@@ -69,6 +69,5 @@ export const SEC=[
   ['恩','天降神諭降福天恩恩典祝福庇佑福澤',[['bossdrop',25]],['shard',4]]],
   ks:['豪賭',[['crit',25],['critm',100],['hp%',-30]]]},
 ];
-export const DEEP=['淵','深淵永劫無盡輪迴劫火歸墟冥河虛空'];
 export const W8=Math.PI/4;
 export const secAng=s=>s*W8-Math.PI/2;

@@ -2,7 +2,8 @@
 import './state.js';
 import { ML, imp, ringCap } from './save.js';
 import { abBest, mapDone } from './maps.js';
-import { DEEP, SEC, W8, secAng } from './sectors.js';
+import { COND, ENTRY, FIXK, KS2, MIX, NOTE, ROLE, STARU } from './notes.js';
+import { SEC, W8, secAng } from './sectors.js';
 import { HE, REF_MAX, SK, SU } from './skills.js';
 import { descStat } from './text.js';
 import { cn, mulberry } from './util.js';
@@ -19,14 +20,14 @@ const CELLS=[[[.55,.55]],[[.62,.25],[.62,.75]],[[.3,.5],[.75,.24],[.75,.76]],[[.
 export const ORB=[38,42,45,48,50],MSM=[4,4,5,5,5];
 // 各扇區的特殊內容：星座效果、轉化、分岔、質變技能
 export const SPX=[
- {cond:[[['surround',25]],[['exec',30]],[['near',25]]],conv:['焚鋼',[['cv_pf',1]]],fork:[['狂刃之路',[['x_near',1.3],['aspd',10]]],['守刃之路',[['armor',10],['hp%',15]]]],mu:['slash']},
- {cond:[[['far',25]],[['dmg_chain',25]],[['crit',5]]],conv:['疾勢',[['cv_spd',1]]],fork:[['速射之路',[['aspd',20]]],['重弩之路',[['x_proj',1.3],['aspd',-10]]]],mu:['shot']},
- {cond:[[['dmg_elem',20]],[['explode',5]],[['dur',25]]],conv:['霜焰',[['cv_fc',1]]],fork:[['烈陽之路',[['dmg_fire',40],['ignite',15]]],['寒月之路',[['dmg_cold',40],['chill',20]]]],mu:['orb','nova','chain']},
- {cond:[[['weaken',5]],[['dot',30]],[['explode',6]]],conv:['蝕元',[['cv_ec',1]]],fork:[['疫潮之路',[['explode',12]]],['蝕骨之路',[['dmg_chaos',40],['weaken',5]]]],mu:['poison']},
- {cond:[[['aspd',8]],[['dmg_minion',25]],[['onkill_heal',0.1]]],conv:['骨軍',[['cv_mn',1]]],fork:[['萬骸之路',[['minion',2]]],['精骸之路',[['dmg_minion',60]]]],mu:['skel']},
- {cond:[[['armor',8]],[['hp%',15]],[['regen',0.15]]],conv:['鋼化',[['cv_armor',1]]],fork:[['鐵壁之路',[['armor',20]]],['生生之路',[['regen',0.5]]]],mu:[]},
- {cond:[[['cdr',5]],[['growth',2]],[['late',35]]],conv:['時之力',[['cv_cdr',1]]],fork:[['迅時之路',[['cdr',10],['aspd',10]]],['遲暮之路',[['late',80]]]],mu:['rain']},
- {cond:[[['critm',35]],[['shard',15]],[['bossdrop',15]]],conv:['運化',[['cv_shard',1]]],fork:[['豪運之路',[['crit',10],['critm',40]]],['財運之路',[['shard',40],['bossdrop',30]]]],mu:['meteor']},
+ {conv:['焚鋼',[['cv_pf',1]]],fork:[['狂刃之路',[['x_near',1.3],['aspd',10]]],['守刃之路',[['armor',10],['hp%',15]]]],mu:['slash']},
+ {conv:['疾勢',[['cv_spd',1]]],fork:[['速射之路',[['aspd',20]]],['重弩之路',[['x_proj',1.3],['aspd',-10]]]],mu:['shot']},
+ {conv:['霜焰',[['cv_fc',1]]],fork:[['烈陽之路',[['dmg_fire',40],['ignite',15]]],['寒月之路',[['dmg_cold',40],['chill',20]]]],mu:['orb','nova','chain']},
+ {conv:['蝕元',[['cv_ec',1]]],fork:[['疫潮之路',[['explode',12]]],['蝕骨之路',[['dmg_chaos',40],['weaken',5]]]],mu:['poison']},
+ {conv:['骨軍',[['cv_mn',1]]],fork:[['萬骸之路',[['minion',2]]],['精骸之路',[['dmg_minion',60]]]],mu:['skel']},
+ {conv:['鋼化',[['cv_armor',1]]],fork:[['鐵壁之路',[['armor',20]]],['生生之路',[['regen',0.5]]]],mu:[]},
+ {conv:['時之力',[['cv_cdr',1]]],fork:[['迅時之路',[['cdr',10],['aspd',10]]],['遲暮之路',[['late',80]]]],mu:['rain']},
+ {conv:['運化',[['cv_shard',1]]],fork:[['豪運之路',[['crit',10],['critm',40]]],['財運之路',[['shard',40],['bossdrop',30]]]],mu:['meteor']},
 ];
 export const MUT={orb:['離心軌道','環繞火球的軌道半徑 ×1.8，轉速 −30%'],shot:['回力鏢','散射的投射物停下後折返，回程可再次命中'],chain:['分岔閃電','連鎖閃電每次命中時，額外分岔擊中旁邊 1 名敵人（70% 傷害）'],nova:['冰棘','冰環同時向外射出 6 根冰棘（50% 傷害，穿透 1）'],slash:['雙月斬','環斬多揮出一道 1.8 倍半徑的外環（50% 傷害）'],rain:['火毯','火雨爆炸後留下 2 秒燃燒地面'],skel:['骨爆','骷髏每次攻擊都在目標處爆炸，波及周圍（50% 傷害）'],poison:['瘟疫蔓延','毒池持續時間 ×2，並逐漸擴大到 1.6 倍'],meteor:['流星群','隕石落下時另外分出 4 顆小隕石（35% 傷害）'],fireaura:['烈焰之心','灼熱光環必定點燃範圍內的敵人'],weak:['虛脫','被衰弱詛咒的敵人移動速度 −40%'],counter:['荊棘反彈','反擊新星同時向四周射出 8 根尖刺（50% 傷害）']};
 // 黑洞雕文不影響的節點
@@ -40,8 +41,9 @@ export const N=[],CL=[];
  const words=s=>s.match(/../g);
  const uniq=n=>{let m=n,k=2;while(used.has(m))m=n+'・'+cn(k++);used.add(m);return m};
  const uname=(A,B)=>{for(let i=0;i<40;i++){const n=pick(A)+pick(B);if(!used.has(n)){used.add(n);return n}}return uniq(A[0]+B[0])};
- const sc=(st,f)=>st.map(([k,v])=>[k,['proj','pierce','chain','minion','socket'].includes(k)||k.startsWith('x_')||k.startsWith('cv_')?v:v*f>=3?Math.round(v*f):Math.round(v*f*100)/100]);
+ const sc=(st,f)=>st.map(([k,v])=>[k,FIXK.has(k)||k.startsWith('x_')||k.startsWith('cv_')?v:v*f>=3?Math.round(v*f):Math.round(v*f*100)/100]);
  const near=(c,o)=>c.ent.reduce((b,p)=>((p.x-o.x)**2+(p.y-o.y)**2<(b.x-o.x)**2+(b.y-o.y)**2?p:b));
+ NOTE.flat().forEach(n=>used.add(n[0]));KS2.forEach(n=>used.add(n[0]));
  const start=add({x:0,y:0,s:-1,r:0,t:'start',n:'深淵核心',st:[],g:''});
  // 星門之道：環繞核心的一條路
  let pg=start;
@@ -52,10 +54,8 @@ export const N=[],CL=[];
  const ALL=[],RK=[[],[],[],[]];let noteN=0,tkN=0;
  for(let s=0;s<8;s++){
   const sec=SEC[s],sx=SPX[s],a0=secAng(s),suf=sec.suf.split(' '),af=SECAFF[s];
-  const root=add({x:Math.cos(a0)*120,y:Math.sin(a0)*120,s,r:0,t:'root',n:`${sec.n}之門`,st:[['lum'+af,1]],g:''});link(start,root);
-  const muQ=[...sx.mu];const tagDone={};let bag=[];// 主題輪流用，每種出現次數差不多
-  // 扇區有防禦主題的話，第 2 環第一座一般星座固定用它，免得整個扇區抽不到防禦
-  let dth=sec.th.find(t=>t[2].some(([k])=>k==='armor'||k==='hp%'||k==='regen'));
+  const root=add({x:Math.cos(a0)*120,y:Math.sin(a0)*120,s,r:0,t:'root',n:`${sec.n}之門`,st:[['lum'+af,1],...ENTRY[s]],g:''});link(start,root);
+  const muQ=[...sx.mu];const tagDone={};let bag=[],ni=0;// 主題輪流用，每種出現次數差不多
   for(let k=0;k<5;k++){
    const[r0,r1]=BAND[k],cells=[];
    for(const sd of[-1,1])CELLS[k].forEach((_,j)=>cells.push([sd,j]));
@@ -83,9 +83,7 @@ export const N=[],CL=[];
     else if(ro==='mu'){muQ.shift();ctr={t:'mu',n:uniq(sec.n+'之質變'),st:[],g:'變'}}
     else if(ro==='res')ctr={t:'res',n:uniq(`${sec.n}之共鳴孔`),st:[],g:'鳴'};
     else if(ro==='prism')ctr={t:'prism',n:uname(words(th[1]),['稜鏡']),st:[],g:'△'};
-    else if(k>=2&&rnd()<0.18){const A=words(DEEP[1]);const v=k===2?pick([[['layer_more',5]],[['layer_hp',5]]]):k===3?pick([[['layer_more',7]],[['layer_hp',6]]]):pick([[['layer_more',9]],[['layer_hp',8]]]);ctr={t:'note',n:uname(A,suf),st:v,g:DEEP[0]}}
-    else if(k>=1&&rnd()<0.12)ctr={t:'note',n:uname(words('共振和鳴諧音迴響合奏同頻'),suf),st:[['supamp',10+5*k]],g:'鳴'};
-    else{if(k===1&&dth){th=dth;dth=null}ctr={t:'note',n:uname(words(th[1]),suf),st:th[2],g:th[0],fs:f}}
+    else{const o=NOTE[s][ni++];ctr={t:'note',n:o[0],st:o[2],g:o[1],fs:f};th=sec.th.find(t=>o[2].some(([k])=>k===t[3][0]))||th}
     // 重要天賦一半可以穿過去、一半在盡頭（效果較強）；基石都在盡頭
     const thru=ctr.t==='note'?noteN++%2===0:ctr.t!=='key'&&rnd()<0.5;
     if(ctr.t==='note'){ctr.sm=th[3];if(ctr.fs){ctr.st=sc(ctr.st,ctr.fs*(thru?1.4:1.7));delete ctr.fs}}
@@ -93,13 +91,13 @@ export const N=[],CL=[];
     // 星座：每顆星只有小效果，點一半有一半的星座效果，點滿才完整並給星輝
     const ci=CL.length;C.cl=ci;
     const m=MSM[k],off=rnd()*6.283,ring=[];
-    for(let q=0;q<m;q++){const a=off+q*6.283/m;ring.push(add({x:cx+Math.cos(a)*ORB[k],y:cy+Math.sin(a)*ORB[k],s,r:k+1,t:'star',n:`${C.n}・${cn(q+1)}`,st:sc([th[3]],1.5*[1.3,1.1,1,1,1][k]),g:'',cl:ci}))}
+    for(let q=0;q<m;q++){const a=off+q*6.283/m;ring.push(add({x:cx+Math.cos(a)*ORB[k],y:cy+Math.sin(a)*ORB[k],s,r:k+1,t:'star',n:`${C.n}・${cn(q+1)}`,st:sc([[th[3],STARU[s][0],STARU[s][1]][q%3]],1.5*[1.3,1.1,1,1,1][k]),g:'',cl:ci}))}
     ring.forEach((p,q)=>link(p,ring[(q+1)%m]));
-    const cst=sc(pick(sx.cond),f*2);
+    const cst=[];
     // 標籤星座：第 2 環與第 4 環各一座
     if((k===1||k===3)&&C.t==='note'&&!tagDone[k]){tagDone[k]=1;cst.push(k===1?['tlv_'+TAGCL[s][0],2]:['tsk_'+TAGCL[s][1],1])}
     CL.push({c:C.id,nm:C.n+'座',m:[C.id,...ring.map(p=>p.id)],st:cst,af,av:CL_AFF[k]});
-    ALL.push({x:cx,y:cy,s,ring:k+1,ent:ring,C,thru,sd,cj:j,edge:u>0.5,nm:C.t==='note'?C.n:uname(words(th[1]),suf),out:new Set()});
+    ALL.push({x:cx,y:cy,s,ring:k+1,ent:ring,C,thru,sd,cj:j,cl:CL[ci],f,edge:u>0.5,nm:C.t==='note'?C.n:uname(words(th[1]),suf),out:new Set()});
    }
   }
   // 放射星軌：從扇區入口一路往外
@@ -123,8 +121,13 @@ export const N=[],CL=[];
  for(const c of ALL){const m=c.ent.length,ex=[...c.out].map(p=>c.ent.indexOf(p)),rd=(a,b)=>{const d=Math.abs(a-b);return Math.min(d,m-d)};
   if(c.thru){let bp=[ex[0],(ex[0]+2)%m];for(const a of ex)for(const b of ex)if(a!==b&&rd(a,b)>=(ex.includes(bp[1])?rd(...bp)+1:1))bp=[a,b];link(c.C,c.ent[bp[0]]);link(c.C,c.ent[bp[1]])}
   else{let b=0,bd=-1;for(let q=0;q<m;q++){const d=Math.min(...ex.map(e=>rd(e,q)));if(d>bd){bd=d;b=q}}link(c.C,c.ent[b])}}
+ // 星座效果：靠邊界的用交界主題，其他輪流用扇區的 8 種；優先跟中心的重要天賦呼應，340 內不重複
+ const role=st=>Object.keys(ROLE).filter(r=>st.some(([k])=>ROLE[r].flat().includes(k))),usedK=new Map();
+ for(const c of ALL){const mix=c.ring>=3&&c.cj===CELLS[c.ring-1].length-1,L=mix?MIX[c.sd>0?c.s:(c.s+7)%8]:COND[c.s],ro=role(c.C.st);
+  const cost=K=>2*(usedK.get(K)||0)+(ALL.some(o=>o.kd===K&&dist(o,c)<340)?9:0)-(role(K).some(x=>ro.includes(x))?1:0);
+  c.kd=L.reduce((a,b)=>cost(b)<cost(a)?b:a);usedK.set(c.kd,(usedK.get(c.kd)||0)+1);c.cl.st.unshift(...sc(c.kd,c.f*2));c.cl.mix=mix}
  // 蟲洞：成對連通遠方的扇區
- const portal=c=>{const d=Math.hypot(c.x,c.y);const p=add({x:c.x+c.x/d*72,y:c.y+c.y/d*72,s:c.s,r:c.ring,t:'worm',n:uniq(c.nm+'之蟲洞'),st:[['lum'+SECAFF[c.s],1]],g:'◉'});link(p,near(c,p));return p};
+ const portal=c=>{const d=Math.hypot(c.x,c.y);const p=add({x:c.x+c.x/d*82,y:c.y+c.y/d*82,s:c.s,r:c.ring,t:'worm',n:uniq(c.nm+'之蟲洞'),st:[['lum'+SECAFF[c.s],1]],g:'◉'});link(p,near(c,p));return p};
  const wpair=(A,B)=>{const a=portal(A),b=portal(B);link(a,b);a.wp=b.id;b.wp=a.id};
  const at=(s,k)=>pick(ALL.filter(c=>c.s===s&&c.ring===k));
  for(let s=0;s<4;s++)wpair(at(s,5),at(s+4,5));
@@ -135,6 +138,9 @@ export const N=[],CL=[];
  function track(a,r,s,k){return add({x:Math.cos(a)*r,y:Math.sin(a)*r,s,r:k,t:'small',n:`星軌・${cn(++tkN)}`,st:[],g:'',opts:LUMO,od:SECAFF[s]})}
  // 第 4 個本命節點「覺醒」：放在最後產生，其他節點的編號不變
  {const h3=N.find(n=>n.t==='hero'&&n.hi===2),a=247.5*Math.PI/180;const aw=add({x:Math.cos(a)*34,y:Math.sin(a)*34,s:-1,r:0,t:'hero',hi:3,n:'本命・覺醒',st:[],g:'覺'});link(h3,aw)}
+ // 初階基石：放在第 2 環星座與放射之間，接在最近的星上
+ KS2.forEach(([n,st],s)=>{const sd=s%2?1:-1,a=secAng(s)+sd*W8/2*.27,q=add({x:Math.cos(a)*615,y:Math.sin(a)*615,s,r:2,t:'key',ks2:1,n,st,g:'◆'});
+  const p=N.filter(o=>o.t==='star'&&o.s===s&&o.r===2).reduce((b,o)=>dist(o,q)<dist(b,q)?o:b);link(q,p)});
  // 星核孔：預先算好半徑內的節點，計算時不用每次掃全樹
  const RMAX=glyphR(GLYPH_MAX);
  for(const g of N)if(g.t==='glyph'){g.near=[];for(const o of N){const d=Math.hypot(o.x-g.x,o.y-g.y);if(d<=RMAX&&o!==g)g.near.push([o.id,d])}}

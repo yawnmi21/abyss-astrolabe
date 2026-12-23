@@ -7,10 +7,10 @@ import { SK, SU } from './skills.js';
 // 每張地圖都從 Lv 1 開始，怪物照地圖內的層數成長；hk、dk 是這張地圖怪物生命與傷害的基礎倍率，靠局外成長追上
 export const MAPS=[null,
  {nm:'透光帶',boss:'潮痕看守',dep:'0–200 公尺',ac:'#4fc3f7',n:4,L0:1,hk:1,dk:1,bg:'#0b1a2c',min:5,rng:.03,bomb:0},
- {nm:'暮光帶',boss:'燈顎',dep:'200–1000 公尺',ac:'#a78bfa',n:5,L0:3,hk:3,dk:2,bg:'#17112a',min:6,bomb:.13},
- {nm:'午夜帶',boss:'盲眼祭司',dep:'1000–4000 公尺',ac:'#6e7cf0',n:6,L0:5,hk:5,dk:2.8,bg:'#05070f',min:7,rng:.14,dark:1},
- {nm:'深淵帶',boss:'鐵鯨',dep:'4000–6000 公尺',ac:'#e0457b',n:7,L0:7,hk:7.5,dk:3.5,bg:'#140616',min:8,elite:1.7,af2:1},
- {nm:'超深淵帶',boss:'歸墟之心',dep:'6000 公尺以下',ac:'#ff2d55',n:8,L0:9,hk:12,dk:4.4,bg:'#060208',min:10,fin:1}];
+ {nm:'暮光帶',boss:'燈顎',dep:'200–1000 公尺',ac:'#a78bfa',n:5,L0:3,hk:2.8,dk:2,bg:'#17112a',min:6,bomb:.13},
+ {nm:'午夜帶',boss:'盲眼祭司',dep:'1000–4000 公尺',ac:'#6e7cf0',n:6,L0:5,hk:5.5,dk:3,bg:'#05070f',min:7,rng:.14,dark:1},
+ {nm:'深淵帶',boss:'鐵鯨',dep:'4000–6000 公尺',ac:'#e0457b',n:7,L0:7,hk:11,dk:4.6,bg:'#140616',min:8,elite:1.7,af2:1},
+ {nm:'超深淵帶',boss:'歸墟之心',dep:'6000 公尺以下',ac:'#ff2d55',n:8,L0:9,hk:25,dk:7,bg:'#060208',min:10,fin:1}];
 export const MAPN=5,TMAX=10;
 // 歸墟之下：通關超深淵帶後開放的無盡模式，從超深淵帶的下一層開始
 export const ABL=MAPS[5].L0+MAPS[5].n,abyssOpen=()=>Object.values(S.mc).some(a=>a[5]>=0);
@@ -19,7 +19,7 @@ export const abBest=h=>(S.abyss||{})[h]||0;
 export const abStarts=h=>{const b=abBest(h),o=[ABL];for(let L=20;L<=b-2;L+=5)o.push(L);return o};
 export const abNext=h=>{const s=abStarts(h),l=s[s.length-1];return l===ABL?20:l+5};
 export const abStart=h=>{const s=abStarts(h),v=(S.abS||{})[h];return s.includes(v)?v:s[s.length-1]};
-// 光譜等級：每級怪物生命 ×1.22、傷害 ×1.1、數量 +8%、速度 +3%，獎勵 +20%；並且多一條懲罰（往上累積）
+// 光譜等級：每級怪物生命 ×1.28、傷害 ×1.13、數量 +8%、速度 +3%，獎勵 +20%；並且多一條懲罰（往上累積）
 export const TIERS=[
  {k:'',nm:'無光',c:'#8e8e93'},
  {k:'Y',nm:'幽燼',c:'#9b7bb8',p:'疾行',d:'怪物移動速度再 +15%'},

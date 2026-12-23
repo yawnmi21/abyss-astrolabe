@@ -1,8 +1,8 @@
 'use strict';
 import '../state.js';
-import { LAYER, TD, TH, autoOK, banSk, flushOffers, hooks, pickSk, rerollSk, rrCost, setArena, sockets, startRun, supSlot, swapSlot, toast, xpNeed, zone } from '../game.js';
+import { LAYER, TD, TH, autoOK, banSk, flushOffers, hooks, pickSk, freeRR, rerollSk, rrCost, setArena, sockets, startRun, supSlot, swapSlot, toast, xpNeed, zone } from '../game.js';
 import { fav, hlv, save, spdList, unl } from '../save.js';
-import { BAN, FREE_RR, HE, PACT, PACT_MAX, SK, SU } from '../skills.js';
+import { BAN, HE, PACT, PACT_MAX, SK, SU } from '../skills.js';
 import { abMax } from '../tree.js';
 import { ABL, MAPN, MAPS, TIERS, TMAX, abNext, abStart, abStarts, abyssOpen, cellOpen, cellReward, claimed, mapOpen, mc, rewardText, tierName } from '../maps.js';
 import { STORY, storySeen } from '../story.js';
@@ -270,7 +270,7 @@ const cardRow=(c,i)=>{const isM=c.k!=='su',s=isM?SK[c.id]:SU[c.id],own=G.slots.s
  return`<div class="skw"><button class="sk r${s.r}${nw?' nw':''}" data-i="${i}">${ico(isM?'skills':'supports',c.id,44)}<span class="sx"><b>${fav(c.id)?'★ ':''}${s.nm}<i>${nw?'新 · ':''}${kd}</i></b>${c.k==='up'?'':`<small>${s.d}</small>`}<em>${to}</em></span></button>${c.k==='up'?'':`<button class="bx" data-b="${i}" aria-label="封掉 ${s.nm}" ${G.xs<BAN?'disabled':''}>封掉<br>${BAN}</button>`}</div>`};
 hooks.drawSk=()=>{const el=$('skoffer'),s=G&&G.sko;if(!s||G.dead){el.style.display='none';return}
  const c=rrCost(),left=G.oq.length;el.style.display='block';
- el.innerHTML=`<div class="oh"><b>${s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map(cardRow).join('')}</div><div class="of">${left?`<span class="ty">後面還有 ${left} 次</span>`:''}${left>2?'<button class="rr" id="ska">其餘自動</button>':''}<button class="rr" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`星屑 ${c}`:`免費 ${FREE_RR-G.rr}`}</button></div>`;
+ el.innerHTML=`<div class="oh"><b>${s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map(cardRow).join('')}</div><div class="of">${left?`<span class="ty">後面還有 ${left} 次</span>`:''}${left>2?'<button class="rr" id="ska">其餘自動</button>':''}<button class="rr" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`星屑 ${c}`:`免費 ${freeRR()-G.rr}`}</button></div>`;
  el.querySelectorAll('.sk').forEach(b=>b.onclick=()=>pickSk(+b.dataset.i));el.querySelectorAll('.bx').forEach(b=>b.onclick=()=>banSk(+b.dataset.b));
  if($('ska'))$('ska').onclick=flushOffers;
  $('skr').onclick=rerollSk};

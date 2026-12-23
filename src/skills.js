@@ -288,9 +288,11 @@ export const SLOT_LV=[3,8,15,24,34],GEM_LV=5;
 // s 是效果名稱，d(等級) 是數值
 // 局外升級（星塵）：通用的傷害、生命只佔一部分，其他都是放大天賦樹
 const tc=l=>Math.round(15+10*Math.pow(l,1.5));
+// 傷害與生命的強化沒有上限；20 級後每級再貴 12%，形成軟牆
+const mc20=l=>Math.round((6+4*Math.pow(l,1.6))*Math.pow(1.12,Math.max(0,l-20)));
 export const META=[
- {id:'dmg',nm:'星辰之力',s:'傷害',d:v=>`×${Math.pow(1.05,v).toFixed(2)}`,max:20,c:l=>Math.round(6+4*Math.pow(l,1.6))},
- {id:'hp',nm:'不朽之軀',s:'最大生命',d:v=>`×${Math.pow(1.05,v).toFixed(2)}`,max:20,c:l=>Math.round(6+4*Math.pow(l,1.6))},
+ {id:'dmg',nm:'星辰之力',s:'傷害',d:v=>`×${Math.pow(1.05,v).toFixed(2)}`,max:Infinity,c:mc20},
+ {id:'hp',nm:'不朽之軀',s:'最大生命',d:v=>`×${Math.pow(1.05,v).toFixed(2)}`,max:Infinity,c:mc20},
  {id:'tsm',nm:'星路',s:'星軌與星座星效果',d:v=>`+${v*5}%`,max:10,c:tc},
  {id:'tcl',nm:'星座共鳴',s:'星座點滿獎勵',d:v=>`+${v*10}%`,max:10,c:tc},
  {id:'res',nm:'共鳴增幅',s:'共鳴孔輔助效果',d:v=>`${60+v*4}%`,max:10,c:tc},

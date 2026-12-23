@@ -71,8 +71,7 @@ export function drawTree(){
    if(on)halo(n.x,n.y,z*0.6,tc);
    else if(inq){tx.strokeStyle='#d4a514';tx.lineWidth=2.5;tx.beginPath();tx.arc(n.x,n.y,z*0.62,0,7);tx.stroke()}
    tx.globalAlpha=on?1:why?0.18:inq?0.75:0.42;tx.drawImage(im,n.x-z/2,n.y-z/2,z,z);tx.globalAlpha=1;
-   if(n.t==='note'&&gly){tx.fillStyle=on?'#fff':col;tx.font='bold 13px sans-serif';tx.fillText(n.g,n.x,n.y+1)}
-   if(n.g==='淵'&&n.t==='note'){tx.strokeStyle='#ff375f';tx.lineWidth=2;tx.beginPath();tx.arc(n.x,n.y,z*0.52,0,7);tx.stroke()}}
+   if(n.t==='note'&&gly){tx.fillStyle=on?'#fff':col;tx.font='bold 13px sans-serif';tx.fillText(n.g,n.x,n.y+1)}}
   else if(n.t==='small'){if(on)halo(n.x,n.y,9,col);tx.fillStyle=on?col:'#02070b';tx.strokeStyle=on||inq?col:col+'88';tx.lineWidth=2;tx.beginPath();tx.arc(n.x,n.y,on?7:6,0,7);tx.fill();tx.stroke()}
   else if(n.t==='star'){if(on)halo(n.x,n.y,9,col);star(tx,n.x,n.y,on?9:7,4,0.32);tx.fillStyle=on?col:inq?col+'aa':'rgba(230,230,240,.55)';tx.fill()}
   else if(TYC[n.t]){const big=BIGT.has(n.t),r=big?14:10,tc=TYC[n.t];
@@ -84,7 +83,6 @@ export function drawTree(){
    // 重要天賦：四芒星，中間一個深色圓放主題字
    if(on)halo(n.x,n.y,18,col);
    star(tx,n.x,n.y,on?24:21,4,0.42);tx.fillStyle=on?col:inq?col+'99':'rgba(216,216,224,.5)';tx.fill();
-   if(n.g==='淵'){tx.strokeStyle='#ff375f';tx.lineWidth=2;tx.stroke()}
    tx.fillStyle='#02070b';tx.beginPath();tx.arc(n.x,n.y,9,0,7);tx.fill();
    if(gly){tx.fillStyle=on?col:'#c7c7cc';tx.font='bold 12px sans-serif';tx.fillText(n.g,n.x,n.y+1)}}
   else if(n.t==='key'){

@@ -13,7 +13,7 @@ export function rMeta(){
  let h='';
  if(busy)h+=`<div class="sub" style="padding:0 4px 10px">戰鬥中購買的升級，下一局生效</div>`;
  h+=`<div class="box"><h3>星塵強化</h3>${META.map(m=>{const l=ML(m.id),mx=l>=m.max,c=mx?0:m.c(l);
-  return`<div class="li"><div class="m"><b>${m.nm}</b> <span class="sub" style="display:inline">${l}/${m.max}</span><small>${m.s} ${m.d(l)}${mx?'':` <span class="nx">→ ${m.d(l+1)}</span>`}</small></div>${mx?'<span class="sub">已滿</span>':`<button class="btn s p" data-mt="${m.id}" ${S.dust<c?'disabled':''}>${c} 星塵</button>`}</div>`}).join('')}</div>`;
+  return`<div class="li"><div class="m"><b>${m.nm}</b> <span class="sub" style="display:inline">${m.max===Infinity?'Lv '+l:l+'/'+m.max}</span><small>${m.s} ${m.d(l)}${mx?'':` <span class="nx">→ ${m.d(l+1)}</span>`}</small></div>${mx?'<span class="sub">已滿</span>':`<button class="btn s p" data-mt="${m.id}" ${S.dust<c?'disabled':''}>${c} 星塵</button>`}</div>`}).join('')}</div>`;
  const own=Object.keys(GLYPH).filter(k=>S.glyphs[k]),no=Object.keys(GLYPH).length-own.length;
  h+=`<div class="box"><h3>星核 · 插在天賦樹的星核孔</h3>${own.map(k=>{const l=S.glyphs[k],mx=l>=GLYPH_MAX,c=glyphMat(l);
   return`<div class="li"><div class="m"><b>${GLYPH[k].nm}</b> <span class="sub" style="display:inline">Lv ${l}/${GLYPH_MAX}</span><small>${glyphText(k,l)}</small></div>${mx?'<span class="sub">已滿</span>':`<button class="btn s" data-gu="${k}" ${(S.gmat||0)<c?'disabled':''}>${c} 材料</button>`}</div>`}).join('')}

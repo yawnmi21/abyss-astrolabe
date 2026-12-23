@@ -23,7 +23,7 @@ describe('天賦樹', () => {
     const tk = N.filter(n => n.t === 'small'); expect(tk.filter(n => n.adj.length >= 4).length / tk.length).toBe(1);
     const no = N.filter(n => n.t === 'note'), th = no.filter(n => n.adj.length > 1).length / no.length; expect(th).toBeGreaterThan(0.4); expect(th).toBeLessThan(0.6);
     const D = new Map([[0, 0]]), q = [0]; for (const x of q) for (const y of N[x].adj) if (!D.has(y) && N[y].t !== 'worm') { D.set(y, D.get(x) + 1); q.push(y); }
-    const near = Math.min(...N.filter(n => n.t === 'key').map(n => D.get(n.id))); expect(near).toBeGreaterThanOrEqual(10); expect(near).toBeLessThanOrEqual(12);
+    const near = Math.min(...N.filter(n => n.t === 'key' && !n.ks2).map(n => D.get(n.id))); expect(near).toBeGreaterThanOrEqual(10); expect(near).toBeLessThanOrEqual(12);
     expect(EDGES.filter(([a, b]) => N[a].s >= 0 && N[b].s >= 0 && N[a].s !== N[b].s).length).toBeGreaterThan(100);
     // 從任何一點出發，5 步內一定有重要節點
     const F = new Map(), f = []; for (const n of N) if (n.t !== 'small' && n.t !== 'star') { F.set(n.id, 0); f.push(n.id); }
