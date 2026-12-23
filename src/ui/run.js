@@ -12,6 +12,7 @@ import { $, artImg, fmt, ico, mmss } from '../util.js';
 import { TAGN, flv, fx } from '../text.js';
 import { nextSteps } from '../next.js';
 import { reportHtml } from './skill.js';
+import { EVO, evoWant, skn } from '../evo.js';
 const MNR={golem:11,fireelem:8,wolves:6.5,wisp:4,spi:3.5};
 const ELC={fire:'#ff9f45',cold:'#8fe3ff',light:'#ffe066',chaos:'#c77dff',phys:'#f2f2f7'};
 
@@ -108,7 +109,7 @@ export function drawRun(rdt){
  cx.globalCompositeOperation='lighter';
  cx.strokeStyle='rgba(255,200,120,.45)';cx.lineWidth=4/sc;cx.beginPath();for(const p of G.Pj){cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.vx*0.04,p.y-p.vy*0.04)}cx.stroke();
  // 投射物依屬性上色
- for(const p of G.Pj)gl(ELC[p.sl.ef.cvt||SK[p.sl.id].tags[1]]||'#ffb347',p.x,p.y,p.ex?16:11,0.9);
+ for(const p of G.Pj)gl(p.sl.evo?'#ffe08a':ELC[p.sl.ef.cvt||SK[p.sl.id].tags[1]]||'#ffb347',p.x,p.y,(p.ex?16:11)*(p.sl.evo?1.25:1),0.9);
  for(const m of G.Mn)gl(m.k==='mare'?'#7fd3ff':m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:'#2ee28a',m.x,m.y,(MNR[m.k]||5.5)*2.5,0.5);
  for(const sl of G.slots)if(sl.bm)for(const a of[sl.bm[0],sl.bm[0]+Math.PI]){const L=sl.bm[1],ux=Math.cos(a),uy=Math.sin(a);cx.strokeStyle='rgba(255,214,10,.35)';cx.lineWidth=16/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();cx.strokeStyle='#fff6c0';cx.lineWidth=3/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();gl('#ffd60a',ux*L,uy*L,18,0.8)}
  for(const o of G.Tt){if(o.tt){const c=ELC[SK[o.tt].tags[1]];gl(c,o.x,o.y,22,0.6);cx.globalCompositeOperation='source-over';cx.fillStyle='#14141c';cx.strokeStyle=c;cx.lineWidth=2/sc;cx.beginPath();cx.rect(o.x-7,o.y-7,14,14);cx.fill();cx.stroke();cx.globalCompositeOperation='lighter';continue}if(o.rf){const w=1+0.15*Math.sin(G.t*9);gl('#bf5af2',o.x,o.y,30*w,0.55);gl('#ff2d55',o.x,o.y,10,0.9);continue}gl('#ff7a45',o.x,o.y,20,0.6);gl('#fff2c0',o.x,o.y-8,6,1)}
@@ -164,7 +165,7 @@ export function hud(){
  $('h-sub').innerHTML=sub.map(x=>`<span>${x}</span>`).join('');
  let html='';for(let i=0;i<6;i++){const sl=G.slots[i];
   if(sl){
-   html+=`<div class="sq" data-i="${i}">${skIcon(sl.id)}<span class="dots">${sl.sup.map(u=>starOf(sl,u)>1?'<span style="color:#ffd60a">●</span>':'●').join('')}<span style="color:#48484a">${'●'.repeat(Math.max(0,sockets(sl)-sl.sup.length))}</span></span><span class="lv">${sl.lv}</span></div>`}
+   html+=`<div class="sq${sl.evo?' evo':''}" data-i="${i}">${skIcon(sl.id)}<span class="dots">${sl.sup.map(u=>starOf(sl,u)>1?'<span style="color:#ffd60a">●</span>':'●').join('')}<span style="color:#48484a">${'●'.repeat(Math.max(0,sockets(sl)-sl.sup.length))}</span></span><span class="lv">${sl.lv}</span></div>`}
   else if(i<G.slotN)html+='<div class="sq e">空</div>'}
  if(html!==slotSig){slotSig=html;$('slots').innerHTML=html}
 }
@@ -196,7 +197,7 @@ function resHtml(){
  if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.dkU&&L.dkU.up)ex.push(`<span style="color:#ff9f0a">星譜 ${L.dkU.i+1} 升到 Lv ${L.dkU.lv}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.ntr&&L.ntr.length)ex.push(`<span style="color:#ffd60a">特質 ${L.ntr.join('、')}</span>`);if(L.tp>0)ex.push(`<span style="color:#6cf2a0">天賦點 +${L.tp}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
  const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`歸墟之下 · 第 ${L.layer} 層${L.pn?` · 契約 ${L.pn}`:''}${L.ab||L.abp?' · 新紀錄':''}`;
  return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':L.quit?'撤離':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>
- <div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>${reportHtml(L.ds,L.di)}
+ <div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>${reportHtml(L.ds,L.di,L.ev)}
  ${ex.map(x=>`<div class="sub" style="text-align:center">${x}</div>`).join('')}
  <div class="r2"><button class="btn s" id="rsel">選關</button><button class="btn" id="go">再來一次</button></div></div>`}
 function storyHtml(id){const[t,x]=STORY[id];return`<div class="card sty"><div class="sk">星誌</div><h3>${t}</h3><p>${x.replace(/\n/g,'<br>')}</p><button class="btn" id="snext">繼續</button></div>`}
@@ -281,8 +282,9 @@ hooks.showOv=showOv;
 // 這張卡會改變的共鳴：會升階的亮色，其他灰色
 const resoHint=c=>{const a=resoN(G.slots);return resoAfter(c).map((n,i)=>n===a[i]?'':`<u class="${resoLv(n)>resoLv(a[i])?'on':''}">${RESO[i].nm} ${a[i]}→${n}</u>`).join('')};
 const starTo=(s,u)=>{const n=copies(s,u);return n===2?'2 星 · 再一顆升 3 星':`升為 ${n<2?2:3} 星`};
-const cardRow=(c,i,buy)=>{const isM=c.k!=='su',s=isM?SK[c.id]:SU[c.id],own=G.slots.some(x=>x.id===c.id),nw=!unl(c.id),w=!own&&isM&&G.slots.length>=G.slotN&&swapSlot();
- const to=c.k==='up'?'等級 +2':!isM?(t=>t.up?`${SK[t.s.id].nm} · ${starTo(t.s,c.id)}`:`插進 ${SK[t.s.id].nm}`)(supTo(c.id)):own?'已裝備 · 等級 +3':w?`取代 ${SK[w[0].id].nm}`:'放進空槽';
+const cardRow=(c,i,buy)=>{if(c.k==='ev'){const e=EVO[c.id];return`<div class="skw"><button class="sk ev" data-i="${i}">${ico('skills',c.id,44)}<span class="sx"><b>${e.nm}<i>進化</i></b><small>${fx(e.d)}</small><em>${SK[c.id].nm} 進化・等級與輔助保留</em></span></button></div>`}
+ const isM=c.k!=='su',s=isM?SK[c.id]:SU[c.id],own=G.slots.some(x=>x.id===c.id),nw=!unl(c.id),w=!own&&isM&&G.slots.length>=G.slotN&&swapSlot();
+ const to=c.k==='up'?'等級 +2':!isM?(t=>t.up?`${skn(t.s)} · ${starTo(t.s,c.id)}`:`插進 ${skn(t.s)}${EVO[t.s.id]&&!t.s.evo&&EVO[t.s.id].su===c.id&&evoWant(()=>1).includes(t.s)?` <u class="on">進化所需</u>`:''}`)(supTo(c.id)):own?'已裝備 · 等級 +3':w?`取代 ${SK[w[0].id].nm}`:'放進空槽';
  const kd=c.k==='up'?'淬鍊':isM?'主技能':'輔助';
  return`<div class="skw"><button class="sk r${s.r}${nw?' nw':''}" data-i="${i}">${ico(isM?'skills':'supports',c.id,44)}<span class="sx"><b>${fav(c.id)?'★ ':''}${s.nm}<i>${nw?'新 · ':''}${kd}</i></b>${c.k==='up'?'':`<small>${fx(s.d)}</small>`}<em>${to}${resoHint(c)}</em></span></button>${buy?`<button class="bx by" data-i="${i}" ${G.xs<PRICE[s.r]?'disabled':''}>買<br>${PRICE[s.r]}</button>`:c.k==='up'?'':`<button class="bx" data-b="${i}" aria-label="封掉 ${s.nm}" ${G.xs<BAN?'disabled':''}>封掉<br>${BAN}</button>`}</div>`};
 // 奇遇：沉船商人、無名祭壇、封燈之匣

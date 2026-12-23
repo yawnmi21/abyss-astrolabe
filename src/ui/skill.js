@@ -6,10 +6,12 @@ import { RESO, RT, STARF, resoLv, resoN, starOf } from '../reso.js';
 import { deck, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
 import { DECK_MAX, DECK_N, DECK_XP, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, refCost } from '../skills.js';
+import { EVO, EVO_LV, EVO_MAX, evoWant, skn } from '../evo.js';
 import { RAR, TAGC, TAGN, flv, fx } from '../text.js';
 import { $, ask, fmt, ico, showOn } from '../util.js';
 
 // ================= 技能畫面 =================
+const EVK=Object.fromEntries(Object.entries(EVO).map(([k,e])=>[e.su,k]));
 export const SKV={tab:'main',tag:'all',onlyF:false,dsub:'sk',mv:''};
 export function supIcon(id){return ico('supports',id,20,'display:inline-block;vertical-align:middle')}
 export function card(id,isMain){
@@ -27,12 +29,15 @@ const resoBox=()=>{const l=resoN(G.slots).map((n,i)=>[n,RESO[i]]).filter(x=>x[0]
 const DOTN={_ig:'點燃',_ps:'中毒',_bd:'流血',_th:'反傷',_ex:'連環爆炸'},HURT={contact:'怪物貼身',ranged:'遠程怪',bomb:'自爆怪',boss:'首領',fire:'火池'};
 const share=(o,n)=>{const l=Object.entries(o).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),t=l.reduce((a,x)=>a+x[1],0),r=l.slice(0,n).map(([k,v])=>[k,v,v/t*100]);const m=l.slice(n).reduce((a,x)=>a+x[1],0);if(m)r.push(['',m,m/t*100]);return r};
 const pct=p=>p<1?'<1%':Math.round(p)+'%';
-export function reportHtml(ds,di){const d=share(ds,5),h=share(di,3);if(!d.length)return'';
- return`<div class="rpt"><h3>傷害</h3>${d.map(([k,v,p])=>`<div class="rp"><span>${k?DOTN[k]||SK[k].nm:'其他'}</span><i><u style="width:${p}%"></u></i><em>${fmt(v)}</em><b>${pct(p)}</b></div>`).join('')}${h.length?`<h3>受傷來源</h3><p>${h.map(([k,,p])=>`${HURT[k]||'其他'} ${pct(p)}`).join('・')}</p>`:''}</div>`}
+export function reportHtml(ds,di,ev=[]){const d=share(ds,5),h=share(di,3);if(!d.length)return'';
+ return`<div class="rpt"><h3>傷害</h3>${d.map(([k,v,p])=>`<div class="rp"><span>${k?DOTN[k]||skn({id:k,evo:ev.includes(k)}):'其他'}</span><i><u style="width:${p}%"></u></i><em>${fmt(v)}</em><b>${pct(p)}</b></div>`).join('')}${h.length?`<h3>受傷來源</h3><p>${h.map(([k,,p])=>`${HURT[k]||'其他'} ${pct(p)}`).join('・')}</p>`:''}</div>`}
+// 進化還差什麼；進化過的寫效果
+const evoLine=s=>{const e=EVO[s.id];if(!e)return'';if(s.evo)return`<small>${fx(e.d)}</small>`;if(G.ev.length>=EVO_MAX)return'';
+ const ok=s.sup.includes(e.su);return`<small class="evl">進化 <b>${e.nm}</b>　<u class="${s.lv>=EVO_LV?'on':''}">Lv ${EVO_LV}</u><u class="${ok?'on':''}">${SU[e.su].nm}</u>${!ok&&!evoWant(x=>x.sup.length<sockets(x)).includes(s)?'　孔滿了，先移走一顆':''}</small>`};
 // 寶石盤：暫停時看這局的技能、共鳴、詞綴
 export function boardHtml(){
  let h='';
- h+=`<div class="box"><h3>技能槽 ${G.slots.length}/${G.slotN}</h3>${G.slots.map((s,i)=>`<div class="li">${ico('skills',s.id,40)}<div class="m"><b class="">${SK[s.id].nm}</b> <span class="sub" style="display:inline">Lv ${s.lv} · 輔助孔 ${s.sup.length}/${sockets(s)}</span><div class="gb">${s.sup.map(u=>`<button data-mv="${i}:${u}" class="${SKV.mv===i+':'+u?'on':''}" aria-pressed="${SKV.mv===i+':'+u}">${SU[u].nm}${starOf(s,u)>1?` <b>${'★'.repeat(starOf(s,u))}</b>`:''}</button>`).join('')||'<span class="sub">沒有輔助</span>'}</div>${mvBox(s,i)}</div></div>`).join('')}</div>`;
+ h+=`<div class="box"><h3>技能槽 ${G.slots.length}/${G.slotN}</h3>${G.slots.map((s,i)=>`<div class="li">${ico('skills',s.id,40)}<div class="m"><b class="${s.evo?'evn':''}">${skn(s)}</b> <span class="sub" style="display:inline">Lv ${s.lv} · 輔助孔 ${s.sup.length}/${sockets(s)}</span><div class="gb">${s.sup.map(u=>`<button data-mv="${i}:${u}" class="${SKV.mv===i+':'+u?'on':''}" aria-pressed="${SKV.mv===i+':'+u}">${SU[u].nm}${starOf(s,u)>1?` <b>${'★'.repeat(starOf(s,u))}</b>`:''}</button>`).join('')||'<span class="sub">沒有輔助</span>'}</div>${evoLine(s)}${mvBox(s,i)}</div></div>`).join('')}</div>`;
  h+=resoBox();
  if(G.mods.length)h+=`<div class="box"><h3>深淵詞綴</h3>${G.mods.map(m=>`<div class="li"><div class="m">${m}</div></div>`).join('')}</div>`;
  if((G.rs||[]).length)h+=`<div class="box"><h3>共鳴孔 · 效果 ${resPct()}%</h3>${G.rs.map(u=>`<div class="li">${supIcon(u)}<div class="m">${SU[u].nm}<small>${fx(SU[u].d)}${SU[u].tags?' · '+SU[u].tags.map(t=>TAGN[t]).join('、')+'技能':''}</small></div></div>`).join('')}</div>`;
@@ -73,7 +78,7 @@ export function openSheet(id){
  if(isM)compat=`可用輔助：${SUK.filter(k=>!SU[k].tags||SU[k].tags.some(t=>s.tags.includes(t))).filter(unl).map(k=>SU[k].nm).join('、')||'還沒解鎖'}`;
  else compat=`可輔助：${s.tags?SKK.filter(k=>unl(k)&&s.tags.some(t=>SK[k].tags.includes(t))).map(k=>SK[k].nm).join('、')||'還沒解鎖':'全部主技能'}`;
  $('sheet').innerHTML=`<h4 class="r-${s.r}" style="color:${({c:'#fff',r:'#5ac8fa',l:'#ff9f0a'})[s.r]}">${u?s.nm:'未解鎖'}</h4><div class="ty">${isM?'主技能':'輔助技能'} · ${RAR[s.r]}${s.tags?' · '+s.tags.map(t=>TAGN[t]).join('、'):' · 通用'}</div>
-  <ul><li>${u?fx(s.d):'解鎖：'+whereUnl(id)}</li>${u?`<li class="sub" style="display:list-item">${compat}</li>`:''}${!isM&&u?`<li>精煉 ${S.refine[id]||0} 級 · 每級：主技能 +1 級</li>`:''}</ul>
+  <ul><li>${u?fx(s.d):'解鎖：'+whereUnl(id)}</li>${u?`<li class="sub" style="display:list-item">${compat}</li>`:''}${isM&&u&&EVO[id]?`<li>進化「${EVO[id].nm}」：Lv ${EVO_LV}・插著${SU[EVO[id].su].nm}<br>${fx(EVO[id].d)}</li>`:''}${!isM&&u&&EVK[id]?`<li>進化所需：${SK[EVK[id]].nm} → ${EVO[EVK[id]].nm}</li>`:''}${!isM&&u?`<li>精煉 ${S.refine[id]||0} 級 · 每級：主技能 +1 級</li>`:''}</ul>
   <div class="bt"><button class="btn s" id="sfav">${fav(id)?'取消偏好':'★ 設為偏好'}</button>${isM&&u?`<button class="btn s p" id="scraft" ${S.shards<SEAL_COST[s.r]?'disabled':''}>合成刻印 · ${SEAL_COST[s.r]} 碎片</button>`:''}${!isM&&u?`<button class="btn s p" id="sref" ${S.shards<refCost(S.refine[id]||0)?'disabled':''}>精煉 · ${refCost(S.refine[id]||0)} 碎片</button>`:''}<button class="btn s" id="sclose">關閉</button></div>`;
  $('sheet').style.display=$('sheetBg').style.display='block';
  $('sfav').onclick=()=>{S.fav=fav(id)?S.fav.filter(x=>x!==id):[...S.fav,id];save();rSkill();openSheet(id)};
