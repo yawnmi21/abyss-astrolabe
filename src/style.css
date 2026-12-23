@@ -259,12 +259,10 @@ button,input,select{font-family:inherit}
 .cd,.kv div{background:rgba(44,42,54,.6)}
 .cd{background:rgba(28,26,36,.82)}
 .nx{color:var(--rr);white-space:nowrap}
-.hero.on{border-color:var(--hc);box-shadow:0 0 0 1px var(--hc)}
-.hnm{display:block;font-size:18px;color:var(--hc);margin-bottom:2px}
 .pts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;padding:2px 14px 0;font-size:14px;line-height:1.45}
 .pts dt{color:var(--hc);font-weight:600}.pts dd{margin:0;color:#e5e5ea}
-.hero .kv{margin:12px 14px 14px}.hero .kv div{position:relative}.hero .kv div span{font-size:11px;white-space:nowrap}
-.hero .kv .dbar{padding:0;height:4px;margin-top:9px;background:rgba(255,255,255,.1)}.hero .dbar i{background:var(--hc)}
+.hinf .kv{margin:12px 14px 14px}.hinf .kv div{position:relative}.hinf .kv div span{font-size:11px;white-space:nowrap}
+.hinf .kv .dbar{padding:0;height:4px;margin-top:9px;background:rgba(255,255,255,.1)}.hinf .dbar i{background:var(--hc)}
 button.lk{background:none;border:0;padding:0;color:var(--rr);font-size:11px;cursor:pointer}
 button.lk::after{content:'';position:absolute;inset:0}
 .stars{margin:0 -10px;padding:6px 10px}.sr.on i{box-shadow:0 0 8px var(--tc),inset 0 0 8px color-mix(in srgb,var(--tc) 50%,transparent)}
@@ -301,6 +299,21 @@ button.lk::after{content:'';position:absolute;inset:0}
 .pzf .btn{height:48px;font-size:16px;border-radius:12px;padding:0 18px}.pzf .btn:last-child{flex:1}
 .ov.dlg{position:fixed;z-index:9}.dlg .card{max-width:320px}.dlg p{margin:0;font-size:15px;line-height:1.7;white-space:pre-line}
 .cd .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 還沒帶回的英雄 */
-.hero.off .ai{filter:grayscale(1) brightness(.4)}.hero.off .hnm,.hero.off .pts dt{color:var(--t2)}.hero.off .pts dd{color:var(--t2)}
+/* 英雄頁：立繪、頭像列、介紹、底部按鈕 */
+.hs{position:relative;height:clamp(330px,calc(100dvh - 404px),640px);margin:-12px -12px 0;overflow:hidden;background:radial-gradient(circle at 66% 42%,color-mix(in srgb,var(--hc) 26%,transparent),transparent 60%)}
+.hs::before,.hs::after{content:'';position:absolute;left:66%;top:42%;border-radius:50%;transform:translate(-50%,-50%);border:1px solid color-mix(in srgb,var(--hc) 35%,transparent)}
+.hs::before{width:330px;height:330px}.hs::after{width:270px;height:270px;border-style:dashed}
+.hart{position:absolute;inset:0;z-index:1}.hart .ai{position:absolute;left:66%;top:42%;transform:translate(-50%,-50%)}
+.hart .full{position:absolute;right:0;top:0;height:100%;max-width:none;-webkit-mask:linear-gradient(90deg,transparent,#000 22%),linear-gradient(#000 84%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 22%),linear-gradient(#000 84%,transparent);mask-composite:intersect}
+.hs.off .hart,.hrow .off .ai{filter:grayscale(1) brightness(.4)}
+.hid{position:absolute;z-index:2;left:18px;top:24px;width:9em}.hid small{font-size:12px;letter-spacing:3px;color:var(--hc)}.hid h2{margin:4px 0 10px;font-size:30px;line-height:1.15;letter-spacing:2px;text-shadow:0 2px 14px #000}
+.hid .tag{display:table;margin:0 0 5px;background:rgba(20,18,28,.72)}
+.hid p{margin:14px 0 0;padding-left:10px;border-left:2px solid var(--hc);font-size:13px;line-height:1.7;letter-spacing:1px;color:#e5e5ea;text-shadow:0 0 8px #000}
+.hrow{display:flex;justify-content:center;gap:8px;margin-top:-60px;padding:0 0 10px;position:relative;z-index:2}.hrow button{position:relative;width:50px;height:50px;padding:0;border:2px solid transparent;border-radius:50%;background:none;cursor:pointer}.hrow .ai{display:block}
+.hrow .on{border-color:var(--hc);box-shadow:0 0 12px color-mix(in srgb,var(--hc) 50%,transparent)}.hrow i{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#30d158;border:2px solid #0b0912}
+.hinf .pts{padding-top:14px}
+.hgo{position:sticky;bottom:0;z-index:3;margin:0 -12px;padding:12px;background:linear-gradient(transparent,#07060d 14px)}.hgo .btn{width:100%;margin:0}
 .need{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 14px 14px;font-size:12px;text-align:center}.need span{padding:8px;border-radius:10px;background:rgba(44,42,54,.6);color:var(--t2)}.need .ok{color:#30d158}
+#he{padding-bottom:0}
+/* 立繪自己有背景，就不畫光環 */
+.hs:has(.full)::before,.hs:has(.full)::after{display:none}

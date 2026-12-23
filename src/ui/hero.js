@@ -10,16 +10,25 @@ import { showOv } from './run.js';
 import { $, ask, ico } from '../util.js';
 
 // ================= 英雄畫面 =================
+// 全身立繪：art/full/<英雄>.webp；還沒有圖的先放大頭圖示
+const FULL={};{const f=import.meta.glob('../../art/full/*.webp',{eager:true,query:'?url',import:'default'});for(const p in f)FULL[p.match(/([^/]+)\.webp$/)[1]]=f[p]}
+let see=null;// 正在看哪一位（不一定是使用中的）
 const tags=h=>[SK[h.sig].nm,...(h.aff.length?h.aff.map(t=>TAGN[t]):['最多的共鳴']).map(x=>x+' +2')].map(x=>`<span class="tag">${x}</span>`).join('');
-const pts=h=>`<dl class="pts">${h.pt.map(([t,x])=>`<dt>${t}</dt><dd>${fx(x)}</dd>`).join('')}</dl>`;
-// 還沒帶回的：剪影、差什麼條件、花費
-function lockBox(k,h){const[m,c]=h.un,ok=mapDone(m);
- return`<div class="box hero off" style="--hc:${SEC[h.sec].c}"><div class="li">${ico('heroes',k+'_portrait',60)}<div class="m"><b class="hnm">${h.nm}</b><div>${tags(h)}</div></div><button class="btn s ${ok&&S.shards>=c?'p':''}" data-buy="${k}" ${ok&&S.shards>=c?'':'disabled'}>帶回</button></div>
-  ${pts(h)}<div class="need"><span class="${ok?'ok':''}">通關${MAPS[m].nm}</span><span class="${S.shards>=c?'ok':''}">碎片 ${Math.min(S.shards,c).toLocaleString()} / ${c.toLocaleString()}</span></div></div>`}
+function stats(k){const li=lvInfo(k),tt=topTier(k),n=mc(k).slice(1).filter(x=>x>=0).length;
+ return`<div class="kv k3"><div>等級${chase(k)>1?' · 經驗 ×1.5':''}<b>${li.lv}</b><div class="dbar"><i style="width:${li.cur/li.need*100}%"></i></div><span>天賦 ${lit(k).length}/${talPts(k)}</span></div><div>通關<b>${n}/${MAPN}</b><span>${tt>0?`光譜加成 ×${Math.pow(1.05,tt).toFixed(2)}`:'　'}</span></div><div>印記<b>${impUsed(k)}/${impCap(k)}</b>${impUsed(k)?`<button class="lk" data-ireset="${k}">重置</button>`:'<span>　</span>'}</div></div>`}
 export function rHero(){
- $('he').innerHTML=Object.entries(HE).map(([k,h])=>{if(!hown(k))return lockBox(k,h);const sel=S.hero===k,li=lvInfo(k),hl=li.lv,c=SEC[h.sec].c,pc=li.cur/li.need*100,tt=topTier(k),n=mc(k).slice(1).filter(x=>x>=0).length;
-  return`<div class="box hero ${sel?'on':''}" style="--hc:${c}"><div class="li">${ico('heroes',k+'_portrait',60)}<div class="m"><b class="hnm">${h.nm}</b><div>${tags(h)}</div></div><button class="btn s ${sel?'':'p'}" data-hero="${k}" ${sel?'disabled':''}>${sel?'使用中':'選擇'}</button></div>
-  ${pts(h)}
-  <div class="kv k3"><div>等級${chase(k)>1?' · 經驗 ×1.5':''}<b>${hl}</b><div class="dbar"><i style="width:${pc}%"></i></div><span>天賦 ${lit(k).length}/${talPts(k)}</span></div><div>通關<b>${n}/${MAPN}</b><span>${tt>0?`光譜加成 ×${Math.pow(1.05,tt).toFixed(2)}`:'　'}</span></div><div>印記<b>${impUsed(k)}/${impCap(k)}</b>${impUsed(k)?`<button class="lk" data-ireset="${k}">重置</button>`:'<span>　</span>'}</div></div></div>`}).join('');
+ const k=see||S.hero,h=HE[k],own=hown(k),[m,cost]=h.un||[],ok=own||mapDone(m),pay=ok&&S.shards>=cost;
+ const go=own?`<button class="btn go" data-hero="${k}" ${S.hero===k?'disabled':''}>${S.hero===k?'使用中':'選擇'}</button>`:`<button class="btn go" data-buy="${k}" ${pay?'':'disabled'}>${ok?`帶回 · ${cost.toLocaleString()} 碎片`:`先通關${MAPS[m].nm}`}</button>`;
+ $('he').innerHTML=`<div class="hs ${own?'':'off'}" style="--hc:${SEC[h.sec].c}">
+  <div class="hart">${FULL[k]?`<img class="full" src="${FULL[k]}" alt="${h.nm}">`:ico('heroes',k+'_portrait',190)}</div>
+  <div class="hid"><small>${h.ti}</small><h2>${h.nm}</h2><div>${tags(h)}</div><p>${h.qt.replace("，","，<br>")}</p></div></div>
+ <div class="hrow">${Object.keys(HE).map(x=>`<button data-see="${x}" class="${x===k?'on':''} ${hown(x)?'':'off'}" style="--hc:${SEC[HE[x].sec].c}" aria-label="${HE[x].nm}">${ico('heroes',x+'_portrait',46)}${x===S.hero?'<i></i>':''}</button>`).join('')}</div>
+ <div class="box hinf" style="--hc:${SEC[h.sec].c}"><dl class="pts">${h.pt.map(([t,x])=>`<dt>${t}</dt><dd>${fx(x)}</dd>`).join('')}</dl>
+  ${own?stats(k):`<div class="need"><span class="${ok?'ok':''}">通關${MAPS[m].nm}</span><span class="${S.shards>=cost?'ok':''}">碎片 ${Math.min(S.shards,cost).toLocaleString()} / ${cost.toLocaleString()}</span></div>`}</div>
+ <div class="hgo">${go}</div>`;
 }
-$('he').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.ireset){ask('重置這位英雄的印記？點數全部退回','重置',()=>{S.imp[b.dataset.ireset]={};save();treeDirty=true;rHero()});return}if(b&&b.dataset.buy){const k=b.dataset.buy,h=HE[k];ask(`花 ${h.un[1].toLocaleString()} 碎片帶回${h.nm}？`,'帶回',()=>{if(buyHero(k)){rHero();showOv()}});return}if(!b||!b.dataset.hero)return;S.hero=b.dataset.hero;LAST=null;save();rHero();showOv();treeDirty=true});
+$('he').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.see){see=d.see;rHero()}
+ else if(d.ireset)ask('重置這位英雄的印記？點數全部退回','重置',()=>{S.imp[d.ireset]={};save();treeDirty=true;rHero()});
+ else if(d.buy){const h=HE[d.buy];ask(`花 ${h.un[1].toLocaleString()} 碎片帶回${h.nm}？`,'帶回',()=>{if(buyHero(d.buy)){rHero();showOv()}})}
+ else if(d.hero){S.hero=d.hero;LAST=null;save();rHero();showOv();treeDirty=true}});
