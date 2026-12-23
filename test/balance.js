@@ -4,7 +4,7 @@ import { hooks, newSlot, recalc, spawn, startRun, step } from '../src/game.js';
 hooks.showOv = () => {};
 // 同條件比技能：不點天賦、技能固定 5 級、英雄不會死
 export function skillTest(id, L = Number(process.env.TL || 5), sec = 60, BL = 2) {
-  S.hero = 'blood'; S.meta = {}; S.routes = {}; for (const k of ['tal', 'imp', 'mast', 'gsock', 'rsock', 'glyphs', 'refine', 'hxp', 'mc', 'lvl']) S[k] = {}; G = null; startRun(0); G.silent = G.defer = true;
+  S.hero = 'blood'; S.meta = {}; S.routes = {}; for (const k of ['tal', 'imp', 'mast', 'gsock', 'rsock', 'glyphs', 'refine', 'hxp', 'mc']) S[k] = {}; G = null; startRun(0); G.silent = G.defer = true;
   G.still = true; G.L = L; G.slots = [newSlot(id)]; G.slots[0].lv = 5; recalc();
   for (let i = 0; i < sec * 60; i++) { G.lt = 0; G.hp = G.mhp; step(1 / 60); }
   const clear = G.kills;

@@ -1,6 +1,6 @@
 'use strict';
 import './state.js';
-import { ABL, MAPS } from './maps.js';
+import { MAPS } from './maps.js';
 import { adds, spawn } from './game.js';
 
 // ================= 首領專屬招式 =================
@@ -13,7 +13,7 @@ export const BMV=[null,
  {mv:'血量剩 2/3、1/3 時變換型態',wk:'變換時停住 2 秒'}];
 export const WEAK=1.5;
 // 哪一隻用哪一招：各地圖自己的；超深淵帶的前幾層與歸墟輪流用前四招
-export const actOf=(m,L)=>m>0&&m<5?m:(L-(m?MAPS[m].L0:ABL))%4+1;
+export const actOf=(m,L)=>m>0&&m<5?m:(L-(m?MAPS[m].L0:1))%4+1;
 export const stagger=(e,s)=>{e.wkT=G.t+s;e.cs=0;e.dsh=null;e.shl=0;G.Tl=G.Tl.filter(z=>z.e!==e)};
 const fx=(k,x,y,r,c,l)=>{if(!G.silent)G.Fx.push({k,x,y,r,c,t:0,l,f:1})};
 const inZ=(z,x,y,p)=>{if(z.k==='c')return(x-z.x)**2+(y-z.y)**2<(z.r+p)**2;const q=z.dx*z.dx+z.dy*z.dy,s=Math.max(0,Math.min(1,((x-z.x)*z.dx+(y-z.y)*z.dy)/q));return(x-z.x-z.dx*s)**2+(y-z.y-z.dy*s)**2<(z.r+p)**2};

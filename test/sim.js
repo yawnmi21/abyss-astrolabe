@@ -1,5 +1,4 @@
 // 無畫面模擬：sim(英雄, 秒數, {route, meta}) → 一局的結果
-import { ABL } from '../src/maps.js';
 import { PRICE, autoImp, autoRes, bleed, buyGem, hooks, leaveEnc, openBox, pickMod, pickSk, recommend, rerollSk, resoAfter, rrCost, sockets, startRun, starable, step, supTo, tagW } from '../src/game.js';
 import { EVO, evoWant } from '../src/evo.js';
 import { resoLv, resoN } from '../src/reso.js';
@@ -27,7 +26,7 @@ export const player = mod => () => {
   }
 };
 // full：模擬Lv 60 測試帳號（地圖全通關、英雄 60 級、印記與共鳴孔照推薦放）
-export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, tier = 0, lvl = null, full = false, cleared = 0, route = null, fate = null, abyss = false, xp = 0, hand = null } = {}) {
+export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, tier = 0, full = false, cleared = 0, route = null, fate = null, abyss = false, xp = 0, hand = null } = {}) {
   S.hero = hero; S.meta = { ...meta }; S.unl = [...SKK, ...SUK]; S.glyphs = { ...glyphs }; S.gsock = {}; S.imp = {}; S.rsock = {}; S.rsel = {};
   // Lv 60 測試帳號：英雄 60 級、地圖與光譜全通關 → 印記 25 點
   S.mc = full ? { [hero]: [0, 10, 10, 10, 10, 10] } : cleared ? { [hero]: [0, ...[1, 2, 3, 4, 5].map(m => (m <= cleared ? 0 : -1))] } : {};
@@ -39,7 +38,7 @@ export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, 
   // 有星核就依序插進路線上的星核孔
   const gk = Object.keys(glyphs), gs = S.gsock[hero] = {};
   rt.filter(i => N[i].t === 'glyph').forEach((i, j) => { if (gk[j]) gs[i] = gk[j]; });
-  S.lvl = lvl ? { [hero]: lvl } : {}; G = null; startRun(map, tier, abyss ? ABL : 0); G.silent = !hand;
+  G = null; startRun(map, tier); G.silent = !hand;
   const layers = [];
   let L = G.L;
   for (let i = 0; i < sec * 60 && !G.dead; i++) { if (hand) { hand(); G.Fx.length = G.Pt.length = G.Dn.length = 0; } step(1 / 60); if (G.L !== L) { L = G.L; layers.push([L, Math.round(G.t), G.lv]); } }

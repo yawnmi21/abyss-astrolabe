@@ -14,7 +14,6 @@ const draw=()=>{const m=MAPS[G.m],el=$('pz'),y=el.firstChild?el.firstChild.scrol
  $('pzc').onclick=closePause;
  $('pzq').onclick=()=>ask('結束這局？已拿到的獎勵會保留','結束',()=>{closePause();G.quit=1;endRun()})};
 export function openPause(){if(!G||G.dead)return;G.pz=1;SKV.mv='';$('pz').style.display='flex';draw()}
-hooks.board=openPause;
 export function closePause(){if(G)G.pz=0;$('pz').style.display='none'}
 $('pz').addEventListener('click',e=>{const b=e.target.closest('[data-mv],[data-mt]');if(!b)return;
  if(b.dataset.mv)SKV.mv=SKV.mv===b.dataset.mv?'':b.dataset.mv;

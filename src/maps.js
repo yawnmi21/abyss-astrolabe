@@ -12,13 +12,12 @@ export const MAPS=[null,
  {nm:'深淵帶',boss:'鐵鯨',dep:'4000–6000 公尺',ac:'#e0457b',n:7,L0:7,hk:12,dk:4.6,bg:'#140616',min:8,elite:1.7,af2:1},
  {nm:'超深淵帶',boss:'歸墟之心',dep:'6000 公尺以下',ac:'#ff2d55',n:8,L0:9,hk:25,dk:7,bg:'#060208',min:10,fin:1}];
 export const MAPN=5,TMAX=10;
-// 歸墟之下：通關超深淵帶後開放的無盡模式，從超深淵帶的下一層開始
-export const ABL=MAPS[5].L0+MAPS[5].n,abyssOpen=()=>Object.values(S.mc).some(a=>a[5]>=0);
-// 起跳點：第 17 層，以及每 5 層一個（20、25、30…）；最深紀錄超過它 2 層以上才能從那裡出發
+// 歸墟之下：通關超深淵帶後開放的無盡模式，從第 1 層開始；每打完 MARK 層留一個標記，倒下後可以從標記的下一層繼續
+export const MARK=15,abyssOpen=()=>Object.values(S.mc).some(a=>a[5]>=0);
 export const abBest=h=>(S.abyss||{})[h]||0;
-export const abStarts=h=>{const b=abBest(h),o=[ABL];for(let L=20;L<=b-2;L+=5)o.push(L);return o};
-export const abNext=h=>{const s=abStarts(h),l=s[s.length-1];return l===ABL?20:l+5};
-export const abStart=h=>{const s=abStarts(h),v=(S.abS||{})[h];return s.includes(v)?v:s[s.length-1]};
+export const abMarks=h=>Object.keys(S.mk[h]||{}).map(Number).sort((a,b)=>a-b);
+// 出發點：0 是從第 1 層開始，其他是標記的層數；沒選過就用最深的標記
+export const abPick=h=>{const l=abMarks(h),v=(S.abS||{})[h];return v===0||l.includes(v)?v:l[l.length-1]||0};
 // 光譜等級：每級怪物生命 ×1.32、傷害 ×1.155、數量 +8%、速度 +3%，獎勵 +20%；並且多一條懲罰（往上累積）
 export const TIERS=[
  {k:'',nm:'無光',c:'#8e8e93'},

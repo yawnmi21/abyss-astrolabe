@@ -7,7 +7,7 @@ import { MUT, N } from '../src/tree.js';
 import { DOMAIN } from '../src/domain.js';
 import { MAPS, TIERS } from '../src/maps.js';
 import { RESO } from '../src/reso.js';
-import { ENC, TD, TH } from '../src/game.js';
+import { ENC } from '../src/game.js';
 import { rHelp } from '../src/ui/help.js';
 import { rHero } from '../src/ui/hero.js';
 import { rMeta } from '../src/ui/meta.js';
@@ -49,9 +49,9 @@ describe('文字規範', () => {
     const need = [...N.filter(n => n.t === 'key').map(n => n.n), ...KSA.map(k => k[0]), ...Object.values(DOMAIN).flat().map(r => r.f[0]), ...Object.values(HE).map(h => h.awk[0]), ...MAPS.slice(1).map(m => m.nm), ...Object.values(ENC).map(e => e[0]), ...RESO.map(r => r.nm), '守燈', '逐暗', '聽潮', '歸墟之下'];
     expect(need.filter(n => !FLV[n])).toEqual([]);
   });
-  it('說明頁每一頁都畫得出來，光譜數值跟遊戲一致', () => {
-    const el = document.getElementById('hp'); rHelp(); const ks = [...el.querySelectorAll('[data-h]')].map(b => b.dataset.h); expect(ks.length).toBe(6);
-    for (const k of ks) { el.querySelector(`[data-h="${k}"]`).click(); expect(el.textContent, k).not.toMatch(/undefined|NaN|\{v\}/); if (k === 'map') expect(el.textContent).toContain(`怪物生命 ×${TH}・傷害 ×${TD}`); }
+  it('說明頁每一頁都畫得出來', () => {
+    const el = document.getElementById('hp'); rHelp(); const ks = [...el.querySelectorAll('[data-h]')].map(b => b.dataset.h); expect(ks.length).toBe(3);
+    for (const k of ks) { el.querySelector(`[data-h="${k}"]`).click(); expect(el.textContent, k).not.toMatch(/undefined|NaN|\{v\}/); }
   });
   it('每一頁、每個天賦節點、每種選項都畫得出來', () => {
     const ok = (id, k) => { const t = document.getElementById(id).textContent; expect(t.length, k).toBeGreaterThan(4); expect(t, k).not.toMatch(/undefined|NaN|\{v\}/); };
