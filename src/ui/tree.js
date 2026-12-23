@@ -7,11 +7,12 @@ import { unl } from '../save.js';
 import { starters } from '../game.js';
 import { FORMT, ROLE } from '../notes.js';
 import { GOAL_MAX, solve } from '../route.js';
+import { DOMAIN } from '../domain.js';
 import { freePts, keepValid, lightTo, lightUp, optCost, refund, refundOf, resetAll, resetCost, swap, swapOf, syncRun, talPts } from '../talent.js';
 import { SEC, W8, secAng } from '../sectors.js';
 import { descStat } from '../text.js';
-import { BAND, CL, EDGES, MUT, N, ORB, RING_WHY, TR, TYN, abMax, bfsPath, blockWhy, kAlt, kOf, ndesc, optLock, optsOf, clOf, lumOf, lumSel, resPct, tagOf } from '../tree.js';
-import { AFF, GLYPH, IMPT, IMP_HERO, KSA, LUMB, LUMT, SECAFF, glyphR, holeMul } from '../talents.js';
+import { BAND, CL, CORE, EDGES, HKN, MUT, N, ORB, RING_WHY, TR, TYN, abMax, bfsPath, blockWhy, kAlt, kOf, ndesc, nmOf, optLock, optsOf, clOf, lumOf, lumSel, resPct, tagOf } from '../tree.js';
+import { AFF, GLYPH, IMPT, KSA, LUMB, LUMT, SECAFF, glyphR, holeMul } from '../talents.js';
 import { recalc } from '../game.js';
 import { fit } from './run.js';
 import { $, artImg } from '../util.js';
@@ -34,7 +35,7 @@ export const TART={res:'socket',hero:'keystone',mast:'growth',glyph:'socket',sta
 export const TSZ={res:34,hero:30,mast:36,glyph:36,star:16,note:32,key:48,gate:44,sock:28,mu:36,conv:36,aura:38,prism:36,fork:36,worm:26,grow:24,edge:24,tide:24,meteor:24};
 export const BIGT=new Set(['conv','fork','mu','aura','prism']);
 const STARS=new Set(['small','star','note','key']);
-export const LBY=n=>n.t==='key'?36:BIGT.has(n.t)||n.t==='note'||n.t==='gate'||n.t==='sock'?26:20;
+export const LBY=n=>n.t==='key'||n.hk==='f'?36:BIGT.has(n.t)||n.t==='note'||n.t==='gate'||n.t==='sock'?26:20;
 // 深海裡的浮游光點：固定位置，只算一次
 const DUST=(()=>{let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;return Array.from({length:700},()=>{const a=r()*6.283,d=Math.sqrt(r())*2400;return[Math.cos(a)*d,Math.sin(a)*d,0.6+r()*1.6,0.08+r()*0.3]})})();
 // 節點顏色：沒有扇區的（起點、本命）用青白色
@@ -74,7 +75,7 @@ export function drawTree(){
   // 規劃中（已點＋路線）還點不到：變暗
   const why=!on&&!inq&&blockWhy(ps,n.id);let im=null;
   // 小點、星座星、重要天賦、基石用星形；其他特殊節點用圖示
-  if(!STARS.has(n.t)&&TART[n.t]&&(im=artImg('nodes',TART[n.t]))){const z=TSZ[n.t]||22,tc=TYC[n.t]||col;
+  if(!STARS.has(n.t)&&TART[n.t]&&(im=artImg('nodes',TART[n.t]))){const z=n.hk?({f:46,w:36}[n.hk]||30):TSZ[n.t]||22,tc=TYC[n.t]||col;
    if(on)halo(n.x,n.y,z*0.6,tc);
    else if(inq){tx.strokeStyle='#d4a514';tx.lineWidth=2.5;tx.beginPath();tx.arc(n.x,n.y,z*0.62,0,7);tx.stroke()}
    tx.globalAlpha=on?1:why?0.18:inq?0.75:0.42;tx.drawImage(im,n.x-z/2,n.y-z/2,z,z);tx.globalAlpha=1;
@@ -110,21 +111,21 @@ export function drawTree(){
   if(sts.has(n.id))mark('#64d2ff',30,1);
   if(TV.tag&&!lockedN(n)){const k=tagOf(n,TV.tag);if(k&1)mark('#30d158',27);if(k&2)mark('#ff9f0a',k&1?33:27)}
   if(gls.has(n.id)){mark('#fff',30);mark('#ffd60a',35)}
-  if(q&&!lockedN(n)&&(n.n.includes(q)||ndesc(n).some(s=>s.includes(q))||n.cl!=null&&CL[n.cl].c===n.id&&CL[n.cl].st.some(([k,v])=>descStat(k,v).includes(q)))){tx.strokeStyle='#ff375f';tx.lineWidth=3/z;tx.beginPath();tx.arc(n.x,n.y,26,0,7);tx.stroke()}
-  const ist=imp(S.hero)[n.id];if(ist&&gly&&n.t!=='hero'){tx.fillStyle='#ffd60a';tx.font='bold 10px sans-serif';tx.fillText('★'.repeat(ist),n.x,n.y-(n.t==='small'||n.t==='star'?11:22))}
+  if(q&&!lockedN(n)&&(nmOf(n).includes(q)||ndesc(n).some(s=>s.includes(q))||n.cl!=null&&CL[n.cl].c===n.id&&CL[n.cl].st.some(([k,v])=>descStat(k,v).includes(q)))){tx.strokeStyle='#ff375f';tx.lineWidth=3/z;tx.beginPath();tx.arc(n.x,n.y,26,0,7);tx.stroke()}
+  const ist=imp(S.hero)[n.id];if(ist&&gly){tx.fillStyle='#ffd60a';tx.font='bold 10px sans-serif';tx.fillText('★'.repeat(ist),n.x,n.y-(n.t==='small'||n.t==='star'?11:22))}
   if(n.id===TV.sel){tx.strokeStyle='#fff';tx.lineWidth=2/z;tx.beginPath();tx.arc(n.x,n.y,n.t==='small'||n.t==='star'?11:28,0,7);tx.stroke()}
   if(lbl&&LBP[n.t]&&!lockedN(n))labs.push(n);
  }
  // 尚未擴展的外環蓋上暗幕
- if(ringCap()<5){const r0=BAND[ringCap()][0]-6;tx.fillStyle='rgba(2,7,11,.8)';tx.beginPath();tx.arc(0,0,2300,0,Math.PI*2);tx.moveTo(r0,0);tx.arc(0,0,r0,0,Math.PI*2,true);tx.fill('evenodd');
+ if(ringCap()<5){const r0=BAND[ringCap()][0]-6;tx.fillStyle='rgba(2,7,11,.8)';tx.beginPath();tx.arc(0,0,2300+CORE,0,Math.PI*2);tx.moveTo(r0,0);tx.arc(0,0,r0,0,Math.PI*2,true);tx.fill('evenodd');
   tx.fillStyle='#8e8e93';tx.font=`${Math.max(14,13/z)}px sans-serif`;tx.fillText(`第 ${ringCap()+1} 環以外：${RING_WHY[ringCap()+1]}`,0,-r0-30)}
  // 標籤：依重要度排序，在螢幕座標避開重疊與頂部工具列
  labs.sort((A,B)=>LBP[B.t]-LBP[A.t]||(TV.sel===B.id)-(TV.sel===A.id));const placed=[];
- for(const n of labs){const nm=n.kd?kOf(n,S.hero)[0]:n.n,fs=n.t==='key'?13:11;tx.font=`${fs}px sans-serif`;const tw=tx.measureText(nm).width*z,th=fs*z+2;
+ for(const n of labs){const nm=nmOf(n),fs=n.t==='key'||n.hk==='f'?13:11;tx.font=`${fs}px sans-serif`;const tw=tx.measureText(nm).width*z,th=fs*z+2;
   const sx=(n.x-TV.x)*z+w/2,sy=(n.y+LBY(n)-TV.y)*z+h/2;const r=[sx-tw/2-2,sy-th/2,sx+tw/2+2,sy+th/2];
   if(r[1]<92)continue;if(placed.some(p=>r[0]<p[2]&&r[2]>p[0]&&r[1]<p[3]&&r[3]>p[1]))continue;placed.push(r);
-  tx.fillStyle=n.t==='key'?'#ffd60a':'#c7c7cc';tx.fillText(nm,n.x,n.y+LBY(n))}
- if(z<0.2){tx.font=`bold ${22/z}px sans-serif`;SEC.forEach((s,i)=>{const a=secAng(i),r=2150;tx.fillStyle=s.c+'cc';tx.fillText(s.n,Math.cos(a)*r,Math.sin(a)*r)})}
+  tx.fillStyle=n.t==='key'||n.hk==='f'?'#ffd60a':'#c7c7cc';tx.fillText(nm,n.x,n.y+LBY(n))}
+ if(z<0.2){tx.font=`bold ${22/z}px sans-serif`;SEC.forEach((s,i)=>{const a=secAng(i),r=2150+CORE;tx.fillStyle=s.c+'cc';tx.fillText(s.n,Math.cos(a)*r,Math.sin(a)*r)})}
  tx.textAlign='left';tx.textBaseline='alphabetic';
  const lum=lumOf(rt.length?new Set(rt):al,S.hero);
  $('tpts').innerHTML=`${AFF.map((A,i)=>`<b style="color:${A.c}">${A.n} ${lum[i]}</b>`).join(' ')} <br>天賦點 <b style="color:${freePts(S.hero)?'#ffd60a':'#fff'}">${freePts(S.hero)}</b> · 已點 ${al.size-1}/${talPts(S.hero)} · 印記 ${impUsed(S.hero)}/${impCap(S.hero)}`;
@@ -144,7 +145,7 @@ function rAct(){
  el.style.display='flex';el.innerHTML=`<span>${t}</span>${b}`;
  const F={copy:()=>setRoute([...a]),lit:lightUp,swap,nog:()=>setGoals([]),notag:()=>pickTag(''),unplan:()=>setRoute([...a]),
   // 有些節點要先點夠數量（星門），排不進去的留在目標裡
-  plan:()=>{const r=keepValid([...(rt.length?rt:a),...TV.pv]),s=new Set(r),miss=gs.filter(i=>!s.has(i));setRoute(r);setGoals([]);if(miss.length)alert('還排不進去：'+miss.map(i=>`${N[i].n}（${blockWhy(new Set([0,...r]),i)||'前面的節點還沒開放'}）`).join('、'))}};
+  plan:()=>{const r=keepValid([...(rt.length?rt:a),...TV.pv]),s=new Set(r),miss=gs.filter(i=>!s.has(i));setRoute(r);setGoals([]);if(miss.length)alert('還排不進去：'+miss.map(i=>`${nmOf(N[i])}（${blockWhy(new Set([0,...r]),i)||'前面的節點還沒開放'}）`).join('、'))}};
  el.querySelectorAll('button').forEach(x=>x.onclick=act(F[x.dataset.a]));
 }
 // 外環（需星圖擴展）與蟲洞（需星圖擴展 3 級）未開放前看不到內容
@@ -175,17 +176,17 @@ export function tInfo(){
  if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(unl);
   extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助（效果 ${resPct()}%）</div><div class="bt">${own.map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
  // 英雄印記
- const it=IMPT[n.t];if(it){const cap=impCap(h),left=cap-impUsed(h),mx=it==='h'?IMP_HERO:3,cost=it==='h'?IMP_HERO:1;
-  const nxt={s:['','效果 ×2','效果 ×3','效果 ×4'],n:['','效果 ×2','效果 ×3','效果 ×4，再多一條小效果'],k:['','代價 −25%','代價 −50%','好處 +25%'],m:['','開放第 5 個選項','可以同時選 2 個','選的效果 ×1.5'],h:['','喚醒']}[it];
-  const cur=it==='h'?(ist?1:0):ist,next=it==='h'?(ist?null:nxt[1]):ist<3?nxt[ist+1]:null;
-  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">英雄印記 ${it==='h'?(ist?'已喚醒':'未喚醒'):'★'.repeat(ist)+'☆'.repeat(3-ist)} · 剩 ${left}/${cap} 點${next?`<br><span style="color:#c7c7cc">下一${it==='h'?'步':'星'}：${next}（${cost} 點）</span>`:''}</div><div class="bt">${next?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>${it==='h'?'喚醒':'加一星'}</button>`:''}${cur?`<button class="btn s" id="idn">${it==='h'?'取消喚醒':'減一星'}</button>`:''}</div>`}
+ const it=n.hk==='f'||n.hk==='w'?0:IMPT[n.t];if(it){const cap=impCap(h),left=cap-impUsed(h);
+  const nxt={s:['','效果 ×2','效果 ×3','效果 ×4'],n:['','效果 ×2','效果 ×3','效果 ×4，再多一條小效果'],k:['','代價 −25%','代價 −50%','好處 +25%'],m:['','開放第 5 個選項','可以同時選 2 個','選的效果 ×1.5'],h:['','效果 ×1.25','效果 ×1.5','效果 ×1.75']}[it];
+  const next=ist<3?nxt[ist+1]:null;
+  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">英雄印記 ${'★'.repeat(ist)+'☆'.repeat(3-ist)} · 剩 ${left}/${cap} 點${next?`<br><span style="color:#c7c7cc">下一星：${next}（1 點）</span>`:''}</div><div class="bt">${next?`<button class="btn s p" id="iup" ${left<1?'disabled':''}>加一星</button>`:''}${ist?`<button class="btn s" id="idn">減一星</button>`:''}</div>`}
  // 星核孔：插入星核
  if(n.t==='glyph'){const gs=S.gsock[h]||{},own=Object.keys(S.glyphs).filter(g=>S.glyphs[g]>0);
   extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${glyphText(g,lv)}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">還沒有星核，到「星核」頁鑄造</div>`}
  // 星輝階：這一色目前到哪一階
  if(n.t==='small'||n.t==='root'){const c=n.t==='small'?lumSel(n,h):SECAFF[n.s],v=lumOf(al,h)[c];extra+=`<div class="ty" style="margin-top:8px"><span style="color:${AFF[c].c}">${AFF[c].n}星輝 ${v}</span></div>`+LUMT.map((t,j)=>`<div class="ty" style="${v>=t?'color:#fff':''}">${t} 點：${LUMB[c][j].map(([k,x])=>descStat(k,x)).join('、')}</div>`).join('')}
  el.style.display='block';
- el.innerHTML=`<h4 style="color:${kAlt(n,h)?'#bf5af2':col}">${n.kd?kOf(n,h)[0]:n.n}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+' · 第 '+n.r+' 環':''} · ${st}</div>${n.t==='small'?'':`<ul>${ndesc(n,h).map(s=>`<li>${s}</li>`).join('')||'<li>起點</li>'}</ul>`}${n.cl!=null?(()=>{const c=CL[n.cl],k=c.m.filter(i=>al.has(i)).length,f=clOf(c,al);return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${f===1?'（已完成）':f?'（一半效果）':''}</div><div class="ty">點滿：${c.st.map(([a,b])=>descStat(a,b)).join('、')}，${AFF[c.af].n}星輝 +${c.av}</div>`})():''}${extra}<div class="bt">${acts}<button class="btn s" id="tx">關閉</button></div>`;
+ el.innerHTML=`<h4 style="color:${kAlt(n,h)?'#bf5af2':col}">${nmOf(n,h)}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+' · 第 '+n.r+' 環':n.hr!=null?` · ${DOMAIN[h][n.hr].nm} · ${HKN[n.hk]}`:''} · ${st}</div>${n.t==='small'?'':`<ul>${ndesc(n,h).map(s=>`<li>${s}</li>`).join('')||'<li>起點</li>'}</ul>`}${n.cl!=null?(()=>{const c=CL[n.cl],k=c.m.filter(i=>al.has(i)).length,f=clOf(c,al);return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${f===1?'（已完成）':f?'（一半效果）':''}</div><div class="ty">點滿：${c.st.map(([a,b])=>descStat(a,b)).join('、')}，${AFF[c.af].n}星輝 +${c.av}</div>`})():''}${extra}<div class="bt">${acts}<button class="btn s" id="tx">關閉</button></div>`;
  const live=act(()=>{});
  el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{const m=S.mast[h]||(S.mast[h]={}),i=+b.dataset.op,v0=JSON.stringify(optsOf(n,h)),old=m[n.id],oc=optCost(h,n.id);
   if(n.t==='mast'&&ist>=2){let v=optsOf(n,h).map(o=>n.opts.indexOf(o));v=v.includes(i)?v.filter(x=>x!==i):[...v,i].slice(-2);m[n.id]=v.length?v:[i]}else m[n.id]=i;
@@ -193,8 +194,8 @@ export function tInfo(){
  el.querySelectorAll('[data-ka]').forEach(b=>b.onclick=()=>{const o=(S.kalt||(S.kalt={}))[h]||(S.kalt[h]={});if(b.dataset.ka==='1')o[n.id]=1;else delete o[n.id];live()});
  el.querySelectorAll('[data-mu]').forEach(b=>b.onclick=()=>{const ms=S.msock[h]||(S.msock[h]={});if(b.dataset.mu)ms[n.id]=b.dataset.mu;else delete ms[n.id];live()});
  el.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const rk=S.rsock[h]||(S.rsock[h]={});if(b.dataset.rs)rk[n.id]=b.dataset.rs;else delete rk[n.id];live()});
- if($('iup'))$('iup').onclick=()=>{const o=imp(h),c=IMPT[n.t]==='h'?IMP_HERO:1;if(impCap(h)-impUsed(h)<c)return;o[n.id]=(o[n.id]||0)+c;live()};
- if($('idn'))$('idn').onclick=()=>{const o=imp(h);if(IMPT[n.t]==='h'||o[n.id]<=1)delete o[n.id];else o[n.id]--;live()};
+ if($('iup'))$('iup').onclick=()=>{const o=imp(h);if(impCap(h)-impUsed(h)<1)return;o[n.id]=(o[n.id]||0)+1;live()};
+ if($('idn'))$('idn').onclick=()=>{const o=imp(h);if(o[n.id]<=1)delete o[n.id];else o[n.id]--;live()};
  el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{const gs=S.gsock[h]||(S.gsock[h]={});if(b.dataset.gl)gs[n.id]=b.dataset.gl;else delete gs[n.id];live()});
  if($('tlit'))$('tlit').onclick=act(()=>lightTo(n.id));
  if($('trf'))$('trf').onclick=act(()=>refund(n.id));
@@ -225,6 +226,8 @@ $('ttag').onclick=()=>{const c=$('tch');c.hidden=!c.hidden;$('ttag').setAttribut
 $('tch').onclick=e=>{const b=e.target.closest('[data-tg]');if(!b)return;const x=$('tch').scrollLeft;pickTag(b.dataset.tg===TV.tag?'':b.dataset.tg);$('tch').scrollLeft=x;if(TV.tag&&TV.z>0.3){TV.z=0.2;TV.x=TV.y=0}TV.sel=-1;tInfo()};
 $('tq').oninput=e=>{TV.q=e.target.value.trim();treeDirty=true};
 $('tcen').onclick=()=>{TV.x=0;TV.y=0;TV.z=0.2;treeDirty=true};
+// 放大到核心旁的本命星域
+$('tdom').onclick=()=>{const[w,h]=fit(tc);TV.x=TV.y=0;TV.z=Math.min(w,h)/620;TV.sel=-1;treeDirty=true;tInfo()};
 $('tclr').onclick=()=>{const h=S.hero,n=lit(h).length,c=resetCost(h,n);if(!n&&!route().length)return;
  if(S.dust<c){alert(`重置需要 ${c} 星塵`);return}
  if(confirm(n?`退回全部 ${n} 點，並清空這張藍圖。\n費用：${c?c+' 星塵':'第一次免費'}`:'清空這張藍圖？'))act(()=>{resetAll();setRoute([])})()};

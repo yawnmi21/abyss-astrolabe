@@ -142,6 +142,5 @@ export const MAST5 = [
 export const TAGCL = [['ring', 'phys'], ['proj', 'chain'], ['fire', 'light'], ['chaos', 'curse'], ['minion', 'minion'], ['aura', 'orbit'], ['dur', 'cold'], ['trig', 'inst']];
 // 星核升級改用星核材料（首領掉落）
 export const glyphMat = l => Math.round((2 * l + 1) * Math.pow(1.2, Math.max(0, l - GLYPH_MAX + 1)));
-// 英雄印記：每個節點最多 3 星；本命節點喚醒一次要 2 點
-export const IMP_HERO = 2;
+// 英雄印記：每個節點最多 3 星
 export const IMPT = { small: 's', star: 's', root: 's', worm: 's', note: 'n', fork: 'n', prism: 'n', key: 'k', mast: 'm', hero: 'h' };

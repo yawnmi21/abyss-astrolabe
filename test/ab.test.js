@@ -20,9 +20,9 @@ describe('歸墟之下', () => {
     S.abyss.blood = 20; expect(kOf(k, 'ash')[0]).not.toBe(k.n);
   });
   it('英雄覺醒：要這位英雄自己打到第 25 層', () => {
-    const aw = N.find(n => n.t === 'hero' && n.hi === 3);
+    const aw = N.find(n => n.hk === 'w');
     S.abyss.blood = 40; expect(blockWhy(new Set(), aw.id)).toMatch('25');
-    S.abyss.ash = 25; expect(ndesc(aw, 'ash')[1]).toMatch('印記');
+    S.abyss.ash = 25; expect(blockWhy(new Set(), aw.id)).toBe(null); expect(ndesc(aw, 'ash').length).toBe(1);
   });
   it('第 30 層解鎖限定技能，平常首領不會掉', () => {
     expect(ABU.sort()).toEqual(['abd', 'nihil', 'rift']);

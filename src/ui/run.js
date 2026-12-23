@@ -1,6 +1,6 @@
 'use strict';
 import '../state.js';
-import { LAYER, TD, TH, autoOK, banSk, flushOffers, hooks, pickSk, freeRR, rerollSk, rrCost, setArena, sockets, startRun, supSlot, swapSlot, toast, xpNeed, zone } from '../game.js';
+import { LAYER, TD, TH, autoOK, banSk, embCap, flushOffers, hooks, phLen, pickSk, freeRR, rerollSk, rrCost, setArena, sockets, startRun, supSlot, swapSlot, toast, xpNeed, zone } from '../game.js';
 import { fav, hlv, save, spdList, unl } from '../save.js';
 import { BAN, HE, PACT, PACT_MAX, SK, SU } from '../skills.js';
 import { abMax } from '../tree.js';
@@ -138,12 +138,12 @@ export function hud(){
  const mp=MAPS[G.m];$('h-layer').textContent=mp?`${G.L-mp.L0+1}/${mp.n}`:G.L;const hb0=$('h-bio');hb0.textContent=zone()[0]+(G.T?' · '+TIERS[G.T].nm:'');hb0.style.color=G.T?TIERS[G.T].c:'';
  const hb=$('h-boss');hb.className=G.bossUp?'up':'';hb.textContent=G.bossUp?(G.Lend&&G.L>=G.Lend?'最終首領':'首領'):`首領 ${mmss(LAYER-G.lt)}`;
  $('h-t').textContent=mmss(G.t);$('h-lv').textContent=G.lv;
- $('hpb').firstChild.style.width=Math.max(0,G.hp/G.mhp*100)+'%';$('hpb').lastChild.textContent=`${fmt(Math.max(0,G.hp))} / ${fmt(G.mhp)}`;
+ $('hpb').firstChild.style.width=Math.max(0,G.hp/G.mhp*100)+'%';$('hpb').lastChild.textContent=`${fmt(Math.max(0,G.hp))} / ${fmt(G.mhp)}${G.sh>=1?` +${fmt(G.sh)}`:''}`;
  $('xpb').firstChild.style.width=(G.xp/xpNeed(G.lv)*100)+'%';
  const sub=[];
- if(S.hero==='ash')sub.push(G.burn?`<b style="color:#ff9f0a">焚身 ${Math.ceil(G.burn)}</b>`:`餘燼 ${G.emb}/10`);
+ if(S.hero==='ash')sub.push(P.f_ever?'<b style="color:#ff9f0a">長明</b>':G.burn?`<b style="color:#ff9f0a">焚身 ${Math.ceil(G.burn)}</b>`:`餘燼 ${G.emb}/${embCap()}`);
  if(S.hero==='blood')sub.push(`<span style="color:#ff375f">血誓 ${Math.floor(G.bst||0)}</span>`);
- if(S.hero==='twin')sub.push(P.twin_both?'日月同輝':Math.floor(G.t/10)%2===0?'☀ 日相':'☾ 月相');
+ if(S.hero==='twin')sub.push(P.f_sun?'☀ 永晝':P.f_moon?'☾ 永夜':G.sunOn&&G.moonOn?'日月同輝':(G.sunOn?'☀ 日相 ':'☾ 月相 ')+Math.ceil(phLen()-(G.pt||0)));
  if(G.surge)sub.push('<b style="color:#ff453a">深淵潮</b>');
  if(G.mods.length)sub.push(`詞綴 ${G.mods.length}`);
  if(G.ero>0)sub.push(`<b style="color:#ff453a">侵蝕 ${Math.round(G.ero*8)}%</b>`);

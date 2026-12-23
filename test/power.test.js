@@ -20,11 +20,11 @@ describe('天賦樹強度', () => {
     expect(e.proj).toBe(1); expect(e.more).toBeCloseTo(1 - 0.2 * 0.6);
     G = null;
   });
-  it('英雄印記：一般點 2 星效果 ×3，本命節點要先喚醒', () => {
+  it('英雄印記：一般點 2 星效果 ×3，本命節點每星 +25%', () => {
     S.hero = 'ash'; S.meta = {}; S.hxp = { ash: 1800 }; S.imp = {}; S.rsock = {}; G = null; startRun(0); G.silent = true;
     const sm = N.find(n => n.t === 'small' && n.od === 0); G.alloc.add(sm.id); recalc(); const base = P.lum0;
     S.imp.ash = { [sm.id]: 2 }; recalc(); expect(P.lum0 - base).toBeCloseTo(2, 5); // 原本 1 點，2 星變成 3 點
-    const hn = N.find(n => n.t === 'hero' && n.hi === 0); G.alloc.add(hn.id); recalc(); expect(P.emb_need).toBe(0);
+    const hn = N.find(n => n.hk === 'a' && n.hr === 0); G.alloc.add(hn.id); recalc(); expect(P.emb_need).toBe(8);
     S.imp.ash[hn.id] = 3; recalc(); expect(P.emb_need).toBe(14);
     G = null;
   });
