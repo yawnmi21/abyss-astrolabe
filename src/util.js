@@ -5,7 +5,9 @@ import { ART } from './art.js';
 // 圖示：Codex 繪製的 SVG，轉成 data URL 供 <img> 與 canvas 使用
 // 第二批輔助沒有專屬圖示時，用類別底圖（skills.js 會把類別寫進 globalThis.SUCAT）
 const artSrc=(g,id)=>ART[g]&&(ART[g][id]||g==='supports'&&globalThis.SUCAT&&ART[g]['k_'+globalThis.SUCAT[id]]);
-export const artURL=(g,id)=>{const a=artSrc(g,id);return a?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(a):''};
+// 英雄大頭照（tools/hero_art.py 產生）；有就取代線條圖示
+const HEAD={};{const f=import.meta.glob('../art/heads/*.webp',{eager:true,query:'?url',import:'default'});for(const p in f)HEAD[p.match(/([^/]+)\.webp$/)[1]]=f[p]}
+export const artURL=(g,id)=>{const hd=g==='heroes'&&HEAD[id.split('_')[0]];if(hd)return hd;const a=artSrc(g,id);return a?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(a):''};
 export const IMG={};export const artImg=(g,id)=>{const k=g+'/'+id;let o=IMG[k];if(!o){o=IMG[k]={c:null};const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;c.getContext('2d').drawImage(i,0,0,96,96);o.c=c;treeDirty=true};i.src=artURL(g,id)}return o.c};
 export const ico=(g,id,px,st)=>`<img class="ai" alt="" src="${artURL(g,id)}" style="width:${px}px;height:${px}px;${st||''}">`;
 export const $=id=>document.getElementById(id);
