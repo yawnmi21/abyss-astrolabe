@@ -3,12 +3,12 @@ import { power } from './power.js';
 import { eff, startRun, recalc } from '../src/game.js';
 import { N } from '../src/tree.js';
 // D3b 驗收：天賦樹要有份量。同樣 60 級、同樣的技能，只換路線，比「打木樁傷害 × 有效生命」
-// 推薦路線至少是隨便點的 1.5 倍、不點天賦的 3 倍（隨便點取 8 條的幾何平均）
+// 推薦路線至少是隨便點的 1.5 倍、不點天賦的 3 倍（隨便點取 24 條的幾何平均）
 describe('天賦樹強度', () => {
   for (const [nm, o] of [['Lv 60 測試帳號', {}], ['新帳號 40 級', { meta: {}, full: false, lv: 40 }]]) it(nm, () => {
     for (const h of ['ash', 'twin', 'blood']) {
       const rec = power(h, 'rec', o).p, none = power(h, 'none', o).p;
-      const rand = Math.exp([1, 2, 3, 4, 5, 6, 7, 8].reduce((a) => a + Math.log(power(h, 'rand', o).p), 0) / 8);
+      const rand = Math.exp(Array(24).fill(0).reduce((a) => a + Math.log(power(h, 'rand', o).p), 0) / 24);
       expect(rec / rand, h + ' 推薦 / 隨便點').toBeGreaterThan(1.5);
       expect(rec / none, h + ' 推薦 / 不點').toBeGreaterThan(3);
     }

@@ -11,9 +11,8 @@ export const FULLG = { blaze: 8, hole: 8, gale: 8, umbra: 8, prism: 8, abyss: 8 
 export function power(h, kind, { meta = FULLM, full = true, lv = 60, glyphs = FULLG, imp = true, unsock = false, six = false } = {}) {
   S.hero = h; S.meta = { ...meta }; S.unl = [...SKK, ...SUK]; S.glyphs = { ...glyphs }; S.gsock = {}; S.rsel = {}; S.imp = {}; S.rsock = {};
   S.mc = full ? { [h]: [0, 10, 10, 10, 10, 10] } : {}; S.hxp = full ? { [h]: 1490 } : {};
-  if (full && imp) autoImp(h, []);
   const rt = kind === 'rec' ? recommend(h, 200) : kind === 'rand' ? randomRoute(200) : [];
-  S.routes = { [h]: [rt, [], []] }; S.tal = { [h]: rt.slice(0, full ? talPts(h) : lv) }; if (full) { if (imp) autoImp(h, rt); autoRes(h, rt); }
+  S.routes = { [h]: [rt, [], []] }; S.tal = { [h]: rt.slice(0, full ? talPts(h) : lv) }; if (full) { if (imp) autoImp(h); autoRes(h, rt); }
   const gk = Object.keys(S.glyphs), gs = S.gsock[h] = {}; rt.filter(i => N[i].t === 'glyph').forEach((i, j) => { if (gk[j]) gs[i] = gk[j]; });
   if (unsock) S.gsock[h] = {};
   G = null; startRun(0); G.silent = true; G.still = true; while (G.lv < lv) levelUp();

@@ -31,11 +31,10 @@ export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, 
   // Lv 60 測試帳號：英雄 60 級、地圖與光譜全通關 → 印記 25 點
   S.mc = full ? { [hero]: [0, 10, 10, 10, 10, 10] } : cleared ? { [hero]: [0, ...[1, 2, 3, 4, 5].map(m => (m <= cleared ? 0 : -1))] } : {};
   S.hxp = { [hero]: full ? 1490 : xp };
-  if (full) autoImp(hero, []);
   // fate：指定走哪條星路的宿命，先把三條路點完
   const dom = fate == null ? [] : N.filter(n => n.hk && n.hk !== 'w' && !n.hb && (n.hk !== 'f' || n.hr === fate)).sort((a, b) => a.hk < b.hk ? -1 : a.hk > b.hk ? 1 : 0).map(n => n.id);
   const rt = route || recommend(hero, routeN, dom); S.routes = { [hero]: [rt, [], []] }; S.tal = { [hero]: rt.slice(0, talPts(hero)) };
-  if (full) { autoImp(hero, rt); autoRes(hero, rt); }
+  if (full) { autoImp(hero); autoRes(hero, rt); }
   // 有星核就依序插進路線上的星核孔
   const gk = Object.keys(glyphs), gs = S.gsock[hero] = {};
   rt.filter(i => N[i].t === 'glyph').forEach((i, j) => { if (gk[j]) gs[i] = gk[j]; });

@@ -6,7 +6,7 @@ import { ABU, AFX, BAN, FREE_RR, GEM_LV, HE, MODS, PACT, REF_MAX, RR_COST, SK, S
 import { ABL, MAPN, MAPS, TIERS, TMAX, abBest, cellOpen, claim, mapDone, mc, tierName, topTier } from './maps.js';
 import { storyAdd } from './story.js';
 import { EL, ST, XN, flv } from './text.js';
-import { talPts } from './talent.js';
+import { impPath, talPts } from './talent.js';
 import { FIMP, dimp } from './domain.js';
 import { COPY, RESO, STARF, copies, resoLv, resoN, starOf, topOf } from './reso.js';
 import { CL, INTS, N, NOAURA, blocked, clOf, hst, lumOf, lumSel, kOf, MUT, optsOf, resPct } from './tree.js';
@@ -525,14 +525,13 @@ export function starters(hero){
  const tg=SK[HE[hero].sig].tags,D=new Map([[0,0]]),q=[0];for(const x of q)for(const y of N[x].adj)if(!D.has(y)){D.set(y,D.get(x)+1);q.push(y)}
  const c=N.filter(n=>n.t==='note'&&n.r<=2&&D.get(n.id)<=8).map(n=>[n,3*nval(n.st,tg)+nval(CL[n.cl].st,tg)-D.get(n.id)+(n.s===HE[hero].sec?2:0)]).sort((a,b)=>b[1]-a[1]||a[0].id-b[0].id),k={};
  return c.filter(([n])=>(k[n.s]=(k[n.s]||0)+1)<=2).slice(0,6).map(([n])=>n.id)}
-// 推薦印記：先把路線上的精通升到 3 星，剩下的輪流加在路線上的重要天賦、基石
-export function autoImp(hero,rt){
- rt=rt.slice(0,Math.max(20,talPts(hero)));// 還點不到的節點先不放
- const cap=impCap(hero),o={};let left=cap;const add=(id,v)=>{if(left>=v){o[id]=(o[id]||0)+v;left-=v;return true}return false};
- for(let k=0;k<3;k++)for(const id of rt)if(N[id].t==='mast'&&(o[id]||0)<3)add(id,1);
- const ns=rt.filter(id=>['note','key','fork'].includes(N[id].t));
- for(let k=0;k<3&&left>0;k++)for(const id of ns)if((o[id]||0)<3&&!add(id,1))break;
- S.imp[hero]=o;return o;
+// 推薦印記：沿著已點亮的路徑，每次挑「效果 ÷ 花費」最高的一顆星
+export function autoImp(hero){
+ const o=S.imp[hero]={},V={m:[2,3,1.5],n:[1,1,1.2],k:[.6,.6,.6],s:[.15,.15,.15]};let left=impCap(hero);
+ for(;;){let b=null,bs=0;
+  for(const id of lit(hero)){const n=N[id],it=IMPT[n.t],st=o[id]||0,p=n.hk?null:V[it]&&st<3?impPath(hero,id):null;if(!p||p.length>left)continue;
+   const v=(V[it][st]+.15*(p.length-1))/p.length;if(v>bs){bs=v;b=p}}
+  if(!b)return o;for(const id of b)o[id]=(o[id]||0)+1;left-=b.length}
 }
 // 推薦共鳴孔：通用的輔助優先（所有技能都吃得到）
 export const RES_PRI=['boss','blood','abyss','exec','lethal','haste','crit','near','over','brutal','elem','wide','burst'];
@@ -922,14 +921,12 @@ export function endRun(){
   const pr=(S.abP||(S.abP={}))[h]||(S.abP[h]={});if(g.pn&&layer>(pr[g.pn]||0))abp=true;for(let k=1;k<=g.pn;k++)pr[k]=Math.max(pr[k]||0,layer)}
  const rec=layer>ob;if(rec)sh+=50*(layer-ob);sh=Math.floor(sh);
  S.shards+=sh;S.best[h]=Math.max(ob,layer);
- // 刷新最深紀錄（第 3 層起，所有英雄共用）：每一層給一個還沒有的星核
- const gb=S.gbest||0;const gl=[];for(let L=Math.max(3,gb+1);L<=layer;L++){const no=Object.keys(GLYPH).filter(k=>!S.glyphs[k]);if(!no.length)break;const k=no[Math.floor(R()*no.length)];S.glyphs[k]=1;gl.push(GLYPH[k].nm)}S.gbest=Math.max(gb,layer);
  const lv=S.lvl[h]||(S.lvl[h]={});for(const k in g.lvAt)lv[k]=Math.max(lv[k]||0,g.lvAt[k]);
  const ohl=hlv(h),otp=(g.otp??talPts(h));S.hxp[h]=(S.hxp[h]||0)+g.t/60*(1+0.1*layer)*chase(h);
  let cz='contact';for(const k in g.cz)if(g.cz[k]>g.cz[cz])cz=k;
  // 牌組經驗：用這副牌組打完一局 +1，每 5 分鐘再 +1
  let dkU=null;if(g.dki>=0){const d=decks(h)[g.dki],l0=deckLv(d);d.xp+=1+Math.floor(g.t/300);dkU={i:g.dki,lv:deckLv(d),up:deckLv(d)>l0}}
  g.sko=g.enc=g.prep=null;g.oq=[];if(hooks.drawSk)hooks.drawSk();
- LAST={dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,gl,boss:g.bossKill,unl:g.newUnl,rec,quit:g.quit,cause:g.win||g.quit?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
+ LAST={dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,boss:g.bossKill,unl:g.newUnl,rec,quit:g.quit,cause:g.win||g.quit?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
  save();hooks.showOv();
 }

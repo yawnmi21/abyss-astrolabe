@@ -7,7 +7,7 @@ import { storyAdd } from './story.js';
 // ================= 存檔 =================
 export const SAVE='abyss-astro-p1';
 S=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}})()||{};
-S=Object.assign({hero:'lamp',route:{},unl:[],fav:[],shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,dust:0,meta:{},pact:[],refine:{},seen:0,mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0,tal:{},frs:{},autoP:false},S);
+S=Object.assign({hero:'lamp',route:{},unl:[],fav:[],shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,dust:0,meta:{},pact:[],refine:{},mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0,tal:{},frs:{},autoP:false},S);
 export const ML=id=>S.meta[id]||0;
 // 星譜：deck(h) 目前選的那副（沒選回傳 null）；收錄的寶石出現率提高，最多收錄 DECK_MAX 個
 export const decks=h=>S.decks[h]||(S.decks[h]=Array.from({length:DECK_N},()=>({sk:[],su:[],xp:0})));
@@ -19,6 +19,8 @@ export const deckPool=h=>{const d=deck(h);if(!d)return null;const ids=[...d.sk.s
 // 天賦點全部退回，每位英雄送一次免費重置；星辰親和取消，退還星塵
 if(S.treeV!==9){S.routes={};S.mast={};S.gsock={};S.rsock={};S.msock={};S.imp={};S.kalt={};S.tal={};S.frs={};delete S.route;
  for(let i=0;i<(S.meta.aff||0);i++)S.dust+=[60,160,320][i];delete S.meta.aff;S.treeV=9}
+// 離線收益拿掉：星核共振退還星塵
+for(let i=0;i<(S.meta.idle||0);i++)S.dust+=20+30*i*i;delete S.meta.idle;
 if(!S.msock)S.msock={};if(!S.decks)S.decks={};if(!S.dk)S.dk={};
 // 星塵改制：傷害、生命改成每級 ×1.05、最多 20 級；星圖擴展改成通關地圖開放。超出的等級與星圖擴展退還星塵
 // 印記規則改了：已放的印記退回重放
@@ -46,7 +48,7 @@ storyAdd('i');
 // 重置進度：重新整理前瀏覽器會觸發離開頁面的自動存檔，要擋掉，不然又寫回去
 let wiped=false;
 export const wipe=()=>{wiped=true;localStorage.removeItem(SAVE);location.reload()};
-export const save=()=>{if(wiped)return;S.seen=Date.now();try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
+export const save=()=>{if(wiped)return;try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
 // 每位英雄可以存 3 條路線
 export const routes=h=>S.routes[h]||(S.routes[h]=[[],[],[]]);
 export const route=()=>routes(S.hero)[S.rsel[S.hero]||0];

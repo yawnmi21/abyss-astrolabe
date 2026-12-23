@@ -21,7 +21,3 @@ export function rMeta(){
  if($('gforge'))$('gforge').onclick=()=>{const own=Object.keys(GLYPH).filter(k=>S.glyphs[k]),no=Object.keys(GLYPH).filter(k=>!S.glyphs[k]),c=forgeCost(own.length);if(!no.length||S.dust<c)return;S.dust-=c;const k=no[Math.floor(Math.random()*no.length)];S.glyphs[k]=1;save();toast(`鑄造星核：${GLYPH[k].nm}`,'#5ac8fa');rMeta()};
  $('me').querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{const m=META.find(x=>x.id===b.dataset.mt),l=ML(m.id),c=m.c(l);if(l>=m.max||S.dust<c)return;S.dust-=c;S.meta[m.id]=l+1;save();treeDirty=true;rMeta()});
 }
-// 離線收益：需要星核共振
-(function offline(){const lv=ML('idle');if(!lv||!S.seen)return;const mins=Math.min(lv*120,(Date.now()-S.seen)/60000);if(mins<5)return;
- const b=Math.max(1,...Object.values(S.best));const sh=Math.floor(mins*(1+b)*0.4),du=Math.floor(mins/20*(1+b/5));
- S.shards+=sh;S.dust+=du;save();setTimeout(()=>toast(`離線收益：碎片 +${sh}、星塵 +${du}`,'#5ac8fa'),600)})();

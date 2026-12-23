@@ -26,7 +26,7 @@ it.skipIf(!process.env.TUNE_RUN)('campaign', () => {
     const log = []; let m = 1, tries = 0;
     for (let run = 1; run <= MAX && m <= MAPN; run++) {
       const rt = recommend(h, 200, S.tal[h] || []); S.routes = { [h]: [rt, [], []] }; lightUp(); S.rsel = {};
-      autoImp(h, rt); autoRes(h, rt);
+      autoImp(h); autoRes(h, rt);
       const gk = Object.keys(S.glyphs), gs = S.gsock[h] = {}; rt.filter(i => N[i].t === 'glyph').forEach((i, j) => { if (gk[j]) gs[i] = gk[j]; });
       G = null; startRun(m, 0); G.silent = true;
       for (let i = 0; i < 1500 * 60 && !G.dead; i++) step(1 / 60);

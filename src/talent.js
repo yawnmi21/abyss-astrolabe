@@ -1,8 +1,9 @@
 'use strict';
 import './state.js';
-import { hlv, lit, route, save, setLit, setRoute } from './save.js';
+import { hlv, imp, lit, route, save, setLit, setRoute } from './save.js';
 import { abBest, mc } from './maps.js';
 import { N, bfsPath, blocked } from './tree.js';
+import { IMPT } from './talents.js';
 
 // ================= 天賦點與點亮 =================
 // 天賦永久保留：S.tal[英雄] 是已點亮的節點（依點亮順序），藍圖（route）只是規劃
@@ -31,6 +32,20 @@ export function lightTo(id){
  if(!route().length)setRoute([...lit(h)]);const r=route();for(const i of p)if(!r.includes(i))r.push(i);
  setLit(h,[...lit(h),...p]);save();return true;
 }
+// 英雄印記跟天賦一樣沿路徑放：只能放在已點亮的節點，從核心到它的路上都要有星；不能放印記的節點（星門、各種孔）直接通過
+export const canImp=n=>!!IMPT[n.t]&&n.hk!=='w';
+// 回傳還沒有星的節點，依序到 id 為止（id 一定算在內）；沒點亮回傳 null
+export function impPath(h,id,im=imp(h)){
+ const on=new Set([0,...lit(h)]),need=y=>canImp(N[y])&&!im[y]?1:0;if(!on.has(id)||!canImp(N[id]))return null;
+ const D=new Map([[0,0]]),prev=new Map(),q=[0];// 0/1 權重：不用花點的排前面
+ while(q.length){const x=q.shift();for(const y of N[x].adj){const d=D.get(x)+need(y);if(!on.has(y)||d>=(D.get(y)??1e9))continue;D.set(y,d);prev.set(y,x);need(y)?q.push(y):q.unshift(y)}}
+ const p=[id];for(let x=prev.get(id);x;x=prev.get(x))if(need(x))p.unshift(x);return p;
+}
+// 接不上的印記拿掉，點數自動退回
+export function trimImp(h){
+ const im=imp(h),on=new Set(lit(h)),ok=new Set([0]);for(const x of ok)for(const y of N[x].adj)if(on.has(y)&&(im[y]||!canImp(N[y])))ok.add(y);
+ for(const id in im)if(!ok.has(+id))delete im[id];
+}
 // 退點計費：第一次整盤重置（或換藍圖）免費，之後每點收「等級 ÷ 5」星塵
 export const unitPrice=h=>Math.max(1,Math.ceil(hlv(h)/5));
 export const resetCost=(h,n)=>S.frs[h]?n*unitPrice(h):0;
@@ -39,7 +54,7 @@ export const optCost=(h,id)=>lit(h).includes(id)&&(S.mast[h]||{})[id]!=null?unit
 // 戰鬥中改天賦馬上生效
 export const syncRun=()=>{if(G&&!G.dead)G.alloc=new Set([0,...lit(S.hero)])};
 const drop=(h,ids)=>{for(const id of ids)if(S.mast[h])delete S.mast[h][id]};
-const settle=(h,keep,cost)=>{if(S.dust<cost)return false;const k=new Set(keep);drop(h,lit(h).filter(i=>!k.has(i)));S.dust-=cost;setLit(h,keep);save();return true};
+const settle=(h,keep,cost)=>{if(S.dust<cost)return false;const k=new Set(keep);drop(h,lit(h).filter(i=>!k.has(i)));S.dust-=cost;setLit(h,keep);trimImp(h);save();return true};
 // 退一個點：接不上的後續節點會一起退
 export const refundOf=id=>{const a=lit(S.hero),keep=keepValid(a.filter(x=>x!==id));return{keep,n:a.length-keep.length,cost:(a.length-keep.length)*unitPrice(S.hero)}};
 export function refund(id){const r=refundOf(id),k=new Set(r.keep),was=new Set(lit(S.hero));if(!settle(S.hero,r.keep,r.cost))return false;setRoute(keepValid(route().filter(i=>!was.has(i)||k.has(i))));save();return true}

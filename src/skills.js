@@ -293,15 +293,14 @@ const mc20=l=>Math.round((6+4*Math.pow(l,1.6))*Math.pow(1.12,Math.max(0,l-20)));
 export const META=[
  {id:'dmg',nm:'星辰之力',s:'傷害',d:v=>`×${Math.pow(1.05,v).toFixed(2)}`,max:Infinity,c:mc20},
  {id:'hp',nm:'不朽之軀',s:'最大生命',d:v=>`×${Math.pow(1.05,v).toFixed(2)}`,max:Infinity,c:mc20},
- {id:'tsm',nm:'星路',s:'星軌與星座星效果',d:v=>`+${v*5}%`,max:Infinity,c:tc},
+ {id:'tsm',nm:'星軌增幅',s:'星軌與星座星效果',d:v=>`+${v*5}%`,max:Infinity,c:tc},
  {id:'tcl',nm:'星座共鳴',s:'星座點滿獎勵',d:v=>`+${v*10}%`,max:Infinity,c:tc},
  {id:'res',nm:'共鳴增幅',s:'共鳴孔輔助效果',d:v=>`${60+v*4}%`,max:10,c:tc},
  {id:'xp',nm:'星辰智慧',s:'經驗',d:v=>`+${v*10}%`,max:5,c:l=>Math.round(10+8*Math.pow(l,1.5))},
  {id:'shard',nm:'聚晶',s:'碎片',d:v=>`+${v*10}%`,max:Infinity,c:l=>6+5*l*l},
  {id:'drop',nm:'天恩',s:'首領多一張寶石的機率',d:v=>`+${v*5}%`,max:6,c:l=>15+12*l*l},
- {id:'idle',nm:'星核共振',s:'離線收益上限',d:v=>`${v*2} 小時`,max:4,c:l=>20+30*l*l},
 ];
-// 星核：每次刷新最深紀錄（第 3 層起）得到一個還沒有的星核，也可以用星塵鑄造
+// 星核：只能用星塵鑄造
 export const forgeCost=n=>40*(n+1);
 // 精煉沒有上限；到 REF_MAX 級有星輝加成，之後每級再貴 35%
 export const REF_MAX=5,refCost=l=>Math.round(400*(l+1)*Math.pow(1.35,Math.max(0,l-REF_MAX+1)));
