@@ -154,6 +154,12 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 #skoffer .bx{flex:none;width:48px;border:0;border-left:1px solid rgba(255,255,255,.08);background:none;color:#8e8e93;font:inherit;font-size:11px;line-height:1.4;cursor:pointer}
 #skoffer .of .rr{border:1px solid rgba(255,255,255,.15);background:#2a2f40;color:#fff;border-radius:10px;min-height:36px;padding:0 14px;font:inherit;font-size:13px;cursor:pointer}
 #skoffer button:disabled{opacity:.4;cursor:default}
+#skoffer .sx u{text-decoration:none;color:#8e8e93;margin-left:8px;white-space:nowrap}#skoffer .sx u.on{color:#ffd60a;font-weight:600}
+#skoffer p{margin:-4px 0 12px;font-size:13px}#skoffer .by{color:#ffd60a;font-size:13px}#skoffer .of .go{background:#3d2208;border-color:rgba(255,159,10,.45);color:#ffb340}
+#offer .oc button.td{background:#0d2a36;border-color:rgba(100,210,255,.4)}#offer .oc button.td b{color:#64d2ff}
+.gb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gb button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#2c2c36;color:#d4b0ff;font:inherit;font-size:13px;cursor:pointer}
+.gb button.on{border-color:#bf5af2;background:#3a2650}.gb button b{color:#ffd60a;font-size:11px}
+.mvb{margin-top:8px}.rz{opacity:.5}.rz.on{opacity:1;color:#fff}.rz i{display:inline-block;width:18px;font-style:normal;font-weight:600}
 .hb.off{opacity:.45}
 #tact{position:absolute;z-index:2;left:12px;right:12px;bottom:12px;max-width:440px;margin:0 auto;display:none;align-items:center;gap:10px;min-height:52px;padding:8px 8px 8px 14px;border-radius:14px;background:rgba(28,28,34,.94);border:1px solid rgba(255,255,255,.1);font-size:13px}
 #tact>span{flex:1;min-width:0}

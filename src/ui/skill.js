@@ -1,7 +1,8 @@
 'use strict';
 import '../state.js';
 import { whereUnl } from '../maps.js';
-import { recalc, sockets } from '../game.js';
+import { moveSup, moveTo, recalc, sockets } from '../game.js';
+import { RESO, RT, STARF, resoLv, resoN, starOf } from '../reso.js';
 import { deck, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
 import { DECK_MAX, DECK_N, DECK_XP, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, refCost } from '../skills.js';
@@ -9,19 +10,26 @@ import { RAR, TAGC, TAGN, descStat } from '../text.js';
 import { $, ico } from '../util.js';
 
 // ================= 技能畫面 =================
-export const SKV={tab:'main',tag:'all',onlyF:false,dsub:'sk'};
+export const SKV={tab:'main',tag:'all',onlyF:false,dsub:'sk',mv:''};
 export function supIcon(id){return ico('supports',id,20,'display:inline-block;vertical-align:middle')}
 export function card(id,isMain){
  const s=isMain?SK[id]:SU[id],u=unl(id);
  const bg=isMain?TAGC[s.tags[1]]:({c:'#8e8e93',r:'#5ac8fa',l:'#ff9f0a'})[s.r];
  return`<div class="cd r${s.r} ${u?'':'lock'}" data-id="${id}">${fav(id)?'<span class="st">★</span>':''}${isMain&&S.seal[id]?`<span class="cnt">刻印 ${S.seal[id]}</span>`:''}${ico(isMain?'skills':'supports',id,46)}<div class="nm">${u?s.nm:'？？？'}</div><div class="sub">${s.tags?s.tags.slice(0,2).map(t=>TAGN[t]).join('・'):'通用'}</div></div>`;
 }
+// 點輔助：看效果，並移到其他插得下的主技能
+const mvBox=(s,i)=>{const[a,u]=SKV.mv.split(':');if(+a!==i||!a||!s.sup.includes(u))return'';const st=starOf(s,u),to=moveTo(s,u);
+ return`<div class="mvb"><small>${SU[u].d}${st>1?`（${st} 星：效果 ×${STARF[st]}）`:''}</small>${to.length?`<small>移到</small><div class="gb">${to.map(t=>`<button data-mt="${G.slots.indexOf(t)}">${SK[t.id].nm}</button>`).join('')}</div>`:'<small>沒有其他插得下的主技能</small>'}</div>`};
+// 共鳴進度：有寶石的才列，顆數多的在前
+const resoBox=()=>{const l=resoN(G.slots).map((n,i)=>[n,RESO[i]]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]);
+ return`<div class="box"><h3>標籤共鳴</h3>${l.map(([n,r])=>`<div class="li"><div class="m"><b style="color:${r.c}">${r.nm}</b> <span class="sub" style="display:inline">${r.tags.map(t=>TAGN[t]).join('、')} ${n} 顆</span>${r.d.map((d,j)=>`<small class="rz${j<resoLv(n)?' on':''}"><i>${RT[j]}</i>${d}</small>`).join('')}</div></div>`).join('')}</div>`};
 export function rSkill(){
- let h=`<div class="seg">${[['run','本局'],['deck','星譜'],['main','主技能'],['sup','輔助'],['seal','刻印']].map(([k,n])=>`<button data-tab="${k}" class="${SKV.tab===k?'on':''}">${n}</button>`).join('')}</div>`;
+ let h=`<div class="seg">${[['run','寶石盤'],['deck','星譜'],['main','主技能'],['sup','輔助'],['seal','刻印']].map(([k,n])=>`<button data-tab="${k}" class="${SKV.tab===k?'on':''}">${n}</button>`).join('')}</div>`;
  if(SKV.tab==='run'){
   if(!G||G.dead)h+=`<div class="box"><div class="li"><div class="m">還沒開始戰鬥<small>開局後會顯示本局的技能與詞綴</small></div></div></div>`;
   else{
-   h+=`<div class="box"><h3>技能槽 ${G.slots.length}/${G.slotN}</h3>${G.slots.map((s,i)=>`<div class="li">${ico('skills',s.id,40)}<div class="m"><b class="">${SK[s.id].nm}</b> <span class="sub" style="display:inline">Lv ${s.lv} · 輔助孔 ${s.sup.length}/${sockets(s)}</span><div>${s.sup.map(u=>`<span class="tag" style="color:#d4b0ff">${SU[u].nm}</span>`).join('')||'<span class="sub">沒有輔助</span>'}</div></div></div>`).join('')}</div>`;
+   h+=`<div class="box"><h3>技能槽 ${G.slots.length}/${G.slotN}</h3>${G.slots.map((s,i)=>`<div class="li">${ico('skills',s.id,40)}<div class="m"><b class="">${SK[s.id].nm}</b> <span class="sub" style="display:inline">Lv ${s.lv} · 輔助孔 ${s.sup.length}/${sockets(s)}</span><div class="gb">${s.sup.map(u=>`<button data-mv="${i}:${u}" class="${SKV.mv===i+':'+u?'on':''}" aria-pressed="${SKV.mv===i+':'+u}">${SU[u].nm}${starOf(s,u)>1?` <b>${'★'.repeat(starOf(s,u))}</b>`:''}</button>`).join('')||'<span class="sub">沒有輔助</span>'}</div>${mvBox(s,i)}</div></div>`).join('')}</div>`;
+   h+=resoBox();
    h+=`<div class="box"><h3>深淵詞綴</h3>${G.mods.length?G.mods.map(m=>`<div class="li"><div class="m">${m}</div></div>`).join(''):'<div class="li"><div class="m sub">還沒有詞綴，第 2 層開始每層加一條</div></div>'}</div>`;
    h+=`<div class="box"><h3>共鳴孔 · 效果 ${resPct()}%</h3>${(G.rs||[]).length?G.rs.map(u=>`<div class="li">${supIcon(u)}<div class="m">${SU[u].nm}<small>${SU[u].d}${SU[u].tags?'（只對'+SU[u].tags.map(t=>TAGN[t]).join('、')+'技能）':''}</small></div></div>`).join(''):'<div class="li"><div class="m sub">還沒有點到插著輔助的共鳴孔</div></div>'}</div>`;
   }
@@ -77,6 +85,8 @@ $('sk').addEventListener('click',e=>{
  else if(b.dataset.tg==='f')SKV.onlyF=!SKV.onlyF;
  else if(b.dataset.craft){const id=b.dataset.craft,c=SEAL_COST[SK[id].r];if(S.shards>=c){S.shards-=c;S.seal[id]=(S.seal[id]||0)+1}}
  else if(b.dataset.dk!=null){S.dk[S.hero]=+b.dataset.dk}
+ else if(b.dataset.mv)SKV.mv=SKV.mv===b.dataset.mv?'':b.dataset.mv;
+ else if(b.dataset.mt){const[a,u]=SKV.mv.split(':'),to=G.slots[+b.dataset.mt];if(moveSup(G.slots[+a],u,to))SKV.mv=b.dataset.mt+':'+u}
  else if(b.dataset.ds)SKV.dsub=b.dataset.ds;
  else if(b.dataset.dall!=null){deck(S.hero)[SKV.dsub]=[]}
  save();rSkill()});

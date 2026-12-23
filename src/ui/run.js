@@ -1,12 +1,13 @@
 'use strict';
 import '../state.js';
-import { LAYER, TD, TH, autoOK, banSk, embCap, flushOffers, hooks, phLen, pickSk, freeRR, rerollSk, rrCost, setArena, sockets, startRun, supSlot, swapSlot, toast, xpNeed, zone } from '../game.js';
+import { ENC, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, leaveEnc, openBox, resoAfter, starable, supTo, embCap, flushOffers, hooks, phLen, pickSk, freeRR, rerollSk, rrCost, setArena, sockets, startRun, swapSlot, toast, xpNeed, zone } from '../game.js';
 import { fav, hlv, save, spdList, unl } from '../save.js';
 import { BAN, HE, PACT, PACT_MAX, SK, SU } from '../skills.js';
 import { abMax } from '../tree.js';
 import { ABL, MAPN, MAPS, TIERS, TMAX, abNext, abStart, abStarts, abyssOpen, cellOpen, cellReward, claimed, mapOpen, mc, rewardText, tierName } from '../maps.js';
 import { STORY, storySeen } from '../story.js';
 import { ART } from '../art.js';
+import { RESO, copies, resoLv, resoN, starOf } from '../reso.js';
 import { $, artImg, fmt, ico, mmss } from '../util.js';
 import { TAGN } from '../text.js';
 const MNR={golem:11,fireelem:8,wolves:6.5,wisp:4,spi:3.5};
@@ -152,7 +153,7 @@ export function hud(){
  $('h-sub').innerHTML=sub.map(x=>`<span>${x}</span>`).join('');
  let html='';for(let i=0;i<6;i++){const sl=G.slots[i];
   if(sl){
-   html+=`<div class="sq" data-i="${i}">${skIcon(sl.id)}<span class="dots">${'●'.repeat(sl.sup.length)}<span style="color:#48484a">${'●'.repeat(Math.max(0,sockets(sl)-sl.sup.length))}</span></span><span class="lv">${sl.lv}</span></div>`}
+   html+=`<div class="sq" data-i="${i}">${skIcon(sl.id)}<span class="dots">${sl.sup.map(u=>starOf(sl,u)>1?'<span style="color:#ffd60a">●</span>':'●').join('')}<span style="color:#48484a">${'●'.repeat(Math.max(0,sockets(sl)-sl.sup.length))}</span></span><span class="lv">${sl.lv}</span></div>`}
   else if(i<G.slotN)html+='<div class="sq e">空</div>'}
  if(html!==slotSig){slotSig=html;$('slots').innerHTML=html}
 }
@@ -264,11 +265,20 @@ if(!spdList().includes(S.spd))S.spd=1;syncBtns();
 
 hooks.showOv=showOv;
 // 選寶石：每張卡寫清楚效果與會放到哪裡
-const cardRow=(c,i)=>{const isM=c.k!=='su',s=isM?SK[c.id]:SU[c.id],own=G.slots.some(x=>x.id===c.id),nw=!unl(c.id),w=!own&&isM&&G.slots.length>=G.slotN&&swapSlot();
- const to=c.k==='up'?'等級 +2':!isM?`插到 ${SK[supSlot(c.id).id].nm}`:own?'已裝備・等級 +3':w?`取代 ${SK[w[0].id].nm}`:'放進空槽';
+// 這張卡會改變的共鳴：會升階的亮色，其他灰色
+const resoHint=c=>{const a=resoN(G.slots);return resoAfter(c).map((n,i)=>n===a[i]?'':`<u class="${resoLv(n)>resoLv(a[i])?'on':''}">${RESO[i].nm} ${a[i]}→${n}</u>`).join('')};
+const starTo=(s,u)=>{const n=copies(s,u);return n===2?'2 星・再一顆升 3 星':`升為 ${n<2?2:3} 星`};
+const cardRow=(c,i,buy)=>{const isM=c.k!=='su',s=isM?SK[c.id]:SU[c.id],own=G.slots.some(x=>x.id===c.id),nw=!unl(c.id),w=!own&&isM&&G.slots.length>=G.slotN&&swapSlot();
+ const to=c.k==='up'?'等級 +2':!isM?(t=>t.up?`${SK[t.s.id].nm}・${starTo(t.s,c.id)}`:`插到 ${SK[t.s.id].nm}`)(supTo(c.id)):own?'已裝備・等級 +3':w?`取代 ${SK[w[0].id].nm}`:'放進空槽';
  const kd=c.k==='up'?'淬鍊':isM?'主技能':'輔助';
- return`<div class="skw"><button class="sk r${s.r}${nw?' nw':''}" data-i="${i}">${ico(isM?'skills':'supports',c.id,44)}<span class="sx"><b>${fav(c.id)?'★ ':''}${s.nm}<i>${nw?'新 · ':''}${kd}</i></b>${c.k==='up'?'':`<small>${s.d}</small>`}<em>${to}</em></span></button>${c.k==='up'?'':`<button class="bx" data-b="${i}" aria-label="封掉 ${s.nm}" ${G.xs<BAN?'disabled':''}>封掉<br>${BAN}</button>`}</div>`};
-hooks.drawSk=()=>{const el=$('skoffer'),s=G&&G.sko;if(!s||G.dead){el.style.display='none';return}
+ return`<div class="skw"><button class="sk r${s.r}${nw?' nw':''}" data-i="${i}">${ico(isM?'skills':'supports',c.id,44)}<span class="sx"><b>${fav(c.id)?'★ ':''}${s.nm}<i>${nw?'新 · ':''}${kd}</i></b>${c.k==='up'?'':`<small>${s.d}</small>`}<em>${to}${resoHint(c)}</em></span></button>${buy?`<button class="bx by" data-i="${i}" ${G.xs<PRICE[s.r]?'disabled':''}>買<br>${PRICE[s.r]}</button>`:c.k==='up'?'':`<button class="bx" data-b="${i}" aria-label="封掉 ${s.nm}" ${G.xs<BAN?'disabled':''}>封掉<br>${BAN}</button>`}</div>`};
+// 奇遇：沉船商人、無名祭壇、封燈之匣
+const drawEnc=el=>{const e=G.enc,[nm,d]=ENC[e.k];el.style.display='block';
+ const rows=e.k==='ship'?e.o.map((c,i)=>cardRow(c,i,1)):e.k==='altar'?starable().map(([s,u],j)=>`<div class="skw"><button class="sk r${SU[u].r}" data-i="${j}">${ico('supports',u,44)}<span class="sx"><b>${SU[u].nm}<i>${SK[s.id].nm}</i></b><small>${SU[u].d}</small><em>升為 ${starOf(s,u)+1} 星</em></span></button></div>`):[];
+ el.innerHTML=`<div class="oh"><b>${nm}</b><span class="ty">${e.k==='ship'?`星屑 ${G.xs}`:'奇遇'}</span></div><p class="sub">${d}</p><div class="sc">${rows.join('')}</div><div class="of"><button class="rr" id="enx">離開</button>${e.k==='box'?'<button class="rr go" id="eno">打開</button>':''}</div>`;
+ $('enx').onclick=leaveEnc;if($('eno'))$('eno').onclick=openBox;
+ el.querySelectorAll('.sk,.by').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(e.k==='altar')bleed(i);else if(!buyGem(i))toast('星屑不夠','#ff9f0a',1)})};
+hooks.drawSk=()=>{const el=$('skoffer'),s=G&&G.sko;if(G&&G.enc&&!G.dead&&!s)return drawEnc(el);if(!s||G.dead){el.style.display='none';return}
  const c=rrCost(),left=G.oq.length;el.style.display='block';
  el.innerHTML=`<div class="oh"><b>${s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map(cardRow).join('')}</div><div class="of">${left?`<span class="ty">後面還有 ${left} 次</span>`:''}${left>2?'<button class="rr" id="ska">其餘自動</button>':''}<button class="rr" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`星屑 ${c}`:`免費 ${freeRR()-G.rr}`}</button></div>`;
  el.querySelectorAll('.sk').forEach(b=>b.onclick=()=>pickSk(+b.dataset.i));el.querySelectorAll('.bx').forEach(b=>b.onclick=()=>banSk(+b.dataset.b));

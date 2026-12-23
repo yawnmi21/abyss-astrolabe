@@ -13,10 +13,10 @@ export const SK={
  poison:{ic:'毒',nm:'毒池',tags:['area','chaos','dur'],r:'r',base:18,cd:3,rad:60,dur:4,d:'在敵人腳下留下毒池'},
  meteor:{ic:'隕',nm:'隕石',tags:['area','fire','inst'],r:'l',base:70,cd:6,rad:110,d:'隕石砸向敵人，範圍大、傷害高'},
  // D4
- boomer:{ic:'迴',nm:'迴旋刃',tags:['proj','phys','inst'],r:'c',base:40,cd:1.3,n0:1,d:'飛到盡頭後折返，去回都能命中'},
- spike:{ic:'刺',nm:'地刺',tags:['area','phys','inst'],r:'c',base:22,cd:1.5,n0:6,rad:26,d:'朝最近的敵人竄出一排尖刺'},
+ boomer:{ic:'迴',nm:'迴旋刃',tags:['proj','phys','inst'],r:'c',base:52,cd:1.3,n0:1,d:'飛到盡頭後折返，去回都能命中'},
+ spike:{ic:'刺',nm:'地刺',tags:['area','phys','inst'],r:'c',base:40,cd:1.5,n0:6,rad:36,d:'朝最近的敵人竄出一排尖刺'},
  cloud:{ic:'雲',nm:'雷雲',tags:['area','light','inst'],r:'c',base:30,cd:0.85,rad:32,d:'跟著你移動，隨機劈向附近敵人'},
- trail:{ic:'跡',nm:'火焰足跡',tags:['area','fire','dur'],r:'c',base:6,cd:0.25,rad:30,dur:2.5,d:'走過留下火焰，站著不動時火會變大'},
+ trail:{ic:'跡',nm:'火焰足跡',tags:['area','fire','dur'],r:'c',base:7.5,cd:0.25,rad:30,dur:2.5,d:'走過留下火焰，站著不動時火會變大'},
  dash:{ic:'衝',nm:'星辰衝鋒',tags:['ring','phys','inst'],r:'r',base:140,cd:2.5,rad:34,d:'衝向最近的敵人，傷害沿路敵人'},
  totem:{ic:'騰',nm:'守衛圖騰',tags:['minion','fire','dur'],r:'r',base:30,cd:6,n0:1,dur:8,d:'放置圖騰，朝附近敵人連發 3 顆火彈'},
  blackhole:{ic:'洞',nm:'黑洞',tags:['area','chaos','dur'],r:'r',base:16,cd:4,rad:85,dur:3,d:'把敵人吸向中心並持續傷害'},
@@ -47,7 +47,7 @@ export const SK={
  fireball:{ic:'焰',nm:'火球',tags:['proj','fire','inst'],r:'c',dp:1,base:45,cd:1.1,n0:1,rad:55,d:'命中後爆炸，波及周圍'},
  venom:{ic:'鏢',nm:'毒鏢',tags:['proj','chaos','dur'],r:'r',dp:3,base:16,cd:1,n0:5,d:'扇形射出毒鏢，中毒可疊 10 層'},
  spear:{ic:'槍',nm:'雷槍',tags:['proj','light','inst'],r:'r',dp:4,base:60,cd:0.9,n0:2,d:'高速貫穿直線並感電'},
- barrage:{ic:'彈',nm:'星屑彈幕',tags:['proj','phys','inst'],r:'r',dp:2,base:14,cd:0.12,n0:1,d:'對最近的敵人快速連射'},
+ barrage:{ic:'彈',nm:'星屑彈幕',tags:['proj','phys','inst'],r:'r',dp:2,base:17,cd:0.12,n0:1,d:'對最近的敵人快速連射'},
  shadowknife:{ic:'影',nm:'暗影飛刀',tags:['proj','chaos','inst'],r:'l',dp:4,base:20,cd:1,n0:3,d:'命中後影子再補一刀（70% 傷害）'},
  // 第二批：光束、連鎖
  searbeam:{ic:'灼',nm:'灼熱光束',tags:['chain','fire','dur'],r:'c',dp:1,base:9,cd:0.2,d:'光束貫穿直線，照同一目標越久越痛（最多 3 倍）'},
