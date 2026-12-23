@@ -1,6 +1,6 @@
 // 英雄解鎖、追趕、舊存檔，和提燈人的機制
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { hooks, endRun, hit, mapClear, mareCap, mareN, newSlot, recalc, spawn, startRun, step, takeCard } from '../src/game.js';
+import { hooks, endRun, hit, mapClear, mareCap, mareN, markCap, marks, nextLayer, newSlot, recalc, spawn, startRun, step, takeCard } from '../src/game.js';
 import { buyHero, chase, hown, unl } from '../src/save.js';
 import { HE } from '../src/skills.js';
 import { N } from '../src/tree.js';
@@ -63,6 +63,23 @@ describe('沉眠者', () => {
   it('大夢：每 20 秒全場沉睡，首領除外', () => {
     S.abyss.sleep = 25; start([N.find(n => n.hk === 'w').id]); const e = foe(), b = foe('boss'); G.awT = 19.99; step(1 / 60); expect(e.slp).toBeGreaterThan(G.t); expect(b.slp).toBeUndefined();
   });
+});
+describe('深淵行者', () => {
+  const start = ids => { S.hero = 'walk'; S.hxp.walk = 1490; S.tal = { walk: ids }; G = null; startRun(2); G.silent = G.still = true; G.eliteT = 1e9; G.spawnAcc = -1e9; G.E = []; };
+  const foe = (x = 250) => { const e = spawn('tank'); e.x = x; e.y = 0; e.hp = e.mhp = 1e9; e.dr = e.reg = 0; return e; };
+  it('刻痕：從出發那層算 1 枚，每下一層 +1，有上限；傷害跟著加', () => {
+    start([]); expect(marks()).toBe(1); step(1 / 60); expect(G.hm).toBeCloseTo(1.15); nextLayer(); expect(marks()).toBe(2); G.L += 50; expect(marks()).toBe(10);
+    start([at('a', 0), at('b', 0, 1)]); expect(marks()).toBe(4); start(route(0)); expect(marks()).toBe(14); expect(markCap()).toBe(14);
+  });
+  it('碑文的生命：換層會補上；滿刻最大生命 ×0.8', () => { start([at('a', 0), at('b', 0), at('c', 0)]); const m = G.mhp; nextLayer(); expect(G.mhp).toBeGreaterThan(m * 1.02); });
+  it('耳語不會蓋掉更強的詛咒；萬語死亡時傳出去', () => {
+    start(route(1)); P.wsp_ch = 100; const e = foe(), o = foe(300); e.cuT = G.t + 9; e.cuE = 2; hit(e, 1, G.slots[0], G.slots[0].ef); expect(e.cuE).toBe(2); expect(e.cuT).toBe(G.t + 9);
+    e.hp = 1; hit(e, 1e6, G.slots[0], G.slots[0].ef); expect(o.cuT).toBeGreaterThan(G.t); expect(o.cuE).toBeGreaterThan(1.2);
+  });
+  it('無影：每 12 秒有 2 秒不受傷', () => {
+    start(route(2)); const e = foe(0); e.dmg = 100; G.t = 12; step(1 / 60); expect(G.dmgIn).toBe(0); G.t = 15; e.x = e.y = 0; step(1 / 60); expect(G.dmgIn).toBeGreaterThan(0);
+  });
+  it('歸途：每枚刻痕一道暗影', () => { S.abyss.walk = 25; start([N.find(n => n.hk === 'w').id]); G.slots[0].cd = 1e9; foe(); G.L += 3; G.awT = 9.99; step(1 / 60); expect(G.Del.length).toBe(4); });
 });
 describe('提燈人', () => {
   it('燈火：拿寶石才算，升級卡不算', () => {

@@ -1,6 +1,6 @@
 'use strict';
 import '../state.js';
-import { LAMP, lampN, mareCap, mareN, ENC, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, leaveEnc, openBox, resoAfter, starable, supTo, embCap, flushOffers, hooks, phLen, pickSk, freeRR, rerollSk, rrCost, setArena, sockets, startRun, swapSlot, toast, xpNeed, zone } from '../game.js';
+import { LAMP, lampN, mareCap, mareN, markCap, marks, ENC, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, leaveEnc, openBox, resoAfter, starable, supTo, embCap, flushOffers, hooks, phLen, pickSk, freeRR, rerollSk, rrCost, setArena, sockets, startRun, swapSlot, toast, xpNeed, zone } from '../game.js';
 import { fav, hlv, save, spdList, unl } from '../save.js';
 import { BAN, HE, PACT, PACT_MAX, SK, SU } from '../skills.js';
 import { abMax } from '../tree.js';
@@ -54,7 +54,7 @@ export function drawHero(sc){
  cx.fillStyle=ac;for(let i=0;i<3;i++){const a=i*Math.PI*2/3;cx.save();cx.translate(Math.cos(a)*24,Math.sin(a)*24);cx.rotate(a);cx.beginPath();cx.moveTo(4,0);cx.lineTo(0,3);cx.lineTo(-4,0);cx.lineTo(0,-3);cx.closePath();cx.fill();cx.restore()}cx.restore();
  cx.save();cx.rotate(-G.t*0.5);cx.strokeStyle='rgba(255,214,10,.35)';cx.setLineDash([2,6]);cx.beginPath();cx.arc(0,0,32,0,7);cx.stroke();cx.setLineDash([]);cx.restore();
  const tok=artImg('heroes',S.hero+'_token');
- if(tok)cx.drawImage(tok,-21,-21,42,42);else{cx.fillStyle='#fffdf5';cx.strokeStyle=ac;cx.lineWidth=3;cx.beginPath();cx.arc(0,0,14,0,7);cx.fill();cx.stroke()}
+ if(tok){cx.globalAlpha=G.hid?0.3:1;cx.drawImage(tok,-21,-21,42,42);cx.globalAlpha=1}else{cx.fillStyle='#fffdf5';cx.strokeStyle=ac;cx.lineWidth=3;cx.beginPath();cx.arc(0,0,14,0,7);cx.fill();cx.stroke()}
  if(G.hp<G.mhp*0.35){cx.strokeStyle=`rgba(255,45,85,${0.4+0.4*Math.sin(G.t*10)})`;cx.lineWidth=3;cx.beginPath();cx.arc(0,0,30,0,7);cx.stroke()}
 }
 // 背景星點：戰場座標的比例位置，固定在場地上
@@ -149,6 +149,7 @@ export function hud(){
  const sub=[];
  if(S.hero==='lamp')sub.push(`<span style="color:#ffd60a">燈火 ${lampN()}/${LAMP}</span>`);
  if(S.hero==='sleep')sub.push(`<span style="color:#7fd3ff">${P.f_lord?`夢主 ×${G.lord||0}`:`夢魘 ${mareN()}/${mareCap()}`}</span>`);
+ if(S.hero==='walk')sub.push(`<span style="color:#8fabff">刻痕 ${marks()}/${markCap()}</span>`);
  if(S.hero==='ash')sub.push(P.f_ever?'<b style="color:#ff9f0a">長明</b>':G.burn?`<b style="color:#ff9f0a">焚身 ${Math.ceil(G.burn)}</b>`:`餘燼 ${G.emb}/${embCap()}`);
  if(S.hero==='blood')sub.push(`<span style="color:#ff375f">血誓 ${Math.floor(G.bst||0)}</span>`);
  if(S.hero==='twin')sub.push(P.f_sun?'☀ 永晝':P.f_moon?'☾ 永夜':G.sunOn&&G.moonOn?'日月同輝':(G.sunOn?'☀ 日相 ':'☾ 月相 ')+Math.ceil(phLen()-(G.pt||0)));
