@@ -8,6 +8,7 @@ import { talPts } from '../talent.js';
 import { HE, PT_LV, SK } from '../skills.js';
 import { TAGN, fx } from '../text.js';
 import { showOv } from './run.js';
+import { QDUST, QUEST, qDone, qv } from '../feats.js';
 import { $, ask, ico } from '../util.js';
 
 // ================= 英雄畫面 =================
@@ -21,6 +22,8 @@ function stats(k){const li=lvInfo(k),tt=topTier(k),n=mc(k).slice(1).filter(x=>x>
  return`<div class="kv k3"><div>等級${chase(k)>1?' · 經驗 ×1.5':''}<b>${li.lv}</b><div class="dbar"><i style="width:${li.cur/li.need*100}%"></i></div><span>天賦 ${lit(k).length}/${talPts(k)}</span></div><div>通關<b>${n}/${MAPN}</b><span>${tt>0?`光譜加成 ×${Math.pow(1.05,tt).toFixed(2)}`:'　'}</span></div><div>印記<b>${impUsed(k)}/${impCap(k)}</b>${impUsed(k)?`<button class="ire" data-ireset="${k}">重置</button>`:'<span>　</span>'}</div></div>`}
 // 三條星路與各自的宿命；宿命開放前不寫名字，已經點了的那條亮起來
 const paths=k=>{const op=hlv(k)>=DLV.f,f=lit(k).map(i=>N[i]).find(n=>n.hk==='f');return`<div class="hpa"><small>宿命 · ${op?'':`Lv ${DLV.f} 開放 · `}三選一</small>${DOMAIN[k].map((r,i)=>`<div class="${f&&f.hr===i?'on':''}"><i></i>${r.nm}${op?`<b>${r.f[0]}</b>`:''}</div>`).join('')}</div>`};
+// 任務：全部做完開放這位英雄的星誌
+const quests=k=>`<div class="box hinf hq" style="--hc:${HE[k].c}"><h3>任務 ${qDone(k)}/${QUEST[k].length}<span>每項星塵 ${QDUST} · 全部完成開放星誌</span></h3>${QUEST[k].map(([d,key,n])=>{const v=Math.min(qv(k,key),n);return`<div class="qr ${v>=n?'ok':''}"><span>${d}</span><b>${v>=n?'完成':`${v}/${n}`}</b></div>`}).join('')}</div>`;
 export function rHero(){
  const k=see||S.hero,h=HE[k],own=hown(k),[m,cost]=h.un||[],ok=own||mapDone(m),pay=ok&&S.shards>=cost;
  const go=own?`<button class="btn go" data-hero="${k}" ${S.hero===k?'disabled':''}>${S.hero===k?'使用中':'選擇'}</button>`:`<button class="btn go" data-buy="${k}" ${pay?'':'disabled'}>${ok?`帶回 · ${cost.toLocaleString()} 碎片`:`先通關${MAPS[m].nm}`}</button>`;
@@ -30,7 +33,7 @@ export function rHero(){
  <div class="hrow">${Object.keys(HE).map(x=>`<button data-see="${x}" class="${x===k?'on':''} ${hown(x)?'':'off'}" style="--hc:${HE[x].c}" aria-label="${HE[x].nm}">${hown(x)?ico('heroes',x+'_portrait',46):LOCK}${x===S.hero?'<i></i>':''}</button>`).join('')}</div>
  <div class="box hinf" style="--hc:${h.c}"><h3>特質</h3><dl class="pts">${(own?h.pt:[h.pt[h.main||0]]).map(([t,x],i)=>own&&i>=traitN(k)?`<dt class="pl">${t}</dt><dd class="pl">Lv ${PT_LV[i]} 開放</dd>`:`<dt>${t}</dt><dd>${fx(x)}</dd>`).join('')}</dl>
   ${own?stats(k):`<div class="need"><span class="${ok?'ok':''}">通關${MAPS[m].nm}</span><span class="${S.shards>=cost?'ok':''}">碎片 ${Math.min(S.shards,cost).toLocaleString()} / ${cost.toLocaleString()}</span></div>`}</div>
- <div class="hgo">${go}</div>`;
+ ${own?quests(k):''}<div class="hgo">${go}</div>`;
 }
 $('he').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.see){see=d.see;rHero()}

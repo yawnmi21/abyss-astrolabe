@@ -7,7 +7,7 @@ import { storyAdd } from './story.js';
 // ================= 存檔 =================
 export const SAVE='abyss-astro-p1';
 S=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}})()||{};
-S=Object.assign({hero:'lamp',route:{},unl:[],fav:[],shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,dust:0,meta:{},pact:[],refine:{},mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0,tal:{},frs:{},autoP:false},S);
+S=Object.assign({hero:'lamp',route:{},unl:[],fav:[],shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,dust:0,meta:{},pact:[],refine:{},mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0,tal:{},frs:{},ct:{},cx:{},hq:{},fg:[],autoP:false},S);
 export const ML=id=>S.meta[id]||0;
 // 星譜：deck(h) 目前選的那副（沒選回傳 null）；收錄的寶石出現率提高，最多收錄 DECK_MAX 個
 export const decks=h=>S.decks[h]||(S.decks[h]=Array.from({length:DECK_N},()=>({sk:[],su:[],xp:0})));

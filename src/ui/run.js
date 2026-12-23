@@ -11,6 +11,8 @@ import { RESO, copies, resoLv, resoN, starOf } from '../reso.js';
 import { $, artImg, fmt, ico, mmss } from '../util.js';
 import { TAGN, flv, fx } from '../text.js';
 import { nextSteps } from '../next.js';
+import { FEATS, claimFeats, seen } from '../feats.js';
+import { BMV } from '../boss.js';
 import { reportHtml } from './skill.js';
 import { EVO, evoWant, skn } from '../evo.js';
 const MNR={golem:11,fireelem:8,wolves:6.5,wisp:4,spi:3.5};
@@ -74,7 +76,7 @@ const STARS=Array.from({length:120},()=>[Math.random()-.5,Math.random()-.5,Math.
 function jag(pts,j){cx.beginPath();pts.forEach(([x,y],i)=>{if(!i){cx.moveTo(x,y);return}const[px,py]=pts[i-1];for(let k=1;k<=5;k++){const t=k/5,o=k<5?(Math.random()-.5)*j:0;cx.lineTo(px+(x-px)*t+(py-y)*o/60,py+(y-py)*t+(x-px)*o/60)}})}
 export function drawRun(rdt){
  // 選關與星圖整頁蓋住戰場，不用畫
- if((ovMode==='stage'||ovMode==='grid')&&$('v-run').classList.contains('ovon'))return;
+ if((ovMode==='stage'||ovMode==='grid'||ovMode==='dex')&&$('v-run').classList.contains('ovon'))return;
  const[w,h]=fit(cv);cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
  const bc=G?zone()[1]:'#0d0b16';
  const gr=cx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h)*0.75);gr.addColorStop(0,bc);gr.addColorStop(1,'#020203');cx.fillStyle=gr;cx.fillRect(0,0,w,h);
@@ -192,7 +194,19 @@ const go=s=>s.m===AB?startRun(0,0,abStart(S.hero)):startRun(s.m,s.t);
 let sel={m:1,t:0};
 const tierLine=t=>t?`生命 ×${(TH**t).toFixed(1)} · 傷害 ×${(TD**t).toFixed(1)} · 獎勵 +${20*t}%`:'基本難度';
 // 選關與星圖共用的切換列；地圖卡上的怪物是那張地圖的特色
-const segH=k=>`<div class="seg"><button id="gback" class="${k?'':'on'}">選關</button><button id="ggrid" class="${k?'on':''}">星圖</button></div>`;
+const segH=k=>`<div class="seg"><button id="gback" class="${k?'':'on'}">選關</button><button id="ggrid" class="${k===1?'on':''}">星圖</button><button id="gdex" class="${k===2?'on':''}">圖鑑</button></div>`;
+const bindSeg=()=>{$('gback').onclick=()=>showOv('stage');$('ggrid').onclick=()=>showOv('grid');$('gdex').onclick=()=>showOv('dex')};
+// 圖鑑：成就進度，加上看過的共鳴、進化、首領；沒看過的只留問號
+function dexHtml(){
+ const row=([id,nm,d,v,goal,dust])=>{const n=goal.filter((_,i)=>S.fg.includes(id+i)).length,i=Math.min(n,goal.length-1),x=Math.min(v(),goal[i]),done=n===goal.length;
+  return`<div class="fr ${done?'ok':''}"><b>${nm}</b><span>${d} ${fmt(x)}/${fmt(goal[i])}</span><em>${done?'完成':`星塵 ${dust[i]}`}</em><i><u style="width:${x/goal[i]*100}%"></u></i></div>`};
+ const sec=(t,l)=>`<div class="box"><h3>${t} ${l.filter(x=>x[2]).length}/${l.length}</h3><div class="dx">${l.map(([nm,d,on])=>`<div class="${on?'on':''}"><b>${on?nm:'？？？'}</b><small>${d}</small></div>`).join('')}</div></div>`;
+ const all=FEATS.reduce((a,f)=>a+f[4].length,0),got=FEATS.reduce((a,f)=>a+f[4].filter((_,i)=>S.fg.includes(f[0]+i)).length,0);
+ return`<div class="box"><h3>成就 ${got}/${all}</h3>${FEATS.map(row).join('')}</div>`+
+  sec('首領',MAPS.slice(1).map((m,i)=>[m.boss,seen('boss').includes(i+1)?BMV[i+1].mv:m.nm,seen('boss').includes(i+1)]))+
+  sec('進化',Object.entries(EVO).map(([k,e])=>[e.nm,unl(k)?SK[k].nm:'未解鎖的主技能',seen('evo').includes(k)]))+
+  sec('七顆共鳴',RESO.map(r=>[r.nm,r.tags.map(t=>TAGN[t]).join('、'),seen('reso').includes(r.id)]))}
+
 const MFOE=['tank','bomb','ranged','elite','boss'];
 const foe=(id,c)=>`<div class="foe">${ART.enemies[id].replace(/#(?!14060c)[0-9a-f]{6}/g,c)}</div>`;
 // 還缺哪一格沒通關
@@ -204,7 +218,7 @@ function resHtml(){
  const L=LAST,mp=MAPS[L.m],w=L.win,ex=[];
  if(w&&w.got.length)ex.push(`<span style="color:#30d158">首通 ${w.got.join('、')}</span>`);if(w&&w.open.length)ex.push(`<span style="color:#5ac8fa">開放 ${w.open.join('、')}</span>`);
  if(w&&w.nh.length)ex.push(`<span style="color:#ffd60a">${w.nh.map(k=>`${HE[k].nm} 可以帶回 · ${HE[k].un[1].toLocaleString()} 碎片`).join('、')}</span>`);
- if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.dkU&&L.dkU.up)ex.push(`<span style="color:#ff9f0a">星譜 ${L.dkU.i+1} 升到 Lv ${L.dkU.lv}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.ntr&&L.ntr.length)ex.push(`<span style="color:#ffd60a">特質 ${L.ntr.join('、')}</span>`);if(L.tp>0)ex.push(`<span style="color:#6cf2a0">天賦點 +${L.tp}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
+ if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.dkU&&L.dkU.up)ex.push(`<span style="color:#ff9f0a">星譜 ${L.dkU.i+1} 升到 Lv ${L.dkU.lv}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.ntr&&L.ntr.length)ex.push(`<span style="color:#ffd60a">特質 ${L.ntr.join('、')}</span>`);if(L.ft&&L.ft.length)ex.push(`<span style="color:#ffd98a">完成 ${L.ft.map(x=>x[0]).join('、')} · 星塵 +${L.ft.reduce((a,x)=>a+x[1],0)}</span>`);if(L.tp>0)ex.push(`<span style="color:#6cf2a0">天賦點 +${L.tp}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
  const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`歸墟之下 · 第 ${L.layer} 層${L.pn?` · 契約 ${L.pn}`:''}${L.ab||L.abp?' · 新紀錄':''}`;
  return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':L.quit?'撤離':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>
  <div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>${reportHtml(L.ds,L.di,L.ev)}
@@ -267,18 +281,19 @@ function bindStage(){
  cs.forEach((e,i)=>e.onclick=()=>{if(i+1!==sel.m)center(i+1,true)});
  document.querySelectorAll('.cdots i').forEach(e=>e.onclick=()=>center(+e.dataset.d,true));
  document.querySelectorAll('.nxt').forEach(b=>b.onclick=()=>hooks.go(b.dataset.go));
- $('ggrid').onclick=()=>showOv('grid');
+ bindSeg();
  $('go').onclick=()=>{if(!can(S.hero,sel.m,sel.t))return;go(sel)};
 }
 export function showOv(mode){
  const o=$('ov');o.style.display='flex';$('v-run').classList.add('ovon');
  if(!mode)mode=LAST&&!LAST.seen?'res':S.sq.length?'story':'stage';ovMode=mode;
- if(mode!=='grid')sel=pick();
+ if(mode!=='grid'&&mode!=='dex')sel=pick();
  o.className='ov '+mode;
  if(mode==='res'){o.innerHTML=resHtml();const done=()=>{LAST.seen=true};$('rsel').onclick=()=>{done();showOv()};$('go').onclick=()=>{done();pickRun()};return}
  if(mode==='story'){const id=S.sq[0];o.innerHTML=storyHtml(id);$('snext').onclick=()=>{storySeen(id);save();showOv()};return}
- if(mode==='grid'){o.innerHTML=`<div class="stg">${segH(1)}${gridHtml()}</div>`;$('gback').onclick=()=>showOv('stage');
+ if(mode==='grid'){o.innerHTML=`<div class="stg">${segH(1)}${gridHtml()}</div>`;bindSeg();
   o.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const[m,t]=b.dataset.g.split(',').map(Number);S.pick[S.hero]={m,t};save();showOv('stage')});return}
+ if(mode==='dex'){claimFeats();save();o.innerHTML=`<div class="stg">${segH(2)}${dexHtml()}</div>`;bindSeg();return}
  o.innerHTML=stageHtml();bindStage();
 }
 export const pickRun=()=>go(pick());

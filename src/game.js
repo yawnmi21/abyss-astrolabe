@@ -7,6 +7,7 @@ import { EVO, evoReady, evoWant, skn } from './evo.js';
 import { ABU, AFX, BAN, FREE_RR, GEM_LV, HE, MODS, PACT, REF_MAX, RR_COST, SK, SKK, SLOT_LV, SU, SUK, deckLv } from './skills.js';
 import { ABL, MAPN, MAPS, TIERS, TMAX, abBest, cellOpen, claim, mapDone, mc, tierName, topTier } from './maps.js';
 import { storyAdd } from './story.js';
+import { recordRun } from './feats.js';
 import { EL, ST, XN, flv } from './text.js';
 import { impPath, talPts } from './talent.js';
 import { FIMP, dimp } from './domain.js';
@@ -133,7 +134,7 @@ export function heal(v){const g=G,o=g.hp+v-g.mhp;if(o>0&&P.over_sh)g.sh=Math.min
 export const tr=i=>G.tr>i;
 export const embCap=()=>tr(1)?10+P.emb_cap:5;
 function gainEmb(n){const g=G;if(g.burn||P.f_ever)return;if(!tr(1)){g.emb=Math.min(embCap(),g.emb+n);return}g.emb+=n;if(g.emb<embCap())return;
- g.emb=0;g.bex=0;g.burn=(8+P.burn_dur+P.emb_cap)*(P.f_ash?0.75:1);toast('焚身','#ff9f0a');
+ g.emb=0;g.bex=0;g.burn=(8+P.burn_dur+P.emb_cap)*(P.f_ash?0.75:1);g.nBurn=(g.nBurn||0)+1;toast('焚身','#ff9f0a');
  if(P.burn_blast)g.blast=[SK.orb.base*P.burn_blast,'#ff9f0a']}
 // 傳火：餘燼化成的火球；焚身期間維持滿的
 const embOrb=()=>P.f_pass&&S.hero==='ash'?(G.burn&&!P.f_ever?embCap():G.emb):0;
@@ -155,7 +156,7 @@ export const mareN=()=>P.f_lord?Math.min(mareCap(),Math.ceil((G.lord||0)/3)):G.M
 function doze(e,t){e.slp=G.t+t;e.slI=e.slp+(e.k===2?15:2)}
 const canDoze=e=>(e.k!==2||P.f_slp)&&!(e.slI>G.t);
 // 沉睡的敵人死掉變成夢魘；滿了就替最快消失的那隻續時間
-function mare(e){const g=G,l=12+P.mare_dur,sl=g.slots.find(s=>s.id===HE.sleep.sig)||g.slots[0],ms=g.Mn.filter(m=>m.k==='mare');
+function mare(e){const g=G;g.nMare=(g.nMare||0)+1;const l=12+P.mare_dur,sl=g.slots.find(s=>s.id===HE.sleep.sig)||g.slots[0],ms=g.Mn.filter(m=>m.k==='mare');
  if(P.slp_sp){let n=0;around(e.x,e.y,120,o=>{if(n<P.slp_sp&&o!==e&&canDoze(o)){doze(o,2+P.slp_dur);n++}})}
  if(P.mare_heal&&g.khb<kcap()){const v=Math.min(g.mhp*P.mare_heal/100,kcap()-g.khb);g.khb+=v;heal(v)}
  if(P.f_lord){g.lord=Math.min(LORD,(g.lord||0)+1);if(ms.length)return}
@@ -191,7 +192,7 @@ const lvFor=D=>LVT[Math.min(D,15)]+Math.max(0,D-15)*2;
 // m=0 是無盡模式；L0 可指定起始層（歸墟之下從 ABL 開始）
 export function startRun(m,t,L0){
  const h=HE[S.hero];m=m??1;t=t||0;const mp=MAPS[m],D=mp?mp.L0:L0||1;
- G={ds:{},di:{},ev:[],m,T:t,tr:traitN(S.hero),Lend:mp?mp.L0+mp.n-1:0,bossN:0,Hz:[],Tl:[],win:0,t:0,lt:0,bossUp:0,d0:D-1,dl:mp?D-1:0,d:mp?0:D-1,L:D,lv:1,xp:0,kills:0,alloc:new Set([0,...lit(S.hero)]),E:[],Pj:[],Bo:[],Fx:[],Pt:[],Del:[],Gr:[],Mn:[],Tt:[],kq:[],tg:{},cc:0,vg:0,slots:[],slotN:1,bst:0,eliteT:20,spawnAcc:0,shards:0,bossKill:0,newUnl:[],emb:0,ekill:0,burn:0,sur:0,hm:1,dead:false,expQ:[],mhp:0,hp:0,gmat:0,mods:[],mv:{spd:0,rng:0,elite:0,hp:0,dmg:0,bomb:0,cnt:0},lvAt:{},thr:0,cz:{contact:0,ranged:0,bomb:0,boss:0,fire:0},cheated:false,surge:false,silent:false,met:{},dice:R()*1.5,hc:0,htT:0,dtg:Math.floor(R()*60),dust:0,rw:1,shB:1,offer:null,trans:0,aw:0,ah:0,ax:0,ay:0,vx:0,vy:0,Dn:[],shake:0};setArena(hooks.aspect?hooks.aspect():0);
+ G={ds:{},di:{},ev:[],bks:{},m,T:t,tr:traitN(S.hero),Lend:mp?mp.L0+mp.n-1:0,bossN:0,Hz:[],Tl:[],win:0,t:0,lt:0,bossUp:0,d0:D-1,dl:mp?D-1:0,d:mp?0:D-1,L:D,lv:1,xp:0,kills:0,alloc:new Set([0,...lit(S.hero)]),E:[],Pj:[],Bo:[],Fx:[],Pt:[],Del:[],Gr:[],Mn:[],Tt:[],kq:[],tg:{},cc:0,vg:0,slots:[],slotN:1,bst:0,eliteT:20,spawnAcc:0,shards:0,bossKill:0,newUnl:[],emb:0,ekill:0,burn:0,sur:0,hm:1,dead:false,expQ:[],mhp:0,hp:0,gmat:0,mods:[],mv:{spd:0,rng:0,elite:0,hp:0,dmg:0,bomb:0,cnt:0},lvAt:{},thr:0,cz:{contact:0,ranged:0,bomb:0,boss:0,fire:0},cheated:false,surge:false,silent:false,met:{},dice:R()*1.5,hc:0,htT:0,dtg:Math.floor(R()*60),dust:0,rw:1,shB:1,offer:null,trans:0,aw:0,ah:0,ax:0,ay:0,vx:0,vy:0,Dn:[],shake:0};setArena(hooks.aspect?hooks.aspect():0);
  G.rw=1+0.2*t;G.oic=impCap(S.hero);G.otp=talPts(S.hero);
  G.dkp=deckPool(S.hero);G.dki=G.dkp?S.dk[S.hero]:-1;G.ban=new Set();G.sko=null;G.oq=[];G.rr=0;G.xs=0;
  G.gem=0;G.pn=0;if(!m)for(const i of S.pact||[]){const c=PACT[i];if(!c)continue;G.pn++;if(c[1]in G.mv)G.mv[c[1]]+=c[2];else G['p_'+c[1]]=1;G.rw+=0.25;G.shB=(G.shB||0)+0.25}
@@ -417,6 +418,7 @@ export function kill(e,ef){
  if(G.T>=4&&e.k!==2&&(e.k===1||R()<0.06&&g.Hz.length<25))g.Hz.push({x:e.x,y:e.y,r:e.k?50:32,t:3,dmg:e.dmg*1.2});
  if(e.af==='分裂'||e.af2==='分裂'||e.k===1&&g.T>=3)adds(3,'fast',e.x,e.y);
  if(e.k===1){g.shards+=2;g.xs++;if(e.bx&&--g.box<=0)offerGem('box')}
+ if(e.k===2){const a=e.act||(e.act===0?5:0);if(a)g.bks[a]=(g.bks[a]||0)+1}
  if(e.k===2)bossDrop(false,e.lb&&g.bossN<=1&&g.Lend&&g.L>=g.Lend);
  if(e.lb&&--g.bossN<=0){if(g.Lend&&g.L>=g.Lend)mapClear();else nextLayer()}
 }
@@ -739,7 +741,7 @@ export function step(dt){if(G.kitW){G.kitW=0;saveKit()}
  if(S.hero==='sleep'){const n=mareN();hm*=1+P.mare_all*Math.min(20,n)/100;tk*=1-Math.min(0.45,n*((tr(2)?5:0)+P.mare_dr)/100)}
  if(S.hero==='walk'){const n=marks(),q=P.f_fade?g.t%12:99;hm*=(1+n*((tr(2)?15:0)+P.wk_dmg)/100)*(q<6?2:1);tk*=1-Math.min(0.6,n*((tr(2)?5:0)+P.wk_dr)/100);g.hid=q<2}
  // 血誓者：血誓每層傷害更多、受傷更少；背水看失去的生命
- if(S.hero==='blood'){g.bst=Math.max(0,(g.bst||0)-(Math.max(0,3-P.vow_keep)+(P.f_sea?g.bst*0.1:0)-(g.bossUp?P.vow_boss:0))*dt);if(!P.f_sea)g.bst=Math.min(g.bst,100+P.blood_cap);
+ if(S.hero==='blood'){g.bst=Math.max(0,(g.bst||0)-(Math.max(0,3-P.vow_keep)+(P.f_sea?g.bst*0.1:0)-(g.bossUp?P.vow_boss:0))*dt);if(!P.f_sea)g.bst=Math.min(g.bst,100+P.blood_cap);if(g.bst>(g.mBst||0))g.mBst=g.bst;
   hm*=(1+g.bst*VOW/100)*(1+((tr(1)?0.5:0)+P.low_max/100)*(P.f_low?1:1-g.hp/g.mhp))*(1+P.vow_pay/100);tk*=1-Math.min(0.25,g.bst*0.002);
   const vk=Math.min(20,Math.floor(g.bst/10));if(P.vow_hp&&vk!==g.vk){const o=1+vowHp();g.vk=vk;const f=(1+vowHp())/o;g.mhp*=f;g.hp*=f}
   if(P.last_stand&&g.hp<g.mhp*0.3&&(g.lsT||0)<=g.t){g.lsT=g.t+20;g.inv=g.t+P.last_stand;toast('絕境','#ff375f')}}
@@ -944,10 +946,11 @@ export function endRun(){
  S.shards+=sh;S.best[h]=Math.max(ob,layer);
  const lv=S.lvl[h]||(S.lvl[h]={});for(const k in g.lvAt)lv[k]=Math.max(lv[k]||0,g.lvAt[k]);
  const ohl=hlv(h),otr=traitN(h),otp=(g.otp??talPts(h));S.hxp[h]=(S.hxp[h]||0)+g.t/60*(1+0.1*layer)*chase(h);
+ const ft=recordRun(g,h,h==='walk'?marks():0);
  let cz='contact';for(const k in g.cz)if(g.cz[k]>g.cz[cz])cz=k;
  // 牌組經驗：用這副牌組打完一局 +1，每 5 分鐘再 +1
  let dkU=null;if(g.dki>=0){const d=decks(h)[g.dki],l0=deckLv(d);d.xp+=1+Math.floor(g.t/300);dkU={i:g.dki,lv:deckLv(d),up:deckLv(d)>l0}}
  g.sko=g.enc=g.prep=null;g.oq=[];if(hooks.drawSk)hooks.drawSk();
- LAST={ds:g.ds,di:g.di,ev:g.ev,dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,boss:g.bossKill,unl:g.newUnl,rec,quit:g.quit,cause:g.win||g.quit?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,ntr:HE[h].pt.slice(otr,traitN(h)).map(x=>x[0]),tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
+ LAST={ft,ds:g.ds,di:g.di,ev:g.ev,dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,boss:g.bossKill,unl:g.newUnl,rec,quit:g.quit,cause:g.win||g.quit?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,ntr:HE[h].pt.slice(otr,traitN(h)).map(x=>x[0]),tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
  save();hooks.showOv();
 }
