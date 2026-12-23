@@ -125,10 +125,10 @@ export function drawRun(rdt){
  cx.globalAlpha=1;G.Fx=G.Fx.filter(f=>f.t<f.l);
  for(const p of G.Pt){p.t+=rdt;p.x+=p.vx*rdt;p.y+=p.vy*rdt;p.vx*=0.94;p.vy*=0.94;gl(p.c,p.x,p.y,5,Math.max(0,1-p.t/p.l))}
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;G.Pt=G.Pt.filter(p=>p.t<p.l);
- // 傷害數字：暴擊是金色大字
- cx.textAlign='center';cx.lineJoin='round';
- for(const n of G.Dn){n.t+=rdt;n.y-=40*rdt;const a=n.t<0.6?1:Math.max(0,1-(n.t-0.6)/0.3);cx.globalAlpha=a;cx.font=`800 ${(n.cr?17:12)*(n.t<0.1?1.4-n.t*4:1)/Math.min(1.2,sc)}px -apple-system,sans-serif`;cx.lineWidth=3/sc;cx.strokeStyle='rgba(0,0,0,.8)';cx.strokeText(fmt(n.v),n.x,n.y);cx.fillStyle=n.c;cx.fillText(fmt(n.v),n.x,n.y)}
- cx.globalAlpha=1;G.Dn=G.Dn.filter(n=>n.t<0.9);
+ // 傷害數字：一般淡白小字、首領大一點、暴擊金色
+ cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=2.5/sc;cx.strokeStyle='rgba(0,0,0,.7)';
+ for(const n of G.Dn){n.t+=rdt;n.y-=32*rdt;const a=Math.min(1,(0.8-n.t)/0.3);if(a<=0)continue;cx.globalAlpha=a*(n.cr||n.b?1:0.75);cx.font=`700 ${(n.cr?15:n.b?14:11)/Math.min(1.2,sc)}px -apple-system,sans-serif`;const v=fmt(Math.max(1,n.v));cx.strokeText(v,n.x,n.y);cx.fillStyle=n.cr?'#ffd60a':'#fff';cx.fillText(v,n.x,n.y)}
+ cx.globalAlpha=1;G.Dn=G.Dn.filter(n=>n.t<0.8);
  if(G.trans>0){const k=G.trans/1.4;cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=Math.sin(k*Math.PI)*0.6;cx.fillStyle='#000';cx.fillRect(0,0,w,h);cx.globalAlpha=Math.min(1,k);cx.strokeStyle='#bf5af2';cx.lineWidth=3;const R0=Math.hypot(w,h)/2;for(let j=0;j<4;j++){const r=(j*R0/4+(1-k)*R0)%R0;cx.beginPath();cx.arc(w/2,h/2,R0-r,0,7);cx.stroke()}cx.globalAlpha=1}
  cx.setTransform(DPR,0,0,DPR,0,0);
  // 午夜帶：只有英雄周圍看得清楚

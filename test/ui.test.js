@@ -1,6 +1,7 @@
 // 介面：重置進度、按鈕的隱形點擊範圍
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
+import { dnum, startRun } from '../src/game.js';
 import { SAVE, save, wipe } from '../src/save.js';
 describe('介面', () => {
   it('重置進度：重新整理前的自動存檔不能把舊進度寫回去', () => {
@@ -14,4 +15,9 @@ describe('介面', () => {
     const bad = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, s, b]) => /::(after|before)/.test(s) && /inset:/.test(b) && !/pointer-events:none/.test(b)).map(([, s]) => s.trim());
     expect(bad).toEqual(['.mc.ab::before', 'button.ire::after', '.hb::after']);
   });
+});
+it('傷害數字：短時間內同一隻合成一個，畫面上有數量上限', () => {
+  S.hero = 'lamp'; S.tal = {}; startRun(1); G.silent = false; G.Dn = []; const e = { x: 0, y: 0, r: 5, k: 0 };
+  dnum(e, 10, false); dnum(e, 5, true); expect(G.Dn.length).toBe(1); expect(G.Dn[0]).toMatchObject({ v: 15, cr: true });
+  for (let i = 0; i < 60; i++) dnum({ x: 0, y: 0, r: 5, k: 0 }, 1, false); expect(G.Dn.length).toBe(20); dnum({ x: 0, y: 0, r: 9, k: 2 }, 1, false); expect(G.Dn.length).toBe(21); G = null;
 });

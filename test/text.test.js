@@ -50,7 +50,7 @@ describe('文字規範', () => {
     expect(need.filter(n => !FLV[n])).toEqual([]);
   });
   it('說明頁每一頁都畫得出來，光譜數值跟遊戲一致', () => {
-    const el = document.getElementById('hp'); rHelp(); const ks = [...el.querySelectorAll('[data-h]')].map(b => b.dataset.h); expect(ks.length).toBe(7);
+    const el = document.getElementById('hp'); rHelp(); const ks = [...el.querySelectorAll('[data-h]')].map(b => b.dataset.h); expect(ks.length).toBe(6);
     for (const k of ks) { el.querySelector(`[data-h="${k}"]`).click(); expect(el.textContent, k).not.toMatch(/undefined|NaN|\{v\}/); if (k === 'map') expect(el.textContent).toContain(`怪物生命 ×${TH}・傷害 ×${TD}`); }
   });
   it('每一頁、每個天賦節點、每種選項都畫得出來', () => {

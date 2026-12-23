@@ -291,6 +291,12 @@ function tinc(e,sl,ef,sk,fm,d){
  if(P.dice_tag&&sl===G.slots[G.dtg%G.slots.length])v+=P.dice_tag;if(P.gamble)v+=R()*(P.gamble+20)-20;
  return v}
 const mnN=()=>Math.min(12,G.Mn.length+G.Tt.length);
+// 傷害數字：同一隻敵人 0.35 秒內的傷害合成一個數字，畫面上最多 20 個（暴擊、首領可到 32 個）
+export function dnum(e,v,cr){
+ if(G.silent)return;const n=e.dn;if(n&&n.t<0.35){n.v+=v;n.cr=n.cr||cr;return}
+ if(G.Dn.length<(cr||e.k===2?32:20))G.Dn.push(e.dn={x:e.x,y:e.y-e.r,v,t:0,cr,b:e.k===2})}
+// 點燃、中毒、流血、反傷每一幀都在扣，湊滿 0.5 秒才顯示一次
+const dotHit=(e,v)=>{e.hp-=v;e.da=(e.da||0)+v;if(!e.daT)e.daT=G.t+0.5;else if(e.daT<=G.t){dnum(e,e.da,false);e.da=e.daT=0}};
 export function hit(e,base,sl,ef){
  if(e.hp<=0)return 0;
  const sk=SK[sl.id],fm=sk.tags[0],el=ef.cvt||sk.tags[1];const d=Math.hypot(e.x,e.y);const lc=Lc();
@@ -334,8 +340,7 @@ const nr=P.nr_wide?200:130;
  let cr=false;if(!P.ks_venom&&!ef.nocrit&&R()*100<5+P.crit+ef.crit+(d>260?P.far_crit:0)+(fm==='minion'?P.mn_crit:0)+(G.pit||0)){v*=(150+P.critm+ef.critm+(P.cv_shard?P.shard:0))/100;cr=true;G.pit=0;if(P.tri_crit&&R()*100<P.tri_crit)v*=2}else if(P.pity)G.pit=Math.min(100,(G.pit||0)+P.pity);
  if(cr&&sl.id!=='critbolt'&&G.tg.crit)trig('crit',e.x,e.y,e);
  if(cr&&ef.tcrit&&G.kq.length<4&&R()*100<ef.tcrit)G.kq.push(sl);
- // 只顯示暴擊與首領的數字，首領每 0.25 秒一個，避免洗版
- if(!G.silent&&G.Dn.length<30&&(cr||e.k===2&&(e.dnT||0)<G.t)){if(e.k===2)e.dnT=G.t+0.25;G.Dn.push({x:e.x+(R()-.5)*12,y:e.y-e.r,v,t:0,c:cr?'#ffd60a':'#fff',cr})}
+ dnum(e,v,cr);
  if(P.cull&&e.k!==2&&e.hp-v<e.mhp*Math.min(20,P.cull)/100)v=Math.max(v,e.hp+(e.shd||0));
  G.hc++;let hv=v;if(e.shd>0&&!vd){const a=Math.min(e.shd,hv);e.shd-=a;hv-=a}
  e.hp-=hv;e.fl=0.08;
@@ -749,10 +754,10 @@ export function step(dt){if(G.kitW){G.kitW=0;saveKit()}
  const es=P.x_enemyspd,stopT=P.ks_stop&&(g.t%15)<2||(g.stT||0)>g.t,cc=P.dot_crit&&!P.ks_venom?1+Math.min(100,P.dot_crit)/100*Math.min(1,(5+P.crit)/100)*(50+P.critm)/100:1,dk=e=>cc*(e.hp<e.mhp*0.5?1+P.dot_low/100:1);let elU=0;let sur=0,dmgIn=0;const cz=g.cz;for(const k in cz)cz[k]*=Math.pow(0.5,dt/2);
  for(const e of g.E){
   if(e.hp<=0)continue;e.age+=dt;if(e.k)elU=1;
-  if(e.ig>0){e.ig-=dt;e.iga=Math.min(10,(e.iga||0)+dt);e.hp-=e.igd*(1+P.ig_ramp/100*e.iga)*dk(e)*dt;if(e.hp<=0){kill(e,null);continue}}
+  if(e.ig>0){e.ig-=dt;e.iga=Math.min(10,(e.iga||0)+dt);dotHit(e,e.igd*(1+P.ig_ramp/100*e.iga)*dk(e)*dt);if(e.hp<=0){kill(e,null);continue}}
   else e.iga=0;
-  if(e.psT>g.t){e.hp-=e.psd*e.psN*dk(e)*dt;if(e.hp<=0){kill(e,null);continue}}
-  if(e.bdT>g.t){e.hp-=e.bdd*(e.bdN||1)*dk(e)*dt;if(e.hp<=0){kill(e,null);continue}}
+  if(e.psT>g.t){dotHit(e,e.psd*e.psN*dk(e)*dt);if(e.hp<=0){kill(e,null);continue}}
+  if(e.bdT>g.t){dotHit(e,e.bdd*(e.bdN||1)*dk(e)*dt);if(e.hp<=0){kill(e,null);continue}}
   if(e.reg)e.hp=Math.min(e.mhp,e.hp+e.mhp*e.reg*dt);
   if(e.ch>0)e.ch-=dt;if(e.sh>0)e.sh-=dt;if(e.fl>0)e.fl-=dt;
   if(e.rtT>g.t&&(e.rtK=(e.rtK||0)+dt)>=0.5){e.rtK=0;if(g.slots.includes(e.rtS)){hit(e,SK.rot.base*0.5,e.rtS,e.rtS.ef);if(e.hp<=0)continue}}
@@ -762,7 +767,7 @@ export function step(dt){if(G.kitW){G.kitW=0;saveKit()}
   if(e.enr&&(e.sum=(e.sum||0)+dt)>5){e.sum=0;adds(6)}
   const d=Math.hypot(e.x,e.y)||1;if(d<160)sur++;
   const stop=14+e.r;
-  if(P.ks_thorn&&d<=stop+2){e.hp-=g.mhp*0.4*dt*(1+P.dmg/100);e.fl=.05;if(e.hp<=0){kill(e,null);continue}}
+  if(P.ks_thorn&&d<=stop+2){dotHit(e,g.mhp*0.4*dt*(1+P.dmg/100));e.fl=.05;if(e.hp<=0){kill(e,null);continue}}
   if(e.ty==='rng'&&d<230&&(e.fcd-=dt)<=0){e.fcd=2.5;const bs=g.T>=7?240:170;g.Bo.push({x:e.x,y:e.y,vx:-e.x/d*bs,vy:-e.y/d*bs,dmg:e.dmg*1.2})}
   // 自爆怪貼身後點燃 0.5 秒引信，原地爆炸；英雄走開就能躲掉
   if(e.fz!=null){if((e.fz-=dt)<=0){if(d<e.r+44){const v=e.dmg*3;dmgIn+=v;cz.bomb+=v}e.hp=0;g.shake=Math.max(g.shake,8);g.Fx.push({k:'ring',x:e.x,y:e.y,r:44,c:'#ff9f0a',t:0,l:0.3,f:1});burst(e.x,e.y,'#ff9f0a',8)}continue}
