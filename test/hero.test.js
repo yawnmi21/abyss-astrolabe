@@ -27,7 +27,7 @@ describe('解鎖英雄', () => {
     go([]); mapClear(); expect(LAST.win.nh).toEqual(['ash']); go([]); mapClear(); expect(LAST.win.nh).toEqual([]);
   });
   it('英雄頁：沒帶回的不能選，條件夠了才能按', () => {
-    const b = s => document.querySelector(`#he [data-${s}]`); rHero(); expect(document.querySelectorAll('#he [data-see]').length).toBe(Object.keys(HE).length); b('see="ash"').click(); expect(b('hero="ash"')).toBeNull(); expect(b('buy="ash"').disabled).toBe(true);
+    const b = s => document.querySelector(`#he [data-${s}]`); rHero(); expect(document.querySelectorAll('#he [data-see]').length).toBe(Object.keys(HE).length); b('see="ash"').click(); expect(b('hero="ash"')).toBeNull(); expect(b('buy="ash"').disabled).toBe(true); expect(document.querySelectorAll('#he img').length).toBe(1);
     S.shards = 300; S.mc = { lamp: [0, 0, -1, -1, -1, -1] }; rHero(); b('buy="ash"').click(); document.querySelector('.dlg .btn:last-child').click(); expect(hown('ash')).toBe(true); expect(b('hero="ash"')).not.toBeNull();
   });
   it('追趕：不到最高那位一半等級，英雄經驗 ×1.5', () => {
