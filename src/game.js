@@ -5,7 +5,7 @@ import { SEC } from './sectors.js';
 import { ABU, AFX, BAN, FREE_RR, GEM_LV, HE, MODS, PACT, REF_MAX, RR_COST, SK, SKK, SLOT_LV, SU, SUK, deckLv } from './skills.js';
 import { ABL, MAPN, MAPS, TIERS, TMAX, abBest, cellOpen, claim, mapDone, mc, tierName, topTier } from './maps.js';
 import { storyAdd } from './story.js';
-import { EL, ST, XN } from './text.js';
+import { EL, ST, XN, flv } from './text.js';
 import { talPts } from './talent.js';
 import { FIMP, dimp } from './domain.js';
 import { COPY, RESO, STARF, copies, resoLv, resoN, starOf } from './reso.js';
@@ -150,7 +150,7 @@ export function recalc(){
 export function newSlot(id){const h=HE[S.hero];const lv=Math.max(1,Math.floor(G.lv/5))+(SK[id].tags.some(t=>h.aff.includes(t))?2:0);return{id,lv:Math.min(30,lv),sup:[],cd:0.5,cdm:1,ef:null,lvm:1}}
 export function openSlot(k){
  if(!G.silent)toast(`技能槽 ${k} 開啟`,'#5ac8fa');
- for(const L of S.load){if(L.slot===k&&L.id&&(S.seal[L.id]||0)>0&&!G.slots.some(s=>s.id===L.id)){S.seal[L.id]--;G.slots.push(newSlot(L.id));toast(`刻印：${SK[L.id].nm} 上陣`,'#ff9f0a');save();break}}
+ for(const L of S.load){if(L.slot===k&&L.id&&(S.seal[L.id]||0)>0&&!G.slots.some(s=>s.id===L.id)){S.seal[L.id]--;G.slots.push(newSlot(L.id));toast(`刻印 → ${SK[L.id].nm}`,'#ff9f0a');save();break}}
 }
 // 預設等級：沒有這一層的紀錄時，照一般進度補到差不多的等級
 const LVT=[1,1,10,20,28,34,38,42,45,48,50,53,55,57,59,61];
@@ -169,7 +169,7 @@ export function startRun(m,t,L0){
  G.lvAt[D]=G.lv;
  recalc();G.hp=G.mhp;S.runs++;S.pick[S.hero]=m?{m,t}:{m:6,t:0};save();
  $('ov').style.display='none';$('v-run').classList.remove('ovon');
- toast(mp?(t?`${mp.nm} · ${tierName(t)}`:mp.nm):`歸墟之下・第 ${D} 層`,mp?TIERS[t].c:'#bf5af2');
+ toast(mp?(t?`${mp.nm} · ${tierName(t)}`:mp.nm):`歸墟之下 · 第 ${D} 層`,mp?TIERS[t].c:'#bf5af2');
  if(G.oq.length)nextOffer();
 }
 export function addMod(i,f){const m=MODS[i!=null?i:Math.floor(R()*MODS.length)];f=f||1;const t=f>1?`${m[0]}（×${f}）`:m[0];G.mods.push(t);G.mv[m[1]]+=m[2]*f;return t}
@@ -188,9 +188,9 @@ export const waiting=()=>!!G&&!!(G.sko||G.offer||G.enc);
 export function pickMod(k){const o=G.offer;if(!o)return;k=+k;G.offer=null;const t=addMod(o.i,k===1?2:1);if(k===1){G.rw+=0.3;G.shB+=0.2}else if(!k)G.xs+=5;tick(`詞綴 ${t}`,k===1?'#ff9f0a':'#ff6482');recalc();if(k===2)meet();drawOffer()}
 // ---- 奇遇 ----
 export const ENC={
- ship:['沉船商人','他只收星屑。'],
- altar:['無名祭壇','給它一點血：最大生命 −15%，一顆輔助升一星。'],
- box:['封燈之匣','開了就別回頭：擋下 4 隻精英，得一顆稀有寶石。'],
+ ship:['沉船商人','用星屑買寶石'],
+ altar:['無名祭壇','一顆輔助升一星・最大生命 −15%'],
+ box:['封燈之匣','打倒 4 隻精英：選一顆稀有寶石'],
 };
 export const PRICE={c:8,r:16,l:32};
 // 可以升星的輔助 [技能槽, 輔助]
@@ -203,7 +203,7 @@ export function buyGem(i){const e=G.enc,c=e&&e.o&&e.o[i];if(!c)return false;cons
 export function bleed(j){const t=G.enc&&G.enc.k==='altar'&&starable()[j];if(!t)return false;const[s,u]=t,a=starOf(s,u);while(starOf(s,u)===a)addCopy(s,u);G.alt=(G.alt||1)*0.85;recalc();tick(`${SU[u].nm} ${'★'.repeat(starOf(s,u))}`,'#ffd60a');leaveEnc();return true}
 export function openBox(){if(!G.enc||G.enc.k!=='box')return false;G.box=4;for(let j=0;j<4;j++)spawn('elite').bx=1;leaveEnc();return true}
 export function drawOffer(){const el=$('offer');const o=G&&G.offer;if(!o||G.silent||G.sko||G.enc){el.style.display='none';return}const m=MODS[o.i];
- el.style.display='block';el.innerHTML=`<div class="oh"><b>深淵詞綴</b></div><div class="oc"><button data-k="0"><b>守燈</b>${m[0]}<small>星屑 +5</small></button><button data-k="1" class="rk"><b>逐暗</b>${m[0]} ×2<small>星塵 +30% · 碎片 +20%</small></button><button data-k="2" class="td"><b>聽潮</b>${m[0]}<small>遇見一場奇遇</small></button></div>`;
+ el.style.display='block';el.innerHTML=`<div class="oh"><b>深淵詞綴</b></div><div class="oc"><button data-k="0"><b>守燈</b>${flv('守燈')}${m[0]}<small>星屑 +5</small></button><button data-k="1" class="rk"><b>逐暗</b>${flv('逐暗')}${m[0]} ×2<small>星塵 +30% · 碎片 +20%</small></button><button data-k="2" class="td"><b>聽潮</b>${flv('聽潮')}${m[0]}<small>遇見一場奇遇</small></button></div>`;
  el.querySelectorAll('button').forEach(b=>b.onclick=()=>pickMod(b.dataset.k))}
 export const TQ=[];
 export function toast(s,c,small){if(G&&G.silent)return;TQ.push([s,c,small]);if(TQ.length>4)TQ.splice(0,TQ.length-4)}
@@ -379,7 +379,7 @@ export function nextLayer(){
  const g=G;g.L++;g.lt=0;g.bossUp=0;if(g.m===0){if(g.L>=30)for(const k of ABU)unlock(k,(SK[k]||SU[k]).nm);if(g.L%5===0&&g.L>=20&&g.L<=40)storyAdd('a'+g.L)}if(P.ksa5||g.p_noheal){g.hp=g.mhp;g.hpRef=1}g.lvAt[g.L]=g.lv;g.dice=R()*1.5;g.dtg=Math.floor(R()*60);
  g.dust+=Math.round((2+g.L)*g.rw*(g.m?1+0.6*(g.m-1):1));
  if(g.offer)pickMod(false);g.trans=1.4;
- toast(g.m?`${MAPS[g.m].nm} ${g.L-MAPS[g.m].L0+1}/${MAPS[g.m].n}`:`歸墟之下 第 ${g.L} 層・${biome(g.L)[0]}`,'#bf5af2');offerMod();recalc();if(P.dice_tag)tick('賭徒：'+SK[g.slots[g.dtg%g.slots.length].id].nm,'#ffa95c');
+ toast(g.m?`${MAPS[g.m].nm} ${g.L-MAPS[g.m].L0+1}/${MAPS[g.m].n}`:`歸墟之下 · 第 ${g.L} 層 · ${biome(g.L)[0]}`,'#bf5af2');offerMod();recalc();if(P.dice_tag)tick('本層加成 → '+SK[g.slots[g.dtg%g.slots.length].id].nm,'#ffa95c');
 }
 export function burst(x,y,c,n){if(G.silent)return;if(G.Pt.length>350)n=Math.min(n,1);for(let i=0;i<n;i++){const a=R()*6.28,s=40+R()*120;G.Pt.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,l:0.4+R()*0.3,c})}}
 

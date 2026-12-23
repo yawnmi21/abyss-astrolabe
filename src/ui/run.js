@@ -9,7 +9,7 @@ import { STORY, storySeen } from '../story.js';
 import { ART } from '../art.js';
 import { RESO, copies, resoLv, resoN, starOf } from '../reso.js';
 import { $, artImg, fmt, ico, mmss } from '../util.js';
-import { TAGN } from '../text.js';
+import { TAGN, flv, fx } from '../text.js';
 const MNR={golem:11,fireelem:8,wolves:6.5,wisp:4,spi:3.5};
 const ELC={fire:'#ff9f45',cold:'#8fe3ff',light:'#ffe066',chaos:'#c77dff',phys:'#f2f2f7'};
 
@@ -183,7 +183,7 @@ function resHtml(){
  const L=LAST,mp=MAPS[L.m],w=L.win,ex=[];
  if(w&&w.got.length)ex.push(`<span style="color:#30d158">首通 ${w.got.join('、')}</span>`);if(w&&w.open.length)ex.push(`<span style="color:#5ac8fa">開放 ${w.open.join('、')}</span>`);
  if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.dkU&&L.dkU.up)ex.push(`<span style="color:#ff9f0a">星譜 ${L.dkU.i+1} 升到 Lv ${L.dkU.lv}</span>`);if(L.gl&&L.gl.length)ex.push(`<span style="color:#5ac8fa">星核 ${L.gl.join('、')}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.tp>0)ex.push(`<span style="color:#6cf2a0">天賦點 +${L.tp}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
- const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`歸墟之下 第 ${L.layer} 層${L.pn?` · 契約 ${L.pn}`:''}${L.ab||L.abp?' · 新紀錄':''}`;
+ const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`歸墟之下 · 第 ${L.layer} 層${L.pn?` · 契約 ${L.pn}`:''}${L.ab||L.abp?' · 新紀錄':''}`;
  return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>
  <div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>
  ${ex.map(x=>`<div class="sub" style="text-align:center">${x}</div>`).join('')}
@@ -196,18 +196,18 @@ function gridHtml(){
   h+=`<button class="gc ${cl?'ok':op?'op':'lk'} ${sel.m===m&&sel.t===t?'cur':''} ${r.sk?'sk':r.su?'su':''}" data-g="${m},${t}" ${op?'':'disabled'}>${claimed(m,t)?'✓':rewardText(r).replace('星塵 ','✦')}</button>`}});
  return h+`</div><div class="sub" style="margin-top:10px;text-align:center">綠＝已通關 · 亮框＝可挑戰</div></div>`}
 // 歸墟之下：下一個里程碑＋深淵契約
-const MS=[[20,'歸墟基石'],[25,'英雄覺醒（這位英雄）'],[30,'歸墟限定技能'],[40,'歸墟之眼']];
+const MS=[[20,'歸墟基石'],[25,'英雄覺醒'],[30,'歸墟限定技能'],[40,'歸墟之眼']];
 function abInfo(H){const b=abMax(),bh=(S.abyss||{})[H]||0,pc=S.pact||[],pr=(S.abP||{})[H]||{};
  const nx=MS.find(([L,n],i)=>(i===1?bh:b)<L);
  return`<div><b style="color:#bf5af2">歸墟之下</b> · ${nx?`第 ${nx[0]} 層：${nx[1]}`:'沒有終點'}</div>
  <div class="pn">契約 ${pc.length}/${PACT_MAX}${pc.length?` · 獎勵 +${pc.length*25}% · 紀錄 ${pr[pc.length]?`第 ${pr[pc.length]} 層`:'—'}`:' · 每條獎勵 +25%'}</div>
  <div class="pcs">${PACT.map((c,i)=>{const on=pc.includes(i);return`<button class="pc${on?' on':''}" data-pc="${i}" ${!on&&pc.length>=PACT_MAX?'disabled':''}>${c[0]}</button>`}).join('')}</div>`}
 function abCard(){const op=abyssOpen(),b=(S.abyss||{})[S.hero]||0;
- return`<div class="mc ab ${op?'':'lk'}" data-m="${AB}" style="--bg:#030106;--ac:#bf5af2;--ray:0"><div class="dep">？？？ 公尺</div><div class="no">∞</div><h3>歸墟之下</h3><div class="bn">${op?(b?`最深 第 ${b} 層`:'還沒下去過'):'？？？'}</div><div class="ms">無盡 · 從第 ${ABL} 層開始</div>${op?'':`<div class="lkm">🔒 通關${MAPS[MAPN].nm}後開放</div>`}</div>`}
+ return`<div class="mc ab ${op?'':'lk'}" data-m="${AB}" style="--bg:#030106;--ac:#bf5af2;--ray:0"><div class="dep">？？？ 公尺</div><div class="no">∞</div><h3>歸墟之下</h3>${flv('歸墟之下')}<div class="bn">${op?(b?`最深 第 ${b} 層`:'還沒下去過'):'？？？'}</div><div class="ms">從第 ${ABL} 層開始</div>${op?'':`<div class="lkm">🔒 通關${MAPS[MAPN].nm}後開放</div>`}</div>`}
 function stageHtml(){
  const H=S.hero,c=mc(H);
  const cards=MAPS.slice(1).map((mp,i)=>{const k=i+1,op=mapOpen(k);
-  return`<div class="mc ${op?'':'lk'}" data-m="${k}" style="--bg:${mp.bg};--ac:${mp.ac};--ray:${(5-k)/4}"><div class="dep">${mp.dep}</div>${foe(MFOE[i],mp.ac)}<h3>${mp.nm}</h3><div class="bn">首領・${op?mp.boss:'？？？'}</div><div class="ms">${mp.n} 層 · 約 ${mp.min} 分</div>
+  return`<div class="mc ${op?'':'lk'}" data-m="${k}" style="--bg:${mp.bg};--ac:${mp.ac};--ray:${(5-k)/4}"><div class="dep">${mp.dep}</div>${foe(MFOE[i],mp.ac)}<h3>${mp.nm}</h3>${flv(mp.nm)}<div class="bn">首領 · ${op?mp.boss:'？？？'}</div><div class="ms">${mp.n} 層 · 約 ${mp.min} 分</div>
   <div class="pr">${TIERS.map((T,t)=>`<i style="${c[k]>=t?`background:${T.c};box-shadow:0 0 6px ${T.c}`:''}"></i>`).join('')}</div>${op?'':`<div class="lkm">🔒 通關${MAPS[k-1].nm}後開放</div>`}</div>`}).join('');
  return`<div class="stg">${segH(0)}
  <div class="car" id="car">${cards}${abCard()}</div><div class="cdots">${[...MAPS.slice(1),0].map((_,i)=>`<i data-d="${i+1}"></i>`).join('')}</div>
@@ -224,7 +224,7 @@ function renderSel(){
   st.innerHTML=op?abStarts(H).map(L=>`<button class="sr ${L===cur?'on':''} cl" data-ab="${L}" style="--tc:#bf5af2"><i>${L}</i><span>${L===ABL?'入口':'起跳點'}</span></button>`).join('')+`<button class="sr lk" style="--tc:#bf5af2" disabled><i>${nx}</i><span>到 ${nx+2} 層</span></button>`:'';
   st.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{(S.abS||(S.abS={}))[H]=+b.dataset.ab;save();renderSel()});
   $('tinf').onclick=ev=>{const b=ev.target.closest('[data-pc]');if(!b)return;const i=+b.dataset.pc,pc=S.pact||(S.pact=[]);const j=pc.indexOf(i);if(j>=0)pc.splice(j,1);else if(pc.length<PACT_MAX)pc.push(i);save();renderSel()};
-  $('tinf').innerHTML=op?abInfo(H):`<div style="color:#ff9f0a">需要先通關：${MAPS[MAPN].nm}</div>`;
+  $('tinf').innerHTML=op?abInfo(H):`<div style="color:#ff9f0a">先通關 ${MAPS[MAPN].nm}</div>`;
   const g=$('go');g.disabled=!op;g.textContent=op?`從第 ${cur} 層下潛`:'未開放';return}
  const c=mc(H),op=cellOpen(H,m,t);
  const st=$('stars');st.innerHTML=TIERS.map((T,k)=>{const o=cellOpen(H,m,k);return`<button class="sr ${k===t?'on':''} ${c[m]>=k?'cl':''} ${o?'':'lk'}" data-t="${k}" style="--tc:${T.c}"><i>${o?T.k||'○':'🔒'}</i><span>${T.nm}</span></button>`}).join('');
@@ -232,7 +232,7 @@ function renderSel(){
  st.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{sel.t=+b.dataset.t;if(cellOpen(H,sel.m,sel.t))S.pick[H]={...sel},save();renderSel()});
  const T=TIERS[t],pens=TIERS.slice(1,t+1).map((P,k)=>`<span style="color:${P.c}" class="${k+1===t?'nw':''}">${P.p}</span>`).join('');
  const rws=[];if(op)for(let k=0;k<=t;k++)if(!claimed(m,k))rws.push(rewardText(cellReward(m,k)));
- $('tinf').innerHTML=`<div><b style="color:${T.c}">${tierName(t)}</b> · ${tierLine(t)}</div>${pens?`<div class="pn">${pens}</div>`:''}${op?(rws.length?`<div class="rwl">★ 首通 ${rws.join('、')}</div>`:'<div>首通獎勵已領完</div>'):`<div style="color:#ff9f0a">需要先通關：${need(H,m,t)}</div>`}`;
+ $('tinf').innerHTML=`<div><b style="color:${T.c}">${tierName(t)}</b> · ${tierLine(t)}</div>${pens?`<div class="pn">${pens}</div>`:''}${op?(rws.length?`<div class="rwl">★ 首通 ${rws.join('、')}</div>`:'<div>首通獎勵已領完</div>'):`<div style="color:#ff9f0a">先通關 ${need(H,m,t)}</div>`}`;
  const g=$('go');g.disabled=!op;g.textContent=op?'開始':'未開放';
 }
 function bindStage(){
@@ -267,20 +267,20 @@ hooks.showOv=showOv;
 // 選寶石：每張卡寫清楚效果與會放到哪裡
 // 這張卡會改變的共鳴：會升階的亮色，其他灰色
 const resoHint=c=>{const a=resoN(G.slots);return resoAfter(c).map((n,i)=>n===a[i]?'':`<u class="${resoLv(n)>resoLv(a[i])?'on':''}">${RESO[i].nm} ${a[i]}→${n}</u>`).join('')};
-const starTo=(s,u)=>{const n=copies(s,u);return n===2?'2 星・再一顆升 3 星':`升為 ${n<2?2:3} 星`};
+const starTo=(s,u)=>{const n=copies(s,u);return n===2?'2 星 · 再一顆升 3 星':`升為 ${n<2?2:3} 星`};
 const cardRow=(c,i,buy)=>{const isM=c.k!=='su',s=isM?SK[c.id]:SU[c.id],own=G.slots.some(x=>x.id===c.id),nw=!unl(c.id),w=!own&&isM&&G.slots.length>=G.slotN&&swapSlot();
- const to=c.k==='up'?'等級 +2':!isM?(t=>t.up?`${SK[t.s.id].nm}・${starTo(t.s,c.id)}`:`插到 ${SK[t.s.id].nm}`)(supTo(c.id)):own?'已裝備・等級 +3':w?`取代 ${SK[w[0].id].nm}`:'放進空槽';
+ const to=c.k==='up'?'等級 +2':!isM?(t=>t.up?`${SK[t.s.id].nm} · ${starTo(t.s,c.id)}`:`插進 ${SK[t.s.id].nm}`)(supTo(c.id)):own?'已裝備 · 等級 +3':w?`取代 ${SK[w[0].id].nm}`:'放進空槽';
  const kd=c.k==='up'?'淬鍊':isM?'主技能':'輔助';
- return`<div class="skw"><button class="sk r${s.r}${nw?' nw':''}" data-i="${i}">${ico(isM?'skills':'supports',c.id,44)}<span class="sx"><b>${fav(c.id)?'★ ':''}${s.nm}<i>${nw?'新 · ':''}${kd}</i></b>${c.k==='up'?'':`<small>${s.d}</small>`}<em>${to}${resoHint(c)}</em></span></button>${buy?`<button class="bx by" data-i="${i}" ${G.xs<PRICE[s.r]?'disabled':''}>買<br>${PRICE[s.r]}</button>`:c.k==='up'?'':`<button class="bx" data-b="${i}" aria-label="封掉 ${s.nm}" ${G.xs<BAN?'disabled':''}>封掉<br>${BAN}</button>`}</div>`};
+ return`<div class="skw"><button class="sk r${s.r}${nw?' nw':''}" data-i="${i}">${ico(isM?'skills':'supports',c.id,44)}<span class="sx"><b>${fav(c.id)?'★ ':''}${s.nm}<i>${nw?'新 · ':''}${kd}</i></b>${c.k==='up'?'':`<small>${fx(s.d)}</small>`}<em>${to}${resoHint(c)}</em></span></button>${buy?`<button class="bx by" data-i="${i}" ${G.xs<PRICE[s.r]?'disabled':''}>買<br>${PRICE[s.r]}</button>`:c.k==='up'?'':`<button class="bx" data-b="${i}" aria-label="封掉 ${s.nm}" ${G.xs<BAN?'disabled':''}>封掉<br>${BAN}</button>`}</div>`};
 // 奇遇：沉船商人、無名祭壇、封燈之匣
 const drawEnc=el=>{const e=G.enc,[nm,d]=ENC[e.k];el.style.display='block';
- const rows=e.k==='ship'?e.o.map((c,i)=>cardRow(c,i,1)):e.k==='altar'?starable().map(([s,u],j)=>`<div class="skw"><button class="sk r${SU[u].r}" data-i="${j}">${ico('supports',u,44)}<span class="sx"><b>${SU[u].nm}<i>${SK[s.id].nm}</i></b><small>${SU[u].d}</small><em>升為 ${starOf(s,u)+1} 星</em></span></button></div>`):[];
- el.innerHTML=`<div class="oh"><b>${nm}</b><span class="ty">${e.k==='ship'?`星屑 ${G.xs}`:'奇遇'}</span></div><p class="sub">${d}</p><div class="sc">${rows.join('')}</div><div class="of"><button class="rr" id="enx">離開</button>${e.k==='box'?'<button class="rr go" id="eno">打開</button>':''}</div>`;
+ const rows=e.k==='ship'?e.o.map((c,i)=>cardRow(c,i,1)):e.k==='altar'?starable().map(([s,u],j)=>`<div class="skw"><button class="sk r${SU[u].r}" data-i="${j}">${ico('supports',u,44)}<span class="sx"><b>${SU[u].nm}<i>${SK[s.id].nm}</i></b><small>${fx(SU[u].d)}</small><em>升為 ${starOf(s,u)+1} 星</em></span></button></div>`):[];
+ el.innerHTML=`<div class="oh"><b>${nm}</b><span class="ty">${e.k==='ship'?`星屑 ${G.xs}`:'奇遇'}</span></div>${flv(nm)}<p class="sub">${fx(d)}</p><div class="sc">${rows.join('')}</div><div class="of"><button class="rr" id="enx">離開</button>${e.k==='box'?'<button class="rr go" id="eno">打開</button>':''}</div>`;
  $('enx').onclick=leaveEnc;if($('eno'))$('eno').onclick=openBox;
  el.querySelectorAll('.sk,.by').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(e.k==='altar')bleed(i);else if(!buyGem(i))toast('星屑不夠','#ff9f0a',1)})};
 hooks.drawSk=()=>{const el=$('skoffer'),s=G&&G.sko;if(G&&G.enc&&!G.dead&&!s)return drawEnc(el);if(!s||G.dead){el.style.display='none';return}
  const c=rrCost(),left=G.oq.length;el.style.display='block';
- el.innerHTML=`<div class="oh"><b>${s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map(cardRow).join('')}</div><div class="of">${left?`<span class="ty">後面還有 ${left} 次</span>`:''}${left>2?'<button class="rr" id="ska">其餘自動</button>':''}<button class="rr" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`星屑 ${c}`:`免費 ${freeRR()-G.rr}`}</button></div>`;
+ el.innerHTML=`<div class="oh"><b>${s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map((c,i)=>cardRow(c,i)).join('')}</div><div class="of">${left?`<span class="ty">後面還有 ${left} 次</span>`:''}${left>2?'<button class="rr" id="ska">其餘自動</button>':''}<button class="rr" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`星屑 ${c}`:`免費 ${freeRR()-G.rr}`}</button></div>`;
  el.querySelectorAll('.sk').forEach(b=>b.onclick=()=>pickSk(+b.dataset.i));el.querySelectorAll('.bx').forEach(b=>b.onclick=()=>banSk(+b.dataset.b));
  if($('ska'))$('ska').onclick=flushOffers;
  $('skr').onclick=rerollSk};

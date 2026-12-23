@@ -280,3 +280,7 @@ button.lk::after{content:'';position:absolute;inset:0}
 .ov.stage,.ov.grid{background-color:#000}
 #top{padding:0 max(14px,calc(50% - 306px))}
 .scroll,.stg{scrollbar-width:none}
+/* 意象較淡、代價偏紅 */
+.flv,#skoffer p.flv{margin:2px 0 4px;font-size:12px;line-height:1.4;font-style:italic;color:#a8a4c0}
+#offer .flv{font-size:11px;margin:1px 0 3px}.mc .flv{margin:0;color:rgba(255,255,255,.6)}
+.neg{color:#ff8a80}

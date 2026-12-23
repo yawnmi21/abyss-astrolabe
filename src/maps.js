@@ -19,16 +19,16 @@ export const abBest=h=>(S.abyss||{})[h]||0;
 export const abStarts=h=>{const b=abBest(h),o=[ABL];for(let L=20;L<=b-2;L+=5)o.push(L);return o};
 export const abNext=h=>{const s=abStarts(h),l=s[s.length-1];return l===ABL?20:l+5};
 export const abStart=h=>{const s=abStarts(h),v=(S.abS||{})[h];return s.includes(v)?v:s[s.length-1]};
-// 光譜等級：每級怪物生命 ×1.3、傷害 ×1.14、數量 +8%、速度 +3%，獎勵 +20%；並且多一條懲罰（往上累積）
+// 光譜等級：每級怪物生命 ×1.32、傷害 ×1.155、數量 +8%、速度 +3%，獎勵 +20%；並且多一條懲罰（往上累積）
 export const TIERS=[
  {k:'',nm:'無光',c:'#8e8e93'},
- {k:'Y',nm:'幽燼',c:'#9b7bb8',p:'疾行',d:'怪物移動速度再 +15%'},
+ {k:'Y',nm:'幽燼',c:'#9b7bb8',p:'疾行',d:'怪物移動速度 +15%'},
  {k:'T',nm:'冥霜',c:'#b07cc6',p:'枯癒',d:'生命回復 −30%'},
- {k:'L',nm:'緋淵',c:'#d0453a',p:'裂殖',d:'精英死亡時分裂成 3 隻快速怪'},
- {k:'M',nm:'赤曜',c:'#ff5a3c',p:'焚跡',d:'怪物死亡時可能留下火池，精英必定留下'},
- {k:'K',nm:'琥炎',c:'#ff9f0a',p:'速怒',d:'首領提早在 25 秒狂暴'},
+ {k:'L',nm:'緋淵',c:'#d0453a',p:'裂殖',d:'精英死亡時：分裂成 3 隻快速怪'},
+ {k:'M',nm:'赤曜',c:'#ff5a3c',p:'焚跡',d:'怪物死亡時：可能留下火池・精英必定'},
+ {k:'K',nm:'琥炎',c:'#ff9f0a',p:'速怒',d:'首領 25 秒就狂暴'},
  {k:'G',nm:'金陽',c:'#ffd60a',p:'異變',d:'15% 的普通怪物帶詞綴'},
- {k:'F',nm:'曦白',c:'#fff1c2',p:'箭雨',d:'遠程怪加倍，子彈更快'},
+ {k:'F',nm:'曦白',c:'#fff1c2',p:'箭雨',d:'遠程怪 ×2・子彈更快'},
  {k:'A',nm:'蒼輝',c:'#dce9ff',p:'潮湧',d:'深淵潮每 60 秒一次'},
  {k:'B',nm:'藍熾',c:'#7cc4ff',p:'護盾',d:'怪物帶 35% 生命的護盾'},
  {k:'O',nm:'天穹烈陽',c:'#5ac8fa',p:'雙王',d:'最後一層出現兩隻首領'}];
@@ -69,7 +69,7 @@ export function claim(m,t){
 }
 // 技能從哪裡解鎖（技能頁顯示用）
 export function whereUnl(id){
- if((SK[id]||SU[id]||{}).ab)return'歸墟之下第 30 層';
+ if((SK[id]||SU[id]||{}).ab)return'歸墟第 30 層';
  const dp=(SK[id]||SU[id]||{}).dp;if(dp)return`首領掉落（${MAPS[dp].nm}通關後）`;
  if(SU[id]&&SU[id].r==='l')return'首領掉落';
  for(let t=0;t<=TMAX;t++)for(let m=1;m<=MAPN;m++){const r=cellReward(m,t);if(r.sk===id||r.su===id)return`${MAPS[m].nm} · ${tierName(t)} 首通`}

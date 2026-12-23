@@ -32,7 +32,7 @@ export const SPX=[
  {conv:['時之力',[['cv_cdr',1]]],fork:[['迅時之路',[['cdr',10],['aspd',10]]],['遲暮之路',[['late',80]]]],mu:['rain']},
  {conv:['運化',[['cv_shard',1]]],fork:[['豪運之路',[['crit',10],['critm',40]]],['財運之路',[['shard',40],['bossdrop',30]]]],mu:['meteor']},
 ];
-export const MUT={orb:['離心軌道','環繞火球的軌道半徑 ×1.8，轉速 −30%'],shot:['回力鏢','散射的投射物停下後折返，回程可再次命中'],chain:['分岔閃電','連鎖閃電每次命中時，額外分岔擊中旁邊 1 名敵人（70% 傷害）'],nova:['冰棘','冰環同時向外射出 6 根冰棘（50% 傷害，穿透 1）'],slash:['雙月斬','環斬多揮出一道 1.8 倍半徑的外環（50% 傷害）'],rain:['火毯','火雨爆炸後留下 2 秒燃燒地面'],skel:['骨爆','骷髏每次攻擊都在目標處爆炸，波及周圍（50% 傷害）'],poison:['瘟疫蔓延','毒池持續時間 ×2，並逐漸擴大到 1.6 倍'],meteor:['流星群','隕石落下時另外分出 4 顆小隕石（35% 傷害）'],fireaura:['烈焰之心','灼熱光環必定點燃範圍內的敵人'],weak:['虛脫','被衰弱詛咒的敵人移動速度 −40%'],counter:['荊棘反彈','反擊新星同時向四周射出 8 根尖刺（50% 傷害）']};
+export const MUT={orb:['離心軌道','環繞火球：軌道半徑 ×1.8・轉速 −30%'],shot:['回力鏢','散射：飛到盡頭後折返・去回都命中'],chain:['分岔閃電','連鎖閃電：每次命中分岔到旁邊 1 名敵人・70% 傷害'],nova:['冰棘','冰環：同時射出 6 根冰棘・各 50% 傷害'],slash:['雙月斬','環斬：多一道 1.8 倍半徑的外環・50% 傷害'],rain:['火毯','火雨：爆炸後留下 2 秒火焰'],skel:['骨爆','骷髏戰士：每次攻擊都爆炸・50% 傷害'],poison:['瘟疫蔓延','毒池：時間 ×2・逐漸擴大到 1.6 倍'],meteor:['流星群','隕石：多 4 顆小隕石・各 35% 傷害'],fireaura:['烈焰之心','灼熱光環：必定點燃'],weak:['虛脫','衰弱詛咒：敵人移動速度 −40%'],counter:['荊棘反彈','反擊新星：同時射出 8 根尖刺・各 50% 傷害']};
 // 數量類的數值放大後取整數
 export const INTS=new Set(['proj','pierce','chain','minion','socket','orb_bonus','meteor','sklv','ps_cap','mn_grow','free_rr','emb_need','emb_cap','emb_keep','sun_proj']);
 // 黑洞雕文不影響的節點
@@ -178,13 +178,13 @@ export function blockWhy(set,y){
  const n=N[y];
  if(n.r>ringCap())return'未解鎖';
  if(n.t==='worm'&&!mapDone(4))return'未解鎖';
- if(n.hk==='w')return abBest(S.hero)<25?'這位英雄要在歸墟之下打到第 25 層':null;
+ if(n.hk==='w')return abBest(S.hero)<25?'這位英雄到歸墟第 25 層開放':null;
  if(n.t==='hero'){if(hlv(S.hero)<DLV[n.hk])return`英雄 Lv ${DLV[n.hk]} 開放`;
   // 承二選一、宿命三選一
   const c=[0,0,0];let sib=null;for(const i of set){const o=N[i];if(i===y||o.hk!==n.hk)continue;if(n.hk==='f')return`已選「${hst(o)[0]}」`;if(n.hk==='b'){c[o.hr]++;if(o.hr===n.hr)sib=o}}
   // 已經兼承的星路數到上限，就只能二選一
   if(sib){const have=c.filter(x=>x>1).length;if(have>=bothN(hlv(S.hero)))return`已選「${hst(sib)[0]}」`+(have<3?`，英雄 Lv ${40+10*have} 可以兩個都點`:'')}}
- if(n.t==='gate'&&ptsOf(set)<GATE_REQ[n.gi])return`需要先點 ${GATE_REQ[n.gi]} 個天賦`;
+ if(n.t==='gate'&&ptsOf(set)<GATE_REQ[n.gi])return`點滿 ${GATE_REQ[n.gi]} 個天賦後開放`;
  return null;
 }
 export const blocked=(set,y)=>blockWhy(set,y)!=null;
@@ -203,18 +203,18 @@ export const optOf=(n,hero)=>optsOf(n,hero)[0];
 // 本命節點的內容 [名字, 效果, 說明]
 export const hst=(n,hero)=>{hero=hero||S.hero;if(n.hk==='w'){const A=HE[hero].awk;return[A[0],[],A[1]]}const e=DOMAIN[hero][n.hr][n.hk];return n.hk==='b'?e[n.hb]:e};
 export const nmOf=(n,hero)=>n.hk?hst(n,hero)[0]:n.kd?kOf(n,hero||S.hero)[0]:n.n;
-const stx=st=>st.map(([k,v])=>descStat(k,v)).join('、');
+const stx=st=>st.map(([k,v])=>descStat(k,v)).join('・');
 export const ndesc=(n,hero)=>{
  hero=hero||S.hero;
- if(n.t==='gate')return[`需要 ${GATE_REQ[n.gi]} 個天賦`,`選擇：${optOf(n,hero)[0]}（${stx(optOf(n,hero)[1])}）`];
+ if(n.t==='gate')return[`需要 ${GATE_REQ[n.gi]} 個天賦`,`${optOf(n,hero)[0]}｜${stx(optOf(n,hero)[1])}`];
  if(n.t==='small')return optsOf(n,hero)[0][1].map(([k,v])=>descStat(k,v));
- if(n.t==='mast')return optsOf(n,hero).map(o=>`選擇：${o[0]}（${stx(o[1])}）`);
+ if(n.t==='mast')return optsOf(n,hero).map(o=>`${o[0]}｜${stx(o[1])}`);
  if(n.t==='glyph'){const g=S.gsock&&S.gsock[hero]&&S.gsock[hero][n.id];return[g?`插著星核：${GLYPH[g].nm}`:'可插入一個星核']}
- if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`插著輔助：${SU[u].nm}`:'可插入一個輔助',`套用到所有標籤相符的主技能，效果 ${resPct()}%`]}
- if(n.hk==='w')return[hst(n,hero)[2],...(abBest(hero)>=25?[]:[`這位英雄要到歸墟之下第 25 層（目前 ${abBest(hero)||'—'}）`])];
+ if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`插著輔助：${SU[u].nm}`:'可插入一個輔助',`標籤相符的主技能都吃到・效果 ${resPct()}%`]}
+ if(n.hk==='w')return[hst(n,hero)[2],...(abBest(hero)>=25?[]:[`到歸墟第 25 層開放・目前 ${abBest(hero)||'—'}`])];
  if(n.hk){const[,st,d]=hst(n,hero),s=imp(hero)[n.id]||0,f=dimp(s);return d?[d,...(s?[`印記：傷害與生命 ×${(FIMP**s).toFixed(2)}`]:[])]:st.map(([k,v])=>descStat(k,INTS.has(k)?Math.round(v*f):+(v*f).toFixed(3)))}
- if(n.t==='prism')return[`複製「${N[n.cp].n}」（該天賦也要點）`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,v))];
- if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`插著質變：${MUT[u][0]}`,MUT[u][1],`需要裝備「${SK[u].nm}」才有效`]:['可插入一個技能質變']}
+ if(n.t==='prism')return[`複製「${N[n.cp].n}」・那個天賦也要點亮`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,v))];
+ if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`插著質變：${MUT[u][0]}`,MUT[u][1],`裝備「${SK[u].nm}」才生效`]:['可插入一個技能質變']}
  if(n.kd)return[kOf(n,hero)[2]];if(n.fd)return[n.fd];
  const a=n.st.map(([k,v])=>descStat(k,v));
  if(n.t==='worm')a.push(`連到「${N[n.wp].n}」`);
