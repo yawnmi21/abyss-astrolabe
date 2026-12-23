@@ -1,6 +1,6 @@
 'use strict';
 import './state.js';
-import { ML, bestL, deckPool, decks, fav, hlv, imp, impCap, lit, save, unl } from './save.js';
+import { ML, bestL, chase, deckPool, decks, fav, hlv, hown, imp, impCap, lit, save, unl } from './save.js';
 import { SEC } from './sectors.js';
 import { ABU, AFX, BAN, FREE_RR, GEM_LV, HE, MODS, PACT, REF_MAX, RR_COST, SK, SKK, SLOT_LV, SU, SUK, deckLv } from './skills.js';
 import { ABL, MAPN, MAPS, TIERS, TMAX, abBest, cellOpen, claim, mapDone, mc, tierName, topTier } from './maps.js';
@@ -8,7 +8,7 @@ import { storyAdd } from './story.js';
 import { EL, ST, XN, flv } from './text.js';
 import { talPts } from './talent.js';
 import { FIMP, dimp } from './domain.js';
-import { COPY, RESO, STARF, copies, resoLv, resoN, starOf } from './reso.js';
+import { COPY, RESO, STARF, copies, resoLv, resoN, starOf, topOf } from './reso.js';
 import { CL, INTS, N, NOAURA, blocked, clOf, hst, lumOf, lumSel, kOf, MUT, optsOf, resPct } from './tree.js';
 import { GLYPH, IMPT, LUMB, LUMT, METP, REF_LUM, SECAFF, glyphR, holeMul } from './talents.js';
 import { $, R } from './util.js';
@@ -84,11 +84,12 @@ export function calcP(){
   if(g.base)addSt([[g.base[0],g.base[1]+g.base[2]*(lv-1)]]);if(g.per)addSt([[g.per[0],g.per[1]*cnt]]);if(g.thr&&cnt>=g.thr[0])addSt(g.thr[1])}
  P.minion+=G.mg||0;
  // 標籤共鳴：rx 是 5 顆時的傷害倍率
- G.rx={};resoN(G.slots).forEach((n,i)=>{const r=RESO[i],l=resoLv(n);for(let j=0;j<l;j++)addSt(r.st[j]);if(l>=2&&!r.st[1].length)for(const t of r.tags)G.rx[t]=1.2});
+ G.rx={};const rn=resoN(G.slots);rn.forEach((n,i)=>{const r=RESO[i],l=resoLv(n);for(let j=0;j<l;j++)addSt(r.st[j]);if(l>=2&&!r.st[1].length)for(const t of r.tags)G.rx[t]=1.2});
  // 星輝的基礎效果
  P.dmg+=P.lum0;P.aspd+=P.lum1*0.6;P.area+=P.lum2*0.8;P['hp%']+=P.lum3;
  // 光譜歷練：這位英雄每通關一級光譜（任何地圖），傷害與生命 ×1.05
  const tt=Math.max(0,topTier(S.hero));P.x_dmg*=Math.pow(1.05,ML('dmg')+tt);P.x_hp*=Math.pow(1.05,ML('hp')+tt);P.xp+=ML('xp')*10;P.shard+=ML('shard')*10;P.bossdrop+=ML('drop')*5;
+ if(h==='lamp'){const i=topOf(rn),k=rn.filter(resoLv).length;if(rn[i])for(const t of RESO[i].tags)P['dmg_'+t]+=P.lamp_spot;P['hp%']+=P.lamp_hp*lampN();P.aspd+=P.lamp_kind*k;if(P.f_each)P.x_dmg*=1.08**k;if(P.f_only)P.x_dmg*=1+0.06*rn[i]}
  if(h==='twin'){if(G.sunOn){P.proj+=P.sun_proj;P.crit+=P.sun_crit}if(G.moonOn)P.chill+=P.moon_chill}
 }
 // 標籤星座的加成：技能每個標籤各算一次
@@ -147,7 +148,11 @@ export function recalc(){
  G.hp=G.hp?G.hp*G.mhp/old:G.mhp;
  syncMinions();
 }
-export function newSlot(id){const h=HE[S.hero];const lv=Math.max(1,Math.floor(G.lv/5))+(SK[id].tags.some(t=>h.aff.includes(t))?2:0);return{id,lv:Math.min(30,lv),sup:[],cd:0.5,cdm:1,ef:null,lvm:1}}
+// 提燈人「燈火」的顆數
+export const LAMP=15,lampN=()=>Math.min(LAMP,G.gem);
+// 專精：新拿的主技能 +2 級；提燈人看目前顆數最多的共鳴，本命一定有
+function affTags(){if(S.hero!=='lamp')return HE[S.hero].aff;const n=resoN(G.slots),i=topOf(n);return n[i]?RESO[i].tags:SK.homing.tags}
+export function newSlot(id){const af=affTags();const lv=Math.max(1,Math.floor(G.lv/5))+(SK[id].tags.some(t=>af.includes(t))?2:0);return{id,lv:Math.min(30,lv),sup:[],cd:0.5,cdm:1,ef:null,lvm:1}}
 export function openSlot(k){
  if(!G.silent)toast(`技能槽 ${k} 開啟`,'#5ac8fa');
  for(const L of S.load){if(L.slot===k&&L.id&&(S.seal[L.id]||0)>0&&!G.slots.some(s=>s.id===L.id)){S.seal[L.id]--;G.slots.push(newSlot(L.id));toast(`刻印 → ${SK[L.id].nm}`,'#ff9f0a');save();break}}
@@ -161,7 +166,7 @@ export function startRun(m,t,L0){
  G={m,T:t,Lend:mp?mp.L0+mp.n-1:0,bossN:0,Hz:[],win:0,t:0,lt:0,bossUp:0,d0:D-1,dl:mp?D-1:0,d:mp?0:D-1,L:D,lv:1,xp:0,kills:0,alloc:new Set([0,...lit(S.hero)]),E:[],Pj:[],Bo:[],Fx:[],Pt:[],Del:[],Gr:[],Mn:[],Tt:[],kq:[],tg:{},cc:0,vg:0,slots:[],slotN:1,bst:0,eliteT:20,spawnAcc:0,shards:0,bossKill:0,newUnl:[],emb:0,ekill:0,burn:0,sur:0,hm:1,dead:false,expQ:[],mhp:0,hp:0,gmat:0,mods:[],mv:{spd:0,rng:0,elite:0,hp:0,dmg:0,bomb:0,cnt:0},lvAt:{},thr:0,cz:{contact:0,ranged:0,bomb:0,boss:0,fire:0},cheated:false,surge:false,silent:false,met:{},dice:R()*1.5,hc:0,htT:0,dtg:Math.floor(R()*60),dust:0,rw:1,shB:1,offer:null,trans:0,aw:0,ah:0,ax:0,ay:0,vx:0,vy:0,Dn:[],shake:0};setArena(hooks.aspect?hooks.aspect():0);
  G.rw=1+0.2*t;G.oic=impCap(S.hero);G.otp=talPts(S.hero);
  G.dkp=deckPool(S.hero);G.dki=G.dkp?S.dk[S.hero]:-1;G.ban=new Set();G.sko=null;G.oq=[];G.rr=0;G.xs=0;
- G.pn=0;if(!m)for(const i of S.pact||[]){const c=PACT[i];if(!c)continue;G.pn++;if(c[1]in G.mv)G.mv[c[1]]+=c[2];else G['p_'+c[1]]=1;G.rw+=0.25;G.shB=(G.shB||0)+0.25}
+ G.gem=0;G.pn=0;if(!m)for(const i of S.pact||[]){const c=PACT[i];if(!c)continue;G.pn++;if(c[1]in G.mv)G.mv[c[1]]+=c[2];else G['p_'+c[1]]=1;G.rw+=0.25;G.shB=(G.shB||0)+0.25}
  G.slots.push(newSlot(h.sig));
  recalc();
  // 地圖每次都從 Lv 1 開始；只有歸墟之下的起跳點會照深度補等級與詞綴
@@ -433,12 +438,14 @@ const cardVal=c=>{if(c.k==='up')return 3;const s=SK[c.id]||SU[c.id],f=fav(c.id)?
  return s.risk&&!f?0:4+{c:0,r:0.5,l:1}[s.r]+f+tagW(c.id)*(s.tags?1:0.8)+resoUp(c)*1.5};
 const bestCard=cs=>cs.reduce((a,b)=>cardVal(b)>cardVal(a)?b:a);
 export function takeCard(c){
+ if(c.k!=='up'){G.gem++;if(S.hero==='lamp')G.xs+=P.lamp_xs}
  const sk=SK[c.id],have=G.slots.find(s=>s.id===c.id);
  if(c.k!=='up'&&!unl(c.id))unlock(c.id,(sk||SU[c.id]).nm);
  if(c.k==='su'){const t=supTo(c.id);if(t&&t.up){addCopy(t.s,c.id);tick(`${SU[c.id].nm} ${'★'.repeat(starOf(t.s,c.id))}`,'#ffd60a')}else if(t){t.s.sup.push(c.id);tick(`${SU[c.id].nm} → ${SK[t.s.id].nm}`,'#bf5af2')}}
  else if(have){const v=c.k==='up'?2:3;have.lv=Math.min(40,have.lv+v);tick(`${sk.nm} 等級 +${v}`,'#5ac8fa')}
  else if(G.slots.length<G.slotN){G.slots.push(newSlot(c.id));toast(sk.nm,'#ff9f0a')}
  else{const w=swapSlot();if(w){const[old,i]=w,ns=newSlot(c.id);ns.lv=Math.max(ns.lv,Math.floor(old.lv/2));ns.sup=keepSup(old.sup,c.id);ns.cp=old.cp;G.slots[i]=ns;toast(`${sk.nm} 取代 ${SK[old.id].nm}`,'#ff9f0a')}}
+ if(c.k==='su'&&P.lamp_star&&R()*100<P.lamp_star){const s=G.slots.find(s=>s.sup.includes(c.id)&&copies(s,c.id)<COPY);if(s){const n=copies(s,c.id)<2?2:COPY;(s.cp||(s.cp={}))[c.id]=n;tick(`${SU[c.id].nm} ${'★'.repeat(starOf(s,c.id))}`,'#ffd60a')}}
  recalc();
 }
 export function offerGem(src){if(G.defer){G.oq.push(src);return}if(handsOff()){const c=makeCards(src);if(c.length)takeCard(bestCard(c));return}G.oq.push(src);nextOffer()}
@@ -614,7 +621,7 @@ function cast0(sl,i){
  // 第二批：投射物（n 是基本數量＋投射物加成）
  case 'homing':case 'icelance':case 'fireball':case 'venom':case 'spear':case 'barrage':case 'shadowknife':{
   const t=nearest(0,0,sl.id==='spear'?560:440);if(!t)return false;const a0=Math.atan2(t.y,t.x),xp=P.proj+ef.proj;
-  const C={homing:[sk.n0+xp,1.6,420,1.6,{hm:1}],icelance:[sk.n0+xp,0.15*(xp),620,0.9,{pr:999}],fireball:[sk.n0+xp,0.2*xp,420,1.2,{ex:(sk.rad||55)*am,pr:P.pierce+ef.pierce}],
+  const C={homing:[sk.n0+xp+(S.hero==='lamp'?2:0),1.6,420,1.6,{hm:1}],icelance:[sk.n0+xp,0.15*(xp),620,0.9,{pr:999}],fireball:[sk.n0+xp,0.2*xp,420,1.2,{ex:(sk.rad||55)*am,pr:P.pierce+ef.pierce}],
    venom:[sk.n0+xp,0.9,460,0.8,{}],spear:[sk.n0+xp,0.12*xp,950,0.75,{pr:999}],barrage:[1+Math.floor(xp/2),0.25,600,0.8,{}],shadowknife:[sk.n0+xp,0.5,520,0.8,{sk:1}]}[sl.id];
   const n=C[0],spr=ef.all?6.283*(n-1)/n:C[1];for(let j=0;j<n;j++){const a=a0+(n>1?-spr/2+spr*j/(n-1):(sl.id==='barrage'?(R()-.5)*0.2:0));proj(sl,a,C[2],C[3],Object.assign({},C[4]))}return true}
  // 第二批：光束、連鎖
@@ -670,6 +677,7 @@ export function step(dt){
  if(S.hero==='ash'){tk*=1-Math.min(0.6,0.05*(P.f_pass?embOrb():g.emb));if(g.burn){hm*=(P.f_ever?2:P.f_ash?6:2)+P.burn_more/100;tk*=1-Math.min(80,P.burn_dr)/100}}
  let md=0;// 月相的減傷
  if(S.hero==='twin'){const k=P.twin_both?0.9:1;if(g.sunOn)hm*=(1+((P.f_sun?0.9:0.6)+P.sun_more/100)*k)*(1+P.sun_ramp*(g.sk||0)/100);if(g.moonOn){md=Math.min(0.8,((P.f_moon?0.5:0.25)+P.moon_dr/100)*k);tk*=1-md}if(P.f_sun)tk*=1.25;hm*=1+P.ph_ramp*Math.min(10,g.pn2||0)/100}
+ if(S.hero==='lamp'){hm*=(1+lampN()*(4+P.lamp_gem)/100)*(P.f_undy&&g.lpB>g.t?1.3:1);tk*=1-0.015*lampN()}
  // 血誓者：血誓每層傷害更多、受傷更少；背水看失去的生命
  if(S.hero==='blood'){g.bst=Math.max(0,(g.bst||0)-(Math.max(0,3-P.vow_keep)+(P.f_sea?g.bst*0.1:0)-(g.bossUp?P.vow_boss:0))*dt);if(!P.f_sea)g.bst=Math.min(g.bst,100+P.blood_cap);
   hm*=(1+g.bst*VOW/100)*(1+(0.5+P.low_max/100)*(P.f_low?1:1-g.hp/g.mhp))*(1+P.vow_pay/100);tk*=1-Math.min(0.25,g.bst*0.002);
@@ -679,6 +687,9 @@ export function step(dt){
  g.hm=hm;
  // 英雄覺醒（歸墟之下第 25 層）
  if(P.awk){const sl=g.slots.find(s=>s.id===HE[S.hero].sig)||g.slots[0];
+  if(S.hero==='lamp'){if((g.awT=(g.awT||0)+dt)>=8){g.awT=0;g.swp=0}
+   if(g.swp!=null){const a=g.swp,b=a+dt*5;g.swp=b>=6.283?null:b;for(const e of g.E)if(e.hp>0){let q=Math.atan2(e.y,e.x);if(q<0)q+=6.283;if(q>=a&&q<b)hit(e,SK.homing.base*20,sl,sl.ef)}
+    if(!g.silent)g.Fx.push({k:'ray',x:0,y:0,r:900,a0:b,c:'#ffd60a',t:0,l:0.18})}}
   if(S.hero==='ash'&&g.burn>0&&(g.awT=(g.awT||0)+dt)>=0.5){g.awT=0;around(0,0,140,e=>hit(e,SK.orb.base*4,sl,sl.ef));if(!g.silent)g.Fx.push({k:'ring',x:0,y:0,r:140,c:'#ff9f0a',t:0,l:0.3,f:1})}
   if(S.hero==='twin'&&(g.awT=(g.awT||0)+dt)>=10){g.awT=0;for(let j=0;j<16;j++)proj(sl,j*Math.PI/8,520,1.0,{pr:99,bm:3});if(!g.silent)g.Fx.push({k:'lvl',x:0,y:0,r:200,c:'#ffd60a',t:0,l:0.5})}
   if(S.hero==='blood'&&(g.bst||0)>=(P.f_sea?200:100+P.blood_cap)&&(g.awT=(g.awT||0)+dt)>=2){g.awT=0;g.bst*=P.f_sea?0.8:0.5;around(0,0,180,e=>hit(e,SK.slash.base*12,sl,sl.ef));if(!g.silent){g.Fx.push({k:'ring',x:0,y:0,r:180,c:'#ff375f',t:0,l:0.4,f:1});g.shake=Math.max(g.shake,10)}}}
@@ -737,6 +748,8 @@ export function step(dt){
  if(!g.god)g.hp-=taken;g.dmgIn=taken;
  g.thr=g.thr*0.98+0.02*(taken/dt/g.mhp);
  heal(g.mhp*(0.006+(regenEff()+(g.moonOn?P.moon_regen:0)+Math.min(1.5,g.sreg||0))/100)*P.x_regen*(g.T>=2?0.7:1)*Math.max(0,1-ero*0.08)*dt);
+ // 提燈人「回光」：每層一次；「不滅燈」改成每 30 秒一次
+ if(S.hero==='lamp'&&g.hp>0&&g.hp<g.mhp*0.3&&(P.f_undy?(g.lpT||0)<=g.t:g.lpL!==g.L)){g.lpL=g.L;g.lpT=g.t+30;g.lpB=g.t+10;heal(g.mhp*(0.3+P.lamp_heal/100));if(P.lamp_inv)g.inv=g.t+P.lamp_inv;toast('回光','#ffd60a')}
  if(g.hp<=0&&P.cheat_death&&!g.cheated){g.cheated=true;g.hp=g.mhp*0.5;toast('不死之誓','#ff453a')}
  if(g.hp<=0&&P.f_oath&&g.bst>=20&&(g.oaT||0)<=g.t){g.oaT=g.t+30;g.hp=g.mhp*Math.min(0.8,0.2+g.bst*0.005);g.bst=0;toast('不死之誓','#ff453a')}
  if(g.hp<=0){endRun();return}
@@ -844,11 +857,11 @@ function finBoss(e,dt){const g=G,ph=e.hp>e.mhp*0.66?0:e.hp>e.mhp*0.33?1:2;
 // 打完地圖最後一層的首領：記錄通關、領首通獎勵（這張地圖到目前光譜為止沒領過的都補領），然後結算
 export function mapClear(){
  const g=G,h=S.hero,c=mc(h),m=g.m,t=g.T;
- const was=[[m+1,t],[m,t+1]].filter(([a,b])=>a<=MAPN&&b<=TMAX&&!cellOpen(h,a,b));c[m]=Math.max(c[m],t);
+ const was=[[m+1,t],[m,t+1]].filter(([a,b])=>a<=MAPN&&b<=TMAX&&!cellOpen(h,a,b)),nh=mapDone(m)?[]:Object.keys(HE).filter(k=>HE[k].un&&HE[k].un[0]===m&&!hown(k));c[m]=Math.max(c[m],t);
  const got=[];for(let k=0;k<=t;k++){const r=claim(m,k);if(r)got.push(r)}
  const open=was.filter(([a,b])=>cellOpen(h,a,b)).map(([a,b])=>b===t?MAPS[a].nm:`${MAPS[a].nm} · ${tierName(b)}`);
  if(t===0)storyAdd('m'+m);if(m===MAPN&&t===0)storyAdd('ab');if(m===1&&t<TMAX)storyAdd('t'+(t+1));if(m===MAPN&&t===TMAX)storyAdd('end');
- g.shards+=Math.round(30*m*(1+0.2*t));g.gmat+=Math.round(2*m*(1+0.3*t));g.win={got,open};
+ g.shards+=Math.round(30*m*(1+0.2*t));g.gmat+=Math.round(2*m*(1+0.3*t));g.win={got,open,nh};
  tick('通關','#ffd60a');endRun();
 }
 export function endRun(){
@@ -863,7 +876,7 @@ export function endRun(){
  // 刷新最深紀錄（第 3 層起，所有英雄共用）：每一層給一個還沒有的星核
  const gb=S.gbest||0;const gl=[];for(let L=Math.max(3,gb+1);L<=layer;L++){const no=Object.keys(GLYPH).filter(k=>!S.glyphs[k]);if(!no.length)break;const k=no[Math.floor(R()*no.length)];S.glyphs[k]=1;gl.push(GLYPH[k].nm)}S.gbest=Math.max(gb,layer);
  const lv=S.lvl[h]||(S.lvl[h]={});for(const k in g.lvAt)lv[k]=Math.max(lv[k]||0,g.lvAt[k]);
- const ohl=hlv(h),otp=(g.otp??talPts(h));S.hxp[h]=(S.hxp[h]||0)+g.t/60*(1+0.1*layer);
+ const ohl=hlv(h),otp=(g.otp??talPts(h));S.hxp[h]=(S.hxp[h]||0)+g.t/60*(1+0.1*layer)*chase(h);
  let cz='contact';for(const k in g.cz)if(g.cz[k]>g.cz[cz])cz=k;
  // 牌組經驗：用這副牌組打完一局 +1，每 5 分鐘再 +1
  let dkU=null;if(g.dki>=0){const d=decks(h)[g.dki],l0=deckLv(d);d.xp+=1+Math.floor(g.t/300);dkU={i:g.dki,lv:deckLv(d),up:deckLv(d)>l0}}

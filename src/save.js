@@ -7,7 +7,7 @@ import { storyAdd } from './story.js';
 // ================= 存檔 =================
 export const SAVE='abyss-astro-p1';
 S=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}})()||{};
-S=Object.assign({hero:'ash',route:{},unl:[],fav:[],shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,dust:0,meta:{},pact:[],refine:{},seen:0,mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0,tal:{},frs:{},autoP:false},S);
+S=Object.assign({hero:'lamp',route:{},unl:[],fav:[],shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},lvl:{},hxp:{},startD:{},runs:0,spd:1,dust:0,meta:{},pact:[],refine:{},seen:0,mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0,tal:{},frs:{},autoP:false},S);
 export const ML=id=>S.meta[id]||0;
 // 星譜：deck(h) 目前選的那副（沒選回傳 null）；收錄的寶石出現率提高，最多收錄 DECK_MAX 個
 export const decks=h=>S.decks[h]||(S.decks[h]=Array.from({length:DECK_N},()=>({sk:[],su:[],xp:0})));
@@ -38,6 +38,9 @@ if(S.gemV!==1){for(const id of[...BASE_SK,...BASE_SU])if(!S.unl.includes(id))S.u
  const rc={pts:l=>Math.round(12+14*Math.pow(l,1.5)),pity:l=>20+20*l*l};for(const k in rc){for(let i=0;i<(S.meta[k]||0);i++)S.dust+=rc[k](i);delete S.meta[k]}
  for(const h in S.decks)for(const d of S.decks[h])for(const k of['sk','su'])if(d[k].length>DECK_MAX[k])d[k]=[...d[k]].sort((a,b)=>S.fav.includes(b)-S.fav.includes(a)).slice(0,DECK_MAX[k]);
  S.gemV=1}
+// 英雄要解鎖：以前就在玩的存檔保留原本三位，提燈人直接給
+if(!S.hown){S.hown=S.runs?['lamp','ash','twin','blood']:['lamp'];for(const h of S.hown)if(HE[h].un)S.story.push('h_'+h)}
+if(!S.hown.includes(S.hero))S.hero='lamp';
 storyAdd('i');
 export const save=()=>{S.seen=Date.now();try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
 // 每位英雄可以存 3 條路線
@@ -55,6 +58,11 @@ export const setLit=(h,a)=>{S.tal[h]=a};
 export const lvNeed=L=>L<30?2+0.5*L:L<60?17+1.6*(L-30):65*Math.pow(1.09,L-60);
 export const lvInfo=h=>{let x=S.hxp[h]||0,l=0;for(;;){const n=lvNeed(l);if(x<n)return{lv:l,cur:x,need:n};x-=n;l++}};
 export const hlv=h=>lvInfo(h).lv;
+// 帶回英雄：先通關對應的地圖（任何英雄都算），再花碎片
+export const hown=h=>S.hown.includes(h);
+export function buyHero(h){const u=HE[h].un;if(hown(h)||!mapDone(u[0])||S.shards<u[1])return false;S.shards-=u[1];S.hown.push(h);storyAdd('h_'+h);save();return true}
+// 追趕：等級不到最高那位的一半時，英雄經驗 ×1.5
+export const chase=h=>hlv(h)<Math.max(...S.hown.map(hlv))/2?1.5:1;
 // 英雄印記：跟著這位英雄的進度慢慢拿，最多 25 點
 // 英雄等級每 5 級 1 點（10）＋ 無光通關一張地圖 1 點（5）＋ 最高通關光譜每級 1 點（10）
 export const imp=h=>S.imp[h]||(S.imp[h]={});

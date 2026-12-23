@@ -21,7 +21,7 @@ function buy() {
 it.skipIf(!process.env.TUNE_RUN)('campaign', () => {
   const out = []; const MAX = Number(process.env.RUNS || 40);
   for (let k = 0; k < Number(process.env.SEED || 0) * 7919; k++) Math.random();
-  for (const h of (process.env.HEROES || 'ash,twin,blood').split(',')) {
+  for (const h of (process.env.HEROES || 'lamp,ash,twin,blood').split(',')) {
     S = JSON.parse(JSON.stringify(FRESH)); S.hero = h;
     const log = []; let m = 1, tries = 0;
     for (let run = 1; run <= MAX && m <= MAPN; run++) {

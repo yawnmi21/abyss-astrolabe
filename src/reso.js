@@ -15,7 +15,10 @@ export const RESO=[
 export const RT=[3,5,7];
 const hits=(r,id)=>{const t=(SK[id]||SU[id]).tags;return!!t&&r.tags.some(x=>t.includes(x))};
 // 每種共鳴目前幾顆；多算 extra 這顆（選卡時預覽用）
-export const resoN=(slots,extra)=>RESO.map(r=>slots.reduce((n,s)=>n+hits(r,s.id)+s.sup.filter(u=>hits(r,u)).length,0)+(extra&&hits(r,extra)?1:0));
+export const topOf=n=>n.indexOf(Math.max(...n));
+// 提燈人「拾星」：顆數最多的多算；「獨明」只留最多的那種
+export function resoN(slots,extra){const n=cnt(slots,extra);if(S.hero!=='lamp')return n;const i=topOf(n);if(n[i])n[i]+=1+(P.lamp_top||0);return P.f_only?n.map((x,j)=>j===i?x:0):n}
+const cnt=(slots,extra)=>RESO.map(r=>slots.reduce((n,s)=>n+hits(r,s.id)+s.sup.filter(u=>hits(r,u)).length,0)+(extra&&hits(r,extra)?1:0));
 export const resoLv=n=>RT.filter(t=>n>=t).length;
 // 輔助升星：同一格拿到 2 顆升 2 星、4 顆升 3 星
 export const COPY=4,STARF=[0,1,1.5,2];

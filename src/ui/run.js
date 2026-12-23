@@ -1,6 +1,6 @@
 'use strict';
 import '../state.js';
-import { ENC, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, leaveEnc, openBox, resoAfter, starable, supTo, embCap, flushOffers, hooks, phLen, pickSk, freeRR, rerollSk, rrCost, setArena, sockets, startRun, swapSlot, toast, xpNeed, zone } from '../game.js';
+import { LAMP, lampN, ENC, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, leaveEnc, openBox, resoAfter, starable, supTo, embCap, flushOffers, hooks, phLen, pickSk, freeRR, rerollSk, rrCost, setArena, sockets, startRun, swapSlot, toast, xpNeed, zone } from '../game.js';
 import { fav, hlv, save, spdList, unl } from '../save.js';
 import { BAN, HE, PACT, PACT_MAX, SK, SU } from '../skills.js';
 import { abMax } from '../tree.js';
@@ -112,6 +112,7 @@ export function drawRun(rdt){
  cx.globalCompositeOperation='lighter';
  for(const f of G.Fx){f.t+=rdt;const k=f.t/f.l,a=Math.max(0,1-k);cx.globalAlpha=a;cx.strokeStyle=f.c;
   if(f.k==='line'){cx.lineWidth=7/sc;cx.globalAlpha=a*0.35;jag(f.pts,30);cx.stroke();cx.globalAlpha=a;cx.lineWidth=2/sc;cx.strokeStyle='#eaf6ff';jag(f.pts,22);cx.stroke();for(const[x,y]of f.pts)gl(f.c,x,y,16,a)}
+  else if(f.k==='ray'){cx.globalAlpha=a*0.22;cx.fillStyle=f.c;cx.beginPath();cx.moveTo(f.x,f.y);cx.arc(f.x,f.y,f.r,f.a0-0.09,f.a0+0.03);cx.closePath();cx.fill()}
   else if(f.k==='arc'){cx.lineWidth=(14*a+2)/sc;cx.beginPath();cx.arc(f.x,f.y,f.r*(0.75+0.25*k),f.a0??0,f.a1??7);cx.stroke();cx.lineWidth=2/sc;if(f.a0==null)for(let i=0;i<8;i++){const an=i*0.785+k*2.4;cx.beginPath();cx.arc(f.x,f.y,f.r*0.9,an,an+0.5);cx.stroke()}}
   else if(f.k==='portal'){cx.lineWidth=3/sc;cx.setLineDash([6,6]);cx.beginPath();cx.arc(f.x,f.y,f.r*(1-k*0.7),k*6,k*6+6.28);cx.stroke();cx.setLineDash([]);gl(f.c,f.x,f.y,f.r*(1-k*0.5),a*0.6)}
   else if(f.k==='pop'){gl(f.c,f.x,f.y,f.r*(0.6+k),a*0.8);cx.lineWidth=2/sc;cx.beginPath();cx.arc(f.x,f.y,f.r*(0.4+k*1.1),0,7);cx.stroke()}
@@ -142,6 +143,7 @@ export function hud(){
  $('hpb').firstChild.style.width=Math.max(0,G.hp/G.mhp*100)+'%';$('hpb').lastChild.textContent=`${fmt(Math.max(0,G.hp))} / ${fmt(G.mhp)}${G.sh>=1?` +${fmt(G.sh)}`:''}`;
  $('xpb').firstChild.style.width=(G.xp/xpNeed(G.lv)*100)+'%';
  const sub=[];
+ if(S.hero==='lamp')sub.push(`<span style="color:#ffd60a">燈火 ${lampN()}/${LAMP}</span>`);
  if(S.hero==='ash')sub.push(P.f_ever?'<b style="color:#ff9f0a">長明</b>':G.burn?`<b style="color:#ff9f0a">焚身 ${Math.ceil(G.burn)}</b>`:`餘燼 ${G.emb}/${embCap()}`);
  if(S.hero==='blood')sub.push(`<span style="color:#ff375f">血誓 ${Math.floor(G.bst||0)}</span>`);
  if(S.hero==='twin')sub.push(P.f_sun?'☀ 永晝':P.f_moon?'☾ 永夜':G.sunOn&&G.moonOn?'日月同輝':(G.sunOn?'☀ 日相 ':'☾ 月相 ')+Math.ceil(phLen()-(G.pt||0)));
@@ -180,6 +182,7 @@ function need(H,m,t){const c=mc(H),o=[];
 function resHtml(){
  const L=LAST,mp=MAPS[L.m],w=L.win,ex=[];
  if(w&&w.got.length)ex.push(`<span style="color:#30d158">首通 ${w.got.join('、')}</span>`);if(w&&w.open.length)ex.push(`<span style="color:#5ac8fa">開放 ${w.open.join('、')}</span>`);
+ if(w&&w.nh.length)ex.push(`<span style="color:#ffd60a">${w.nh.map(k=>`${HE[k].nm} 可以帶回 · ${HE[k].un[1].toLocaleString()} 碎片`).join('、')}</span>`);
  if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.dkU&&L.dkU.up)ex.push(`<span style="color:#ff9f0a">星譜 ${L.dkU.i+1} 升到 Lv ${L.dkU.lv}</span>`);if(L.gl&&L.gl.length)ex.push(`<span style="color:#5ac8fa">星核 ${L.gl.join('、')}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.tp>0)ex.push(`<span style="color:#6cf2a0">天賦點 +${L.tp}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
  const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`歸墟之下 · 第 ${L.layer} 層${L.pn?` · 契約 ${L.pn}`:''}${L.ab||L.abp?' · 新紀錄':''}`;
  return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':L.quit?'撤離':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>

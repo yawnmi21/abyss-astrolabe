@@ -1,0 +1,66 @@
+// 英雄解鎖、追趕、舊存檔，和提燈人的機制
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { hooks, endRun, mapClear, newSlot, recalc, spawn, startRun, step, takeCard } from '../src/game.js';
+import { buyHero, chase, hown } from '../src/save.js';
+import { HE } from '../src/skills.js';
+import { N } from '../src/tree.js';
+import { resoN } from '../src/reso.js';
+import { STORY, STORY_ORDER } from '../src/story.js';
+import { rHero } from '../src/ui/hero.js';
+hooks.showOv = () => {};
+const at = (hk, hr, hb = 0) => N.find(n => n.hk === hk && n.hr === hr && (n.hb || 0) === hb).id;
+const route = hr => [at('a', hr), at('b', hr), at('c', hr), at('f', hr)];
+beforeEach(() => { S.hero = 'lamp'; S.hown = ['lamp']; S.mc = {}; S.hxp = { lamp: 1490 }; S.tal = {}; S.imp = {}; S.meta = {}; S.shards = 0; S.unl = []; S.abyss = {}; S.fc = {}; G = null; });
+const go = ids => { S.tal = { lamp: ids }; G = null; startRun(1); G.silent = G.still = true; };
+const put = (...a) => { G.slots = a.map(([id, sup]) => Object.assign(newSlot(id), { sup })); recalc(); };
+describe('解鎖英雄', () => {
+  it('要先通關地圖、再花碎片；兩個條件缺一不可，不會重複扣', () => {
+    S.shards = 1000; expect(buyHero('ash')).toBe(false); S.mc = { lamp: [0, 0, -1, -1, -1, -1] }; S.shards = 299; expect(buyHero('ash')).toBe(false);
+    S.shards = 1000; expect(buyHero('ash')).toBe(true); expect(S.shards).toBe(700); expect(hown('ash')).toBe(true); expect(buyHero('ash')).toBe(false); expect(S.shards).toBe(700); expect(S.sq).toContain('h_ash');
+  });
+  it('每位都有圖示、星誌；地圖由淺到深、越後面越貴', () => {
+    const l = Object.entries(HE).filter(([, h]) => h.un); expect(l.length).toBe(Object.keys(HE).length - 1);
+    for (const [k] of l) { expect(STORY['h_' + k]).toBeTruthy(); expect(STORY_ORDER).toContain('h_' + k); }
+    const u = l.map(([, h]) => h.un); expect(u).toEqual([...u].sort((a, b) => a[0] - b[0])); expect(u).toEqual([...u].sort((a, b) => a[1] - b[1]));
+  });
+  it('第一次通關地圖時，結算提示可以帶回誰；第二次不提示', () => {
+    go([]); mapClear(); expect(LAST.win.nh).toEqual(['ash']); go([]); mapClear(); expect(LAST.win.nh).toEqual([]);
+  });
+  it('英雄頁：沒帶回的不能選，條件夠了才能按', () => {
+    const b = s => document.querySelector(`#he [data-${s}]`); rHero(); expect(b('hero="ash"')).toBeNull(); expect(b('buy="ash"').disabled).toBe(true);
+    S.shards = 300; S.mc = { lamp: [0, 0, -1, -1, -1, -1] }; rHero(); b('buy="ash"').click(); document.querySelector('.dlg .btn:last-child').click(); expect(hown('ash')).toBe(true); expect(b('hero="ash"')).not.toBeNull();
+  });
+  it('追趕：不到最高那位一半等級，英雄經驗 ×1.5', () => {
+    S.hown = ['lamp', 'ash']; expect(chase('lamp')).toBe(1); expect(chase('ash')).toBe(1.5); S.hxp.ash = 278; expect(chase('ash')).toBe(1);
+    S.hxp.ash = 0; S.hero = 'ash'; G = null; startRun(1); G.t = 60; endRun(); expect(S.hxp.ash).toBeCloseTo(1.1 * 1.5);
+  });
+  it('舊存檔保留原本三位和正在用的英雄；新帳號只有提燈人', async () => {
+    const load = async o => { localStorage.setItem('abyss-astro-p1', JSON.stringify(o)); vi.resetModules(); await import('../src/save.js'); return S; }, keep = S, kp = P;
+    let s = await load({ hero: 'blood', runs: 12, story: [] }); expect(s.hown).toEqual(['lamp', 'ash', 'twin', 'blood']); expect(s.hero).toBe('blood'); expect(s.story).toContain('h_twin');
+    s = await load({}); expect(s.hown).toEqual(['lamp']); expect(s.hero).toBe('lamp'); expect(s.sq).toEqual(['i']);
+    s = await load({ hero: 'ash', runs: 0 }); expect(s.hero).toBe('lamp'); localStorage.clear(); S = keep; P = kp;
+  });
+});
+describe('提燈人', () => {
+  it('燈火：拿寶石才算，升級卡不算', () => {
+    go([]); step(1 / 60); expect(G.hm).toBeCloseTo(1); S.unl = ['nova', 'wide']; G.slotN = 3; takeCard({ k: 'sk', id: 'nova' }); takeCard({ k: 'su', id: 'wide' }); takeCard({ k: 'up', id: 'nova' }); expect(G.gem).toBe(2); step(1 / 60); expect(G.hm).toBeCloseTo(1.08); G.gem = 99; step(1 / 60); expect(G.hm).toBeCloseTo(1.6);
+  });
+  it('拾星：最多的共鳴多算 1 顆；換英雄就沒有', () => {
+    go([]); put(['homing', ['pierce', 'split']]); const a = resoN(G.slots); S.hero = 'ash'; const b = resoN(G.slots); S.hero = 'lamp'; expect(Math.max(...a)).toBe(Math.max(...b) + 1); expect(a.filter((x, i) => x !== b[i]).length).toBe(1);
+  });
+  it('專精：跟著顆數最多的共鳴走', () => { go([]); expect(G.slots[0].lv).toBe(3); put(['nova', ['chill']]); expect(newSlot('icelance').lv).toBe(newSlot('fireball').lv + 2); });
+  it('回光：每層一次；不滅燈改成每 30 秒', () => {
+    const low = () => { G.hp = G.mhp * 0.2; step(1 / 60); return G.hp / G.mhp > 0.4; };
+    go([]); expect(low()).toBe(true); expect(low()).toBe(false); G.L++; expect(low()).toBe(true);
+    go(route(2)); expect(low()).toBe(true); expect(low()).toBe(false); G.t += 31; expect(low()).toBe(true); step(1 / 60); expect(G.hm).toBeCloseTo(1.3);
+  });
+  it('獨明只留最多的共鳴，每顆 +6%；群星每種生效的 ×1.08', () => {
+    go(route(0)); put(['homing', ['pierce', 'split']]); const n = resoN(G.slots); expect(n.filter(x => x).length).toBe(1); const k = P.x_dmg; expect(k / (1 + 0.06 * Math.max(...n))).toBeCloseTo(1);
+    go(route(1)); put(['homing', ['pierce', 'split']]); const c = resoN(G.slots).filter(x => x >= 3).length; expect(c).toBeGreaterThan(0); expect(P.x_dmg).toBeCloseTo(1.08 ** c);
+  });
+  it('燈塔：一圈內每名敵人各中一次', () => {
+    S.abyss.lamp = 25; go([N.find(n => n.hk === 'w').id]); G.awT = 7.99; G.slots[0].cd = 1e9; G.eliteT = 1e9;
+    G.E = []; G.spawnAcc = -1e9; G.god = true; const es = [0.1, 1.7, 3, 4.4, 6.2].map(a => { const e = spawn('tank'); e.x = Math.cos(a) * 200; e.y = Math.sin(a) * 200; e.hp = e.mhp = 1e9; e.spd = e.dr = e.reg = 0; e.n = 0; e.last = e.hp; return e; });
+    for (let i = 0; i < 90; i++) { step(1 / 60); for (const e of es) { if (e.hp < e.last - 1) e.n++; e.last = e.hp; } } expect(G.swp).toBeNull(); expect(es.map(e => e.n)).toEqual([1, 1, 1, 1, 1]);
+  });
+});
