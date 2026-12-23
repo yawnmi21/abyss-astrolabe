@@ -8,8 +8,8 @@ import { N, bfsPath, blocked } from './tree.js';
 // 天賦永久保留：S.tal[英雄] 是已點亮的節點（依點亮順序），藍圖（route）只是規劃
 // 等級給的點：開局 1 點，每級 1 點，逢 5 的倍數那一級 2 點
 export const lvPts=l=>1+l+Math.floor(l/5);
-// 額外點：無光通關地圖各 2、每級光譜 1、每級光譜的超深淵帶再 1、歸墟第 20～40 層每 5 層 1
-export const extraPts=h=>{const c=mc(h).slice(1);let n=c.filter(x=>x>=0).length*2+Math.max(0,...c)+Math.max(0,c[4]);for(let L=20;L<=40;L+=5)if(abBest(h)>=L)n++;return n};
+// 額外點：無光通關地圖各 2、每級光譜 1、每級光譜的超深淵帶再 1、歸墟第 20 層起每 5 層 1
+export const extraPts=h=>{const c=mc(h).slice(1);let n=c.filter(x=>x>=0).length*2+Math.max(0,...c)+Math.max(0,c[4]);return n+Math.max(0,Math.floor(abBest(h)/5)-3)};
 export const talPts=h=>lvPts(hlv(h))+extraPts(h);
 export const freePts=h=>Math.max(0,talPts(h)-lit(h).length);
 // 依序重新接起來：接不上或條件不符的節點會被去掉

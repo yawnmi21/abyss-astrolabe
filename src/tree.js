@@ -2,7 +2,7 @@
 import './state.js';
 import { ML, imp, ringCap } from './save.js';
 import { abBest, mapDone } from './maps.js';
-import { COND, ENTRY, FIXK, KS2, MIX, NOTE, ROLE, STARU } from './notes.js';
+import { COND, ENTRY, FIXK, FORMT, KS2, MIX, NOTE, ROLE, STARU } from './notes.js';
 import { SEC, W8, secAng } from './sectors.js';
 import { HE, REF_MAX, SK, SU } from './skills.js';
 import { descStat } from './text.js';
@@ -205,6 +205,12 @@ export const ndesc=(n,hero)=>{
  return a};
 export const resPct=()=>60+4*ML('res');
 
+// 篩選：這個節點（或它的星座、選項）跟標籤的關係。1 產生、2 收益、3 兩者都有
+export function tagOf(n,t){
+ if(n.t==='small'||n.t==='star')return 0;
+ const ks=[...n.st,...(n.opts||[]).flatMap(o=>o[1]),...(n.cl!=null&&CL[n.cl].c===n.id?CL[n.cl].st:[])].filter(([,v])=>v>0).map(([k])=>k);
+ const F=FORMT[t];if(F)return ks.some(k=>F.slice(1).includes(k)||k==='dmg_'+F[0]||k==='tlv_'+F[0]||k==='tsk_'+F[0])?2:0;
+ const[p,g]=ROLE[t];return(ks.some(k=>p.includes(k))?1:0)+(ks.some(k=>g.includes(k))?2:0)}
 export function bfsPath(src,target){
  if(src.has(target))return[];
  const prev=new Int32Array(N.length).fill(-2);const q=[];

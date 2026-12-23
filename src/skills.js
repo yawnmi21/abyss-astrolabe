@@ -287,23 +287,24 @@ export const FREE_RR=2,RR_COST=[10,20,40],BAN=5;
 export const SLOT_LV=[3,8,15,24,34],GEM_LV=5;
 // s 是效果名稱，d(等級) 是數值
 // 局外升級（星塵）：通用的傷害、生命只佔一部分，其他都是放大天賦樹
-const tc=l=>Math.round(15+10*Math.pow(l,1.5));
-// 傷害與生命的強化沒有上限；20 級後每級再貴 12%，形成軟牆
+const tc=l=>Math.round((15+10*Math.pow(l,1.5))*Math.pow(1.12,Math.max(0,l-10)));
+// 數值類強化沒有上限，後段每級再貴 12% 形成軟牆；機率、時數、共鳴孔 100% 這類到頂就停
 const mc20=l=>Math.round((6+4*Math.pow(l,1.6))*Math.pow(1.12,Math.max(0,l-20)));
 export const META=[
  {id:'dmg',nm:'星辰之力',s:'傷害',d:v=>`×${Math.pow(1.05,v).toFixed(2)}`,max:Infinity,c:mc20},
  {id:'hp',nm:'不朽之軀',s:'最大生命',d:v=>`×${Math.pow(1.05,v).toFixed(2)}`,max:Infinity,c:mc20},
- {id:'tsm',nm:'星路',s:'星軌與星座星效果',d:v=>`+${v*5}%`,max:10,c:tc},
- {id:'tcl',nm:'星座共鳴',s:'星座點滿獎勵',d:v=>`+${v*10}%`,max:10,c:tc},
+ {id:'tsm',nm:'星路',s:'星軌與星座星效果',d:v=>`+${v*5}%`,max:Infinity,c:tc},
+ {id:'tcl',nm:'星座共鳴',s:'星座點滿獎勵',d:v=>`+${v*10}%`,max:Infinity,c:tc},
  {id:'res',nm:'共鳴增幅',s:'共鳴孔輔助效果',d:v=>`${60+v*4}%`,max:10,c:tc},
  {id:'xp',nm:'星辰智慧',s:'經驗',d:v=>`+${v*10}%`,max:5,c:l=>Math.round(10+8*Math.pow(l,1.5))},
- {id:'shard',nm:'聚晶',s:'碎片',d:v=>`+${v*10}%`,max:10,c:l=>6+5*l*l},
+ {id:'shard',nm:'聚晶',s:'碎片',d:v=>`+${v*10}%`,max:Infinity,c:l=>6+5*l*l},
  {id:'drop',nm:'天恩',s:'首領多一張寶石的機率',d:v=>`+${v*5}%`,max:6,c:l=>15+12*l*l},
  {id:'idle',nm:'星核共振',s:'離線收益上限',d:v=>`${v*2} 小時`,max:4,c:l=>20+30*l*l},
 ];
 // 星核：每次刷新最深紀錄（第 3 層起）得到一個還沒有的星核，也可以用星塵鑄造
 export const forgeCost=n=>40*(n+1);
-export const REF_MAX=5,refCost=l=>400*(l+1);
+// 精煉沒有上限；到 REF_MAX 級有星輝加成，之後每級再貴 35%
+export const REF_MAX=5,refCost=l=>Math.round(400*(l+1)*Math.pow(1.35,Math.max(0,l-REF_MAX+1)));
 // 深淵契約：歸墟之下出發前自選，最多 5 條；每條獎勵 +25%、首領多掉 1 個星核材料
 export const PACT=[['怪物生命 +60%','hp',.6],['怪物傷害 +40%','dmg',.4],['怪物移動速度 +25%','spd',.25],['精英怪多一倍','elite',1],['遠程怪大量增加','rng',.15],['自爆怪大量增加','bomb',.12],['首領生命 ×2','boss',1],['無法回復生命，換層才回滿','noheal',1]],PACT_MAX=5;
 export const MODS=[['怪物移動速度 +10%','spd',.1],['遠程怪增加','rng',.05],['精英出現頻率 +25%','elite',.25],['怪物生命 +20%','hp',.2],['怪物傷害 +15%','dmg',.15],['自爆怪增加','bomb',.04],['怪物數量 +15%','cnt',.15]];

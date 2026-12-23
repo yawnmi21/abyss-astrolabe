@@ -83,3 +83,5 @@ export const ROLE={
  召喚物:[['minion','mn_grow'],['mn_self','mn_dr','mn_heal','mn_burst','mn_bld','mn_boss','mn_spd','mn_crit']],
  冷卻:[['cdr','cd_pulse','elk_cd','mob_cd','echo','trig_cd'],['cv_cdr','cast_ramp','ring4']],
 };
+// 天賦樹的篩選：狀態分「產生、收益」，技能形態只看相關
+export const FORMT={近戰環:['ring','bld_ring','ring4','ksf_ring','ks_blades','ksa0','near','x_near'],投射物:['proj','proj','pierce','projdmg','x_proj','pierce_ramp','kill_shot','ksf_proj','ks_onearrow','ksa1'],區域:['area','area'],軌道:['orbit','orb_bonus'],連鎖:['chain','chain'],光環:['aura','aura_r','aura_dr','ksf_aura'],詛咒:['curse','curse_eff','cu_dmg','cu_heal','ksf_curse'],觸發:['trig','trig_ch','trig_cd','ksf_trig']};

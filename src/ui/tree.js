@@ -4,11 +4,13 @@ import { imp, impCap, impUsed, lit, ringCap, route, save, setRoute } from '../sa
 import { mapDone } from '../maps.js';
 import { SKK, SU, SUK } from '../skills.js';
 import { unl } from '../save.js';
-import { autoImp, autoRes, recommend } from '../game.js';
+import { starters } from '../game.js';
+import { FORMT, ROLE } from '../notes.js';
+import { GOAL_MAX, solve } from '../route.js';
 import { freePts, keepValid, lightTo, lightUp, optCost, refund, refundOf, resetAll, resetCost, swap, swapOf, syncRun, talPts } from '../talent.js';
 import { SEC, W8, secAng } from '../sectors.js';
 import { descStat } from '../text.js';
-import { BAND, CL, EDGES, MUT, N, ORB, RING_WHY, TR, TYN, abMax, bfsPath, blockWhy, kAlt, kOf, ndesc, optLock, optsOf, clOf, lumOf, lumSel, resPct } from '../tree.js';
+import { BAND, CL, EDGES, MUT, N, ORB, RING_WHY, TR, TYN, abMax, bfsPath, blockWhy, kAlt, kOf, ndesc, optLock, optsOf, clOf, lumOf, lumSel, resPct, tagOf } from '../tree.js';
 import { AFF, GLYPH, IMPT, IMP_HERO, KSA, LUMB, LUMT, SECAFF, glyphR, holeMul } from '../talents.js';
 import { recalc } from '../game.js';
 import { fit } from './run.js';
@@ -16,10 +18,15 @@ import { $, artImg } from '../util.js';
 
 // ================= 天賦樹畫面 =================
 export const tc=$('tc'),tx=tc.getContext('2d');
-export const TV={x:0,y:0,z:0.2,sel:-1,q:''};treeDirty=true;
+export const TV={x:0,y:0,z:0.2,sel:-1,q:'',tag:'',goals:[],pv:[],gk:''};treeDirty=true;
 export const curAlloc=()=>new Set([0,...lit(S.hero)]);
 // 藍圖的範圍：核心＋藍圖上的節點；已點亮的都在藍圖裡時，點亮就不用先換藍圖
 const plan=()=>new Set([0,...route()]),inPlan=()=>{const p=plan();return lit(S.hero).every(i=>p.has(i))};
+// 目標：連到全部目標最省點的走法，算好放在 TV.pv；換英雄或換藍圖就清掉
+const base0=()=>route().length?plan():curAlloc();
+function setGoals(g){TV.goals=g;TV.gk=S.hero+(S.rsel[S.hero]||0);TV.pv=g.length?solve(base0(),g)||[]:[];treeDirty=true}
+const goals=()=>{if(TV.goals.length&&TV.gk!==S.hero+(S.rsel[S.hero]||0))setGoals([]);return TV.goals};
+const START_N=8;// 點亮不到 8 點時，圈出適合的起步天賦
 export function star(ctx,x,y,r,n,inner){ctx.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,rr=i%2?r*inner:r;i?ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):ctx.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath()}
 export const LBP={key:4,gate:3,res:3,hero:3,mu:3,fork:3,mast:3,glyph:3,note:2,conv:2,prism:2,worm:1};
 export const TYC={res:'#64d2ff',hero:'#ffd60a',mast:'#6cf2a0',glyph:'#5ac8fa',conv:'#ff7a45',fork:'#ff9f0a',mu:'#bf5af2',aura:'#ffd60a',prism:'#ffffff',grow:'#6cf2a0',tide:'#64d2ff',edge:'#ff453a',meteor:'#ffd60a',worm:'#e040fb'};
@@ -41,7 +48,7 @@ export function drawTree(){
  // 每個扇區一團色雲（外圈大而淡、內圈小而亮），再撒上浮游光點
  SEC.forEach((s,i)=>{const a=secAng(i);for(const[d,R,al]of[[1150,1150,'16'],[900,520,'12']]){const x=Math.cos(a)*d,y=Math.sin(a)*d,g=tx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,s.c+al);g.addColorStop(1,s.c+'00');tx.fillStyle=g;tx.beginPath();tx.arc(x,y,R,0,7);tx.fill()}});
  for(const[x,y,r,a]of DUST){tx.fillStyle=`rgba(159,255,250,${a})`;tx.beginPath();tx.arc(x,y,Math.max(r,0.8/z),0,7);tx.fill()}
- const al=curAlloc(),rt=route(),qs=new Set(rt),ps=new Set([...al,...rt]);
+ const al=curAlloc(),rt=route(),gls=new Set(goals()),qs=new Set([...rt,...TV.pv]),sts=new Set(al.size<=START_N&&!TV.tag&&!TV.q&&!gls.size?starters(S.hero):[]),ps=new Set([...al,...rt]);
  const minx=TV.x-w/2/z-40,maxx=TV.x+w/2/z+40,miny=TV.y-h/2/z-40,maxy=TV.y+h/2/z+40;
  const vis=n=>n.x>minx&&n.x<maxx&&n.y>miny&&n.y<maxy;
  const pass=(f,c,lw)=>{tx.strokeStyle=c;tx.lineWidth=lw;tx.beginPath();for(const[a,b]of EDGES){const A=N[a],B=N[b];if(A.t==='worm'&&B.t==='worm')continue;if(!vis(A)&&!vis(B))continue;if(!f(a,b))continue;tx.moveTo(A.x,A.y);if(A.rk!=null&&A.rk===B.rk){const p=Math.atan2(A.y,A.x),q=Math.atan2(B.y,B.x);tx.arc(0,0,TR[A.rk],p,q,Math.sin(q-p)<0)}else tx.lineTo(B.x,B.y)}tx.stroke()};
@@ -99,7 +106,11 @@ export function drawTree(){
    if(gly){tx.fillStyle=on?'#000':'#5ac8fa';tx.font='bold 11px sans-serif';tx.fillText('孔',n.x,n.y+1)}}
   else if(n.t==='root'){tx.fillStyle='#04040a';tx.strokeStyle=col;tx.lineWidth=2;tx.beginPath();tx.arc(n.x,n.y,8,0,7);tx.fill();tx.stroke()}
   else{const g=tx.createRadialGradient(0,0,0,0,0,44);g.addColorStop(0,'#fff');g.addColorStop(0.35,'rgba(200,255,250,.7)');g.addColorStop(1,'rgba(95,242,230,0)');tx.fillStyle=g;tx.beginPath();tx.arc(0,0,40,0,7);tx.fill()}
-  if(q&&!lockedN(n)&&(n.n.includes(q)||ndesc(n).some(s=>s.includes(q)))){tx.strokeStyle='#ff375f';tx.lineWidth=3/z;tx.beginPath();tx.arc(n.x,n.y,26,0,7);tx.stroke()}
+  const mark=(c,r,d)=>{tx.strokeStyle=c;tx.lineWidth=Math.max(2.5,2/z);if(d)tx.setLineDash([7,5]);tx.beginPath();tx.arc(n.x,n.y,r,0,7);tx.stroke();tx.setLineDash([])};
+  if(sts.has(n.id))mark('#64d2ff',30,1);
+  if(TV.tag&&!lockedN(n)){const k=tagOf(n,TV.tag);if(k&1)mark('#30d158',27);if(k&2)mark('#ff9f0a',k&1?33:27)}
+  if(gls.has(n.id)){mark('#fff',30);mark('#ffd60a',35)}
+  if(q&&!lockedN(n)&&(n.n.includes(q)||ndesc(n).some(s=>s.includes(q))||n.cl!=null&&CL[n.cl].c===n.id&&CL[n.cl].st.some(([k,v])=>descStat(k,v).includes(q)))){tx.strokeStyle='#ff375f';tx.lineWidth=3/z;tx.beginPath();tx.arc(n.x,n.y,26,0,7);tx.stroke()}
   const ist=imp(S.hero)[n.id];if(ist&&gly&&n.t!=='hero'){tx.fillStyle='#ffd60a';tx.font='bold 10px sans-serif';tx.fillText('★'.repeat(ist),n.x,n.y-(n.t==='small'||n.t==='star'?11:22))}
   if(n.id===TV.sel){tx.strokeStyle='#fff';tx.lineWidth=2/z;tx.beginPath();tx.arc(n.x,n.y,n.t==='small'||n.t==='star'?11:28,0,7);tx.stroke()}
   if(lbl&&LBP[n.t]&&!lockedN(n))labs.push(n);
@@ -124,11 +135,17 @@ const act=f=>()=>{f();save();syncRun();if(G&&!G.dead)recalc();treeDirty=true;tIn
 function rAct(){
  const el=$('tact'),h=S.hero,rt=route(),a=lit(h),ls=new Set(a),free=freePts(h),sw=swapOf();let t='',b='';
  if(TV.sel>=0){el.style.display='none';return}
- if(!rt.length)t=a.length?'這張藍圖是空的':'點一顆星規劃，或按推薦',b=a.length?'<button class="btn s p" data-a="copy">複製已點亮</button>':'';
+ const gs=goals();
+ if(gs.length)t=TV.pv.length?`${gs.length} 個目標 · 最少 ${TV.pv.length} 點`:'目標已在藍圖上',b=`<button class="btn s" data-a="nog">清除</button>${TV.pv.length?'<button class="btn s p" data-a="plan">排入藍圖</button>':''}`;
+ else if(TV.tag){let p=0,g=0;for(const n of N)if(!lockedN(n)){const k=tagOf(n,TV.tag);p+=k&1;g+=k>>1}t=FORMT[TV.tag]?`${TV.tag} <b style="color:#ff9f0a">${g} 處</b>`:`${TV.tag} · <b style="color:#30d158">產生 ${p}</b> · <b style="color:#ff9f0a">收益 ${g}</b>`;b='<button class="btn s" data-a="notag">清除</button>'}
+ else if(!rt.length)t=a.length?'這張藍圖是空的':'藍圈是適合起步的天賦',b=a.length?'<button class="btn s p" data-a="copy">複製已點亮</button>':'';
  else if(sw.n)t=`換成這張藍圖：退 ${sw.n} 點`,b=`<button class="btn s p" data-a="swap" ${S.dust<sw.cost?'disabled':''}>更換 · ${sw.cost?sw.cost+' 星塵':'免費'}</button>`;
- else{const left=rt.filter(i=>!ls.has(i)).length;t=left?`藍圖還有 ${left} 點沒點亮`:'藍圖已全部點亮';if(left&&free)b=`<button class="btn s p" data-a="lit">點亮 ${Math.min(left,free)} 點</button>`}
+ else{const left=rt.filter(i=>!ls.has(i)).length;t=left?`藍圖還有 ${left} 點沒點亮`:'藍圖已全部點亮';if(left)b=`<button class="btn s" data-a="unplan">清空規劃</button>`+(free?`<button class="btn s p" data-a="lit">點亮 ${Math.min(left,free)} 點</button>`:'')}
  el.style.display='flex';el.innerHTML=`<span>${t}</span>${b}`;
- const x=el.querySelector('button');if(x)x.onclick=act({copy:()=>setRoute([...a]),lit:lightUp,swap}[x.dataset.a]);
+ const F={copy:()=>setRoute([...a]),lit:lightUp,swap,nog:()=>setGoals([]),notag:()=>pickTag(''),unplan:()=>setRoute([...a]),
+  // 有些節點要先點夠數量（星門），排不進去的留在目標裡
+  plan:()=>{const r=keepValid([...(rt.length?rt:a),...TV.pv]),s=new Set(r),miss=gs.filter(i=>!s.has(i));setRoute(r);setGoals([]);if(miss.length)alert('還排不進去：'+miss.map(i=>`${N[i].n}（${blockWhy(new Set([0,...r]),i)||'前面的節點還沒開放'}）`).join('、'))}};
+ el.querySelectorAll('button').forEach(x=>x.onclick=act(F[x.dataset.a]));
 }
 // 外環（需星圖擴展）與蟲洞（需星圖擴展 3 級）未開放前看不到內容
 export const lockedN=n=>n.r>ringCap()||(n.t==='worm'&&!mapDone(4));
@@ -142,7 +159,7 @@ export function tInfo(){
  let st=al.has(n.id)?'已點亮':qi>=0?'在藍圖上':'',acts='';
  if(rf)acts=`<button class="btn s" id="trf" ${S.dust<rf.cost?'disabled':''}>退回 ${rf.n} 點 · ${rf.cost} 星塵</button>`;
  else if(n.id){if(!st)st=lp?`差 ${lp.length} 點`:pp?`離藍圖 ${pp.length} 點`:blockWhy(ps,n.id)||'無法到達';
-  if(lp)acts=`<button class="btn s p" id="tlit" ${free<lp.length?'disabled':''}>點亮 · ${lp.length} 點</button>`;if(pp)acts+='<button class="btn s" id="tadd">排入藍圖</button>';if(qi>=0)acts+='<button class="btn s" id="trm">移出藍圖</button>'}
+  if(lp)acts=`<button class="btn s p" id="tlit" ${free<lp.length?'disabled':''}>點亮 · ${lp.length} 點</button>`;if(goals().includes(n.id))acts+='<button class="btn s" id="tadd">取消目標</button>';else if(pp||n.t==='gate'&&qi<0)acts+=`<button class="btn s" id="tadd" ${TV.goals.length>=GOAL_MAX?'disabled':''}>${TV.goals.length>=GOAL_MAX?`目標最多 ${GOAL_MAX} 個`:'設為目標'}</button>`;if(qi>=0)acts+='<button class="btn s" id="trm">移出藍圖</button>'}
  const col=n.s<0?'#fff':n.t==='key'?'#ffd60a':SEC[n.s].c;
  let extra='';
  // 精通／星門：選一個效果
@@ -181,7 +198,7 @@ export function tInfo(){
  el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{const gs=S.gsock[h]||(S.gsock[h]={});if(b.dataset.gl)gs[n.id]=b.dataset.gl;else delete gs[n.id];live()});
  if($('tlit'))$('tlit').onclick=act(()=>lightTo(n.id));
  if($('trf'))$('trf').onclick=act(()=>refund(n.id));
- if($('tadd'))$('tadd').onclick=act(()=>{const p=bfsPath(plan(),n.id);if(p)route().push(...p)});
+ if($('tadd'))$('tadd').onclick=()=>{const g=goals();setGoals(g.includes(n.id)?g.filter(i=>i!==n.id):[...g,n.id]);close()};
  // 移出藍圖：接不上的後續節點一起移出
  if($('trm'))$('trm').onclick=act(()=>setRoute(keepValid(route().filter(i=>i!==n.id))));
  $('tx').onclick=close;
@@ -201,10 +218,13 @@ export function glyphText(g,lv){const G1=GLYPH[g];if(G1.hole)return`半徑 ${gly
  tc.addEventListener('pointerup',up);tc.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
  tc.addEventListener('wheel',e=>{e.preventDefault();const r=tc.getBoundingClientRect();const mx=e.clientX-r.left-r.width/2,my=e.clientY-r.top-r.height/2;const wx=TV.x+mx/TV.z,wy=TV.y+my/TV.z;TV.z=Math.max(0.06,Math.min(3,TV.z*Math.exp(-e.deltaY*0.0015)));TV.x=wx-mx/TV.z;TV.y=wy-my/TV.z;treeDirty=true},{passive:false});
 })();
+// 標籤篩選：10 種狀態與資源、8 種技能形態
+function pickTag(t){TV.tag=t;treeDirty=true;$('ttag').classList.toggle('p',!!t);$('tch').innerHTML=[...Object.keys(ROLE),...Object.keys(FORMT)].map(k=>`<button class="${k===t?'on':''}" data-tg="${k}">${k}</button>`).join('')}
+pickTag('');
+$('ttag').onclick=()=>{const c=$('tch');c.hidden=!c.hidden;$('ttag').setAttribute('aria-expanded',String(!c.hidden));if(c.hidden)pickTag('')};
+$('tch').onclick=e=>{const b=e.target.closest('[data-tg]');if(!b)return;const x=$('tch').scrollLeft;pickTag(b.dataset.tg===TV.tag?'':b.dataset.tg);$('tch').scrollLeft=x;if(TV.tag&&TV.z>0.3){TV.z=0.2;TV.x=TV.y=0}TV.sel=-1;tInfo()};
 $('tq').oninput=e=>{TV.q=e.target.value.trim();treeDirty=true};
 $('tcen').onclick=()=>{TV.x=0;TV.y=0;TV.z=0.2;treeDirty=true};
-$('trec').onclick=()=>{const h=S.hero;if(route().some(i=>!lit(h).includes(i))&&!confirm('用推薦藍圖取代這張藍圖？'))return;
- act(()=>{if(!impUsed(h))autoImp(h,[]);const r=recommend(h,Math.max(150,lit(h).length+40),lit(h));setRoute(r);if(!impUsed(h)||Object.keys(imp(h)).every(i=>N[i].t==='hero'))autoImp(h,r);if(!Object.keys(S.rsock[h]||{}).length)autoRes(h,r)})()};
 $('tclr').onclick=()=>{const h=S.hero,n=lit(h).length,c=resetCost(h,n);if(!n&&!route().length)return;
  if(S.dust<c){alert(`重置需要 ${c} 星塵`);return}
  if(confirm(n?`退回全部 ${n} 點，並清空這張藍圖。\n費用：${c?c+' 星塵':'第一次免費'}`:'清空這張藍圖？'))act(()=>{resetAll();setRoute([])})()};

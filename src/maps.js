@@ -19,7 +19,7 @@ export const abBest=h=>(S.abyss||{})[h]||0;
 export const abStarts=h=>{const b=abBest(h),o=[ABL];for(let L=20;L<=b-2;L+=5)o.push(L);return o};
 export const abNext=h=>{const s=abStarts(h),l=s[s.length-1];return l===ABL?20:l+5};
 export const abStart=h=>{const s=abStarts(h),v=(S.abS||{})[h];return s.includes(v)?v:s[s.length-1]};
-// 光譜等級：每級怪物生命 ×1.28、傷害 ×1.13、數量 +8%、速度 +3%，獎勵 +20%；並且多一條懲罰（往上累積）
+// 光譜等級：每級怪物生命 ×1.3、傷害 ×1.14、數量 +8%、速度 +3%，獎勵 +20%；並且多一條懲罰（往上累積）
 export const TIERS=[
  {k:'',nm:'無光',c:'#8e8e93'},
  {k:'Y',nm:'幽燼',c:'#9b7bb8',p:'疾行',d:'怪物移動速度再 +15%'},

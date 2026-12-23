@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import { CL, N } from '../src/tree.js';
 import { COND, FIXK, KS2, MIX, NOTE, ROLE } from '../src/notes.js';
-import { CAP, crowd, hit, hooks, kill, newSlot, recalc, spawn, startRun, step } from '../src/game.js';
+import { CAP, RMAX, crowd, hit, hooks, kill, newSlot, recalc, spawn, startRun, step } from '../src/game.js';
 import { ST } from '../src/text.js';
 hooks.showOv = () => {};
 const notes = N.filter(n => n.t === 'note'), byName = n => N.find(x => x.n === n).id;
@@ -72,7 +72,7 @@ describe('天賦機制', () => {
 });
 describe('敵人數量', () => {
   it('越深越多但有上限，少掉的數量換成強度', () => {
-    let p = 0; for (const d of [0, 2, 5, 10, 20, 40, 80]) { const [n, q] = crowd(d, 0, 0); expect(n).toBeGreaterThan(p); expect(n).toBeLessThan(11.01); expect(n * q).toBeCloseTo(1.6 + 1.2 * d); p = n; }
+    let p = 0; for (const d of [0, 2, 5, 10, 20, 40, 80]) { const [n, q] = crowd(d, 0, 0); expect(n).toBeGreaterThan(p); expect(n).toBeLessThan(RMAX + 0.01); expect(n * q).toBeCloseTo(1.6 + 1.2 * d); p = n; }
   });
   it('打不死敵人時，場上也不會超過上限', () => {
     setup(['slash']); G.god = 1; G.slots = []; G.d = 40; G.L = 41; for (let i = 0; i < 40 * 60; i++) { G.lt = 50; step(1 / 60); } expect(G.E.length).toBeLessThanOrEqual(CAP + 3); expect(Math.max(...G.E.map(e => e.mg || 0))).toBe(6);

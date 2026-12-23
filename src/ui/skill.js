@@ -4,7 +4,7 @@ import { whereUnl } from '../maps.js';
 import { recalc, sockets } from '../game.js';
 import { deck, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
-import { DECK_MAX, DECK_N, DECK_XP, REF_MAX, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, refCost } from '../skills.js';
+import { DECK_MAX, DECK_N, DECK_XP, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, refCost } from '../skills.js';
 import { RAR, TAGC, TAGN, descStat } from '../text.js';
 import { $, ico } from '../util.js';
 
@@ -58,12 +58,12 @@ export function openSheet(id){
  if(isM)compat=`可用輔助：${SUK.filter(k=>!SU[k].tags||SU[k].tags.some(t=>s.tags.includes(t))).filter(unl).map(k=>SU[k].nm).join('、')||'（尚未解鎖任何可用輔助）'}`;
  else compat=`可輔助：${s.tags?SKK.filter(k=>unl(k)&&s.tags.some(t=>SK[k].tags.includes(t))).map(k=>SK[k].nm).join('、')||'（還沒解鎖能搭配的主技能）':'全部主技能'}`;
  $('sheet').innerHTML=`<h4 class="r-${s.r}" style="color:${({c:'#fff',r:'#5ac8fa',l:'#ff9f0a'})[s.r]}">${u?s.nm:'未解鎖'}</h4><div class="ty">${isM?'主技能':'輔助技能'} · ${RAR[s.r]}${s.tags?' · '+s.tags.map(t=>TAGN[t]).join('、'):' · 通用'}</div>
-  <ul><li>${u?s.d:'解鎖：'+whereUnl(id)}</li>${u?`<li class="sub" style="display:list-item">${compat}</li>`:''}${!isM&&u?`<li>精煉 ${S.refine[id]||0}/${REF_MAX}（每級：主技能 +1 級）</li>`:''}</ul>
-  <div class="bt"><button class="btn s" id="sfav">${fav(id)?'取消偏好':'★ 設為偏好'}</button>${isM&&u?`<button class="btn s p" id="scraft" ${S.shards<SEAL_COST[s.r]?'disabled':''}>合成刻印（${SEAL_COST[s.r]}）</button>`:''}${!isM&&u&&(S.refine[id]||0)<REF_MAX?`<button class="btn s p" id="sref" ${S.shards<refCost(S.refine[id]||0)?'disabled':''}>精煉（${refCost(S.refine[id]||0)} 碎片）</button>`:''}<button class="btn s" id="sclose">關閉</button></div>`;
+  <ul><li>${u?s.d:'解鎖：'+whereUnl(id)}</li>${u?`<li class="sub" style="display:list-item">${compat}</li>`:''}${!isM&&u?`<li>精煉 ${S.refine[id]||0}（每級：主技能 +1 級）</li>`:''}</ul>
+  <div class="bt"><button class="btn s" id="sfav">${fav(id)?'取消偏好':'★ 設為偏好'}</button>${isM&&u?`<button class="btn s p" id="scraft" ${S.shards<SEAL_COST[s.r]?'disabled':''}>合成刻印（${SEAL_COST[s.r]}）</button>`:''}${!isM&&u?`<button class="btn s p" id="sref" ${S.shards<refCost(S.refine[id]||0)?'disabled':''}>精煉（${refCost(S.refine[id]||0)} 碎片）</button>`:''}<button class="btn s" id="sclose">關閉</button></div>`;
  $('sheet').style.display=$('sheetBg').style.display='block';
  $('sfav').onclick=()=>{S.fav=fav(id)?S.fav.filter(x=>x!==id):[...S.fav,id];save();rSkill();openSheet(id)};
  if($('scraft'))$('scraft').onclick=()=>{const c=SEAL_COST[s.r];if(S.shards>=c){S.shards-=c;S.seal[id]=(S.seal[id]||0)+1;save();rSkill();openSheet(id)}};
- if($('sref'))$('sref').onclick=()=>{const l=S.refine[id]||0,c=refCost(l);if(l>=REF_MAX||S.shards<c)return;S.shards-=c;S.refine[id]=l+1;save();if(G&&!G.dead)recalc();rSkill();openSheet(id)};
+ if($('sref'))$('sref').onclick=()=>{const l=S.refine[id]||0,c=refCost(l);if(S.shards<c)return;S.shards-=c;S.refine[id]=l+1;save();if(G&&!G.dead)recalc();rSkill();openSheet(id)};
  $('sclose').onclick=closeSheet;
 }
 export function closeSheet(){$('sheet').style.display=$('sheetBg').style.display='none'}

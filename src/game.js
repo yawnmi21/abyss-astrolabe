@@ -169,12 +169,12 @@ export function tick(s,c){if(G&&G.silent)return;const t=$('tick');const d=docume
 
 // 第 6 層後成長率放緩，讓有複利成長的配置追得上；之後靠深淵侵蝕收尾
 // 光譜每級的怪物生命與傷害倍率
-export const TH=1.28,TD=1.13;
+export const TH=1.3,TD=1.14;
 export const hpM=d=>Math.pow(1.55,d)*(1+0.25*Math.min(d,4));
 // 第 9 層（d=8）以後傷害成長放慢，不然超深淵帶和歸墟之下的傷害漲得比英雄快
 export const dmgM=d=>Math.pow(1.4,Math.min(d,8))*Math.pow(1.3,Math.max(0,d-8))*(1+0.2*Math.min(d,4));
 // 怪物數量有上限：每秒生成最多趨近 RMAX 隻，少生的部分折成每隻的強度（回傳 [每秒幾隻, 每隻抵幾隻]）
-export const CAP=130,RMAX=11;
+export const CAP=300,RMAX=24;
 export const crowd=(d,T,cnt)=>{const raw=(1.6+1.2*d)*(1+cnt)*Math.pow(1.08,T),n=RMAX*(1-Math.exp(-raw/RMAX));return[n,raw/n]};
 // 額外召出來的小怪（分裂、首領召喚）也算在上限內
 const adds=(n,k,x,y)=>{for(let i=0;i<n&&G.E.length<CAP;i++)spawn(k,x==null?x:x+(R()-.5)*40,y==null?y:y+(R()-.5)*40)};
@@ -410,6 +410,11 @@ export function recommend(hero,n,base=[]){
  }
  return out;
 }
+// 新手起步：離核心近、適合這位英雄的 6 個重要天賦，同一扇區最多 2 個
+export function starters(hero){
+ const tg=SK[HE[hero].sig].tags,D=new Map([[0,0]]),q=[0];for(const x of q)for(const y of N[x].adj)if(!D.has(y)){D.set(y,D.get(x)+1);q.push(y)}
+ const c=N.filter(n=>n.t==='note'&&n.r<=2&&D.get(n.id)<=8).map(n=>[n,3*nval(n.st,tg)+nval(CL[n.cl].st,tg)-D.get(n.id)+(n.s===HE[hero].sec?2:0)]).sort((a,b)=>b[1]-a[1]||a[0].id-b[0].id),k={};
+ return c.filter(([n])=>(k[n.s]=(k[n.s]||0)+1)<=2).slice(0,6).map(([n])=>n.id)}
 // 推薦印記：先喚醒本命節點，再把路線上的精通升到 3 星，剩下的輪流加在路線上的重要天賦、基石
 export function autoImp(hero,rt){
  rt=rt.slice(0,Math.max(20,talPts(hero)));// 還點不到的節點先不放
@@ -613,7 +618,7 @@ export function step(dt){
  const per=g.T>=8?60:90,surge=(g.t%per)>=per-(g.T>=8?25:30);if(surge&&!g.surge)toast('深淵潮','#ff453a',1);g.surge=surge;
  const[cr,cw]=crowd(g.d,g.T,g.mv.cnt);g.cw=cw;g.spawnAcc+=dt*cr*(surge?1+Math.min(1,(g.d/3)**2):1);
  // 場上滿了：新來的併進現有的敵人，變大變強，最多併 6 次
- while(g.spawnAcc>=1){g.spawnAcc--;if(g.E.length<CAP)spawn();else{const o=g.E[Math.floor(R()*g.E.length)];if(!o.k&&o.hp>0&&(o.mg||0)<6){const f=1/(1+(o.mg||0));o.mg=(o.mg||0)+1;o.hp+=o.mhp*f;o.mhp*=1+f;o.xp*=1+f;o.w*=1+f;o.dmg*=1.12;o.r+=1.5}}}
+ while(g.spawnAcc>=1){g.spawnAcc--;if(g.E.length<CAP)spawn();else{const o=g.E[Math.floor(R()*g.E.length)];if(!o.k&&o.hp>0&&(o.mg||0)<6){const f=1/(1+(o.mg||0));o.mg=(o.mg||0)+1;o.hp+=o.mhp*f;o.mhp*=1+f;o.xp*=1+f;o.w*=1+f;o.dmg*=1.12;o.r+=2.3}}}
  if((g.eliteT-=dt)<=0){g.eliteT=20/(1+g.mv.elite);spawn('elite')}
  if(g.Fx.length>220)g.Fx.splice(0,g.Fx.length-220);
  if(!g.still)heroMove(dt);
@@ -649,7 +654,7 @@ export function step(dt){
  const obs=[];for(const sl of g.slots)if(sl.ob)for(const o of sl.ob)obs.push(o);
  for(const b of g.Bo){if(stopT)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x*b.x+b.y*b.y<196){const v=b.dmg*(1-Math.min(60,P.rng_dr)/100);dmgIn+=v;cz.ranged+=v;b.dead=1}else for(const o of obs)if((o[0]-b.x)**2+(o[1]-b.y)**2<196){b.dead=1;break}}
  g.Bo=g.Bo.filter(b=>!b.dead&&!outA(g,b,0));
- for(const e of g.E){if(e.hp<=0)continue;around(e.x,e.y,e.r,o=>{if(o===e)return;const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||.01,ov=e.r+o.r-d;if(ov>0){const p=ov*0.25;e.x+=dx/d*p;e.y+=dy/d*p}});clampE(g,e,e.r)}
+ for(const e of g.E){if(e.hp<=0)continue;around(e.x,e.y,e.r,o=>{if(o===e)return;const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||.01,ov=e.r+o.r-d;if(ov>0){const p=ov*0.6;e.x+=dx/d*p;e.y+=dy/d*p}});clampE(g,e,e.r)}
  // 深淵侵蝕：第 20 層起
  const ero=Math.max(0,g.d-20);g.ero=ero;
  const red=armorRed(Math.max(0,P.armor+P.sur_arm*Math.min(25,sur)-ero*4));

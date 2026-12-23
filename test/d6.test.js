@@ -16,8 +16,8 @@ describe('D6 新技能', () => {
     for (const id of NEW) { const k = run((SK[id].pas && !['counter', 'frostarmor', 'vengeance'].includes(id)) || id === 'weak' || id === 'mark' ? ['slash', id] : [id]); expect(k, id).toBeGreaterThan(10); }
   });
   it('觸發技能比單帶環斬多殺', () => {
-    const base = run(['slash']);
-    for (const id of ['deathburst', 'critbolt', 'combo']) expect(run(['slash', id]), id).toBeGreaterThan(base);
+    const base = run(['slash'], [], 30, 6);// 夠深才清不完，比得出差別
+    for (const id of ['deathburst', 'critbolt', 'combo']) expect(run(['slash', id], [], 30, 6), id).toBeGreaterThan(base);
   });
   it('新輔助能插上而且不出錯', () => {
     for (const [id, u] of [['fireaura', 'empower'], ['fireaura', 'sanct'], ['rot', 'hex'], ['rot', 'doom'], ['counter', 'retal'], ['counter', 'reson']])

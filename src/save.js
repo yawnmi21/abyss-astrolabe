@@ -58,7 +58,7 @@ export const hlv=h=>lvInfo(h).lv;
 // 英雄印記：跟著這位英雄的進度慢慢拿，最多 25 點
 // 英雄等級每 5 級 1 點（10）＋ 無光通關一張地圖 1 點（5）＋ 最高通關光譜每級 1 點（10）
 export const imp=h=>S.imp[h]||(S.imp[h]={});
-export const impSrc=h=>{const c=mc(h).slice(1);return[Math.min(10,Math.floor(hlv(h)/5)),c.filter(x=>x>=0).length,Math.max(0,...c)]};
+export const impSrc=h=>{const c=mc(h).slice(1);return[Math.floor(hlv(h)/5),c.filter(x=>x>=0).length,Math.max(0,...c)]};
 export const impCap=h=>impSrc(h).reduce((a,b)=>a+b,0);
 export const impUsed=h=>Object.values(imp(h)).reduce((a,b)=>a+b,0);
 export const bestL=h=>S.best[h]||0;

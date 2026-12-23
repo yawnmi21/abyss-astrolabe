@@ -122,8 +122,9 @@ export const GLYPH = {
   abyss: { nm: '深淵', c: -1, base: ['layer_more', 4, 0.5], per: null, thr: [12, [['layer_hp', 5]]] },
   bulwark: { nm: '堡壘', c: 0, base: ['armor', 12, 2], per: ['armor', 0.6], thr: [10, [['x_taken', 0.8]]] },
 };
+// 星核沒有等級上限；影響半徑到 GLYPH_MAX 級為止（節點的鄰居表只算到這裡）
 export const GLYPH_MAX = 10;
-export const glyphR = l => 250 + 40 * Math.floor(l / 4);
+export const glyphR = l => 250 + 40 * Math.floor(Math.min(l, GLYPH_MAX) / 4);
 export const holeMul = l => 1.6 + 0.06 * l;
 
 // 精通的第 5 個選項：要在那個精通上放 1 星英雄印記才開放；大多會改變輔助技能的運作
@@ -140,7 +141,7 @@ export const MAST5 = [
 // 標籤星座：第 2 環第一座星座點滿給該標籤技能 +2 級，第 4 環第一座給 +1 輔助孔
 export const TAGCL = [['ring', 'phys'], ['proj', 'chain'], ['fire', 'light'], ['chaos', 'curse'], ['minion', 'minion'], ['aura', 'orbit'], ['dur', 'cold'], ['trig', 'inst']];
 // 星核升級改用星核材料（首領掉落）
-export const glyphMat = l => 2 * l + 1;
+export const glyphMat = l => Math.round((2 * l + 1) * Math.pow(1.2, Math.max(0, l - GLYPH_MAX + 1)));
 // 英雄印記：每個節點最多 3 星；本命節點喚醒一次要 2 點
 export const IMP_HERO = 2;
 export const IMPT = { small: 's', star: 's', root: 's', worm: 's', note: 'n', fork: 'n', prism: 'n', key: 'k', mast: 'm', hero: 'h' };
