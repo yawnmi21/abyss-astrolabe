@@ -1,6 +1,6 @@
 'use strict';
 import '../state.js';
-import { LAMP, lampN, ENC, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, leaveEnc, openBox, resoAfter, starable, supTo, embCap, flushOffers, hooks, phLen, pickSk, freeRR, rerollSk, rrCost, setArena, sockets, startRun, swapSlot, toast, xpNeed, zone } from '../game.js';
+import { LAMP, lampN, mareCap, mareN, ENC, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, leaveEnc, openBox, resoAfter, starable, supTo, embCap, flushOffers, hooks, phLen, pickSk, freeRR, rerollSk, rrCost, setArena, sockets, startRun, swapSlot, toast, xpNeed, zone } from '../game.js';
 import { fav, hlv, save, spdList, unl } from '../save.js';
 import { BAN, HE, PACT, PACT_MAX, SK, SU } from '../skills.js';
 import { abMax } from '../tree.js';
@@ -93,17 +93,19 @@ export function drawRun(rdt){
   if(e.cuT>G.t||e.rtT>G.t){cx.strokeStyle=e.cuT>G.t?'rgba(191,90,242,.8)':'rgba(126,224,129,.8)';cx.lineWidth=2/sc;cx.beginPath();cx.arc(e.x,e.y,r,0,7);cx.stroke()}
   if(e.mkT>G.t){const a=G.t*2;cx.strokeStyle='#f2f2f7';cx.lineWidth=2.5/sc;cx.beginPath();for(let k=0;k<4;k++){const b=a+k*Math.PI/2;cx.moveTo(e.x+Math.cos(b)*(r+2),e.y+Math.sin(b)*(r+2));cx.lineTo(e.x+Math.cos(b)*(r+10),e.y+Math.sin(b)*(r+10))}cx.stroke()}
   if(e.frz>G.t){cx.fillStyle='rgba(159,232,255,.35)';cx.beginPath();cx.arc(e.x,e.y,e.r+2,0,7);cx.fill()}
+  // 沉睡：淡藍罩子加一個 z
+  if(e.slp>G.t){cx.fillStyle='rgba(127,211,255,.28)';cx.beginPath();cx.arc(e.x,e.y,e.r+3,0,7);cx.fill();cx.fillStyle='#d8f1ff';cx.font='700 11px sans-serif';cx.fillText('z',e.x+e.r*0.6,e.y-e.r-3-3*Math.sin(G.t*3))}
   // 中毒：層數越多綠圈越粗
   if(e.psT>G.t){cx.strokeStyle='rgba(126,224,129,.7)';cx.lineWidth=(1+e.psN*0.35)/sc;cx.beginPath();cx.arc(e.x,e.y,e.r+4,0,7);cx.stroke()}}
  cx.globalCompositeOperation='lighter';for(const b of G.Bo)gl('#ff2d55',b.x,b.y,12,0.7);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
  cx.lineWidth=1.6/sc;cx.strokeStyle='#ff2d55';cx.fillStyle='#1a0006';for(const b of G.Bo){cx.beginPath();cx.arc(b.x,b.y,4.5,0,7);cx.fill();cx.stroke()}
- cx.strokeStyle='#fff';cx.lineWidth=1.2/sc;for(const m of G.Mn){cx.fillStyle=m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:'#6cf2a0';cx.beginPath();cx.arc(m.x,m.y,MNR[m.k]||5.5,0,7);cx.fill();cx.stroke()}
+ cx.strokeStyle='#fff';cx.lineWidth=1.2/sc;for(const m of G.Mn){if(m.k==='mare'){drawMare(m,sc);continue}cx.fillStyle=m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:'#6cf2a0';cx.beginPath();cx.arc(m.x,m.y,MNR[m.k]||5.5,0,7);cx.fill();cx.stroke()}
  // 我方：疊加發光
  cx.globalCompositeOperation='lighter';
  cx.strokeStyle='rgba(255,200,120,.45)';cx.lineWidth=4/sc;cx.beginPath();for(const p of G.Pj){cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.vx*0.04,p.y-p.vy*0.04)}cx.stroke();
  // 投射物依屬性上色
  for(const p of G.Pj)gl(ELC[p.sl.ef.cvt||SK[p.sl.id].tags[1]]||'#ffb347',p.x,p.y,p.ex?16:11,0.9);
- for(const m of G.Mn)gl(m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:'#2ee28a',m.x,m.y,(MNR[m.k]||5.5)*2.5,0.5);
+ for(const m of G.Mn)gl(m.k==='mare'?'#7fd3ff':m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:'#2ee28a',m.x,m.y,(MNR[m.k]||5.5)*2.5,0.5);
  for(const sl of G.slots)if(sl.bm)for(const a of[sl.bm[0],sl.bm[0]+Math.PI]){const L=sl.bm[1],ux=Math.cos(a),uy=Math.sin(a);cx.strokeStyle='rgba(255,214,10,.35)';cx.lineWidth=16/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();cx.strokeStyle='#fff6c0';cx.lineWidth=3/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();gl('#ffd60a',ux*L,uy*L,18,0.8)}
  for(const o of G.Tt){if(o.tt){const c=ELC[SK[o.tt].tags[1]];gl(c,o.x,o.y,22,0.6);cx.globalCompositeOperation='source-over';cx.fillStyle='#14141c';cx.strokeStyle=c;cx.lineWidth=2/sc;cx.beginPath();cx.rect(o.x-7,o.y-7,14,14);cx.fill();cx.stroke();cx.globalCompositeOperation='lighter';continue}if(o.rf){const w=1+0.15*Math.sin(G.t*9);gl('#bf5af2',o.x,o.y,30*w,0.55);gl('#ff2d55',o.x,o.y,10,0.9);continue}gl('#ff7a45',o.x,o.y,20,0.6);gl('#fff2c0',o.x,o.y-8,6,1)}
  for(const sl of G.slots)if(sl.ob){const c=sl.oc?ELC[SK[sl.oc].tags[1]]:G.burn?'#fff3b0':'#ff8a00',big=sl.oc==='voidmoon'?2.2:sl.oc==='bladestorm'?0.6:1;for(const[x,y]of sl.ob){gl(c,x,y,26*big,0.75);gl('#fff2c0',x,y,9*big,1)}}
@@ -133,6 +135,8 @@ export function drawRun(rdt){
  const lowHp=G.hp<G.mhp*0.35;
  if(lowHp||G.surge){const v=cx.createRadialGradient(w/2,h/2,Math.min(w,h)*0.35,w/2,h/2,Math.max(w,h)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,lowHp?`rgba(255,20,50,${0.35+0.15*Math.sin(t*8)})`:'rgba(255,40,40,.18)');cx.fillStyle=v;cx.fillRect(0,0,w,h)}
 }
+// 夢魘：黑色圓球加兩顆白眼睛；夢主越吃越大
+function drawMare(m,sc){const r=P.f_lord?11+(G.lord||0)*0.35:6.5;cx.save();cx.fillStyle='#0a0814';cx.strokeStyle='#7fd3ff';cx.lineWidth=1.5/sc;cx.beginPath();cx.arc(m.x,m.y,r,0,7);cx.fill();cx.stroke();cx.fillStyle='#fff';for(const s of[-1,1]){cx.beginPath();cx.arc(m.x+s*r*0.36,m.y-r*0.1,r*0.2,0,7);cx.fill()}cx.restore()}
 export const skIcon=id=>ico('skills',id,38,'border-radius:9px');
 slotSig='';
 export function hud(){
@@ -144,6 +148,7 @@ export function hud(){
  $('xpb').firstChild.style.width=(G.xp/xpNeed(G.lv)*100)+'%';
  const sub=[];
  if(S.hero==='lamp')sub.push(`<span style="color:#ffd60a">燈火 ${lampN()}/${LAMP}</span>`);
+ if(S.hero==='sleep')sub.push(`<span style="color:#7fd3ff">${P.f_lord?`夢主 ×${G.lord||0}`:`夢魘 ${mareN()}/${mareCap()}`}</span>`);
  if(S.hero==='ash')sub.push(P.f_ever?'<b style="color:#ff9f0a">長明</b>':G.burn?`<b style="color:#ff9f0a">焚身 ${Math.ceil(G.burn)}</b>`:`餘燼 ${G.emb}/${embCap()}`);
  if(S.hero==='blood')sub.push(`<span style="color:#ff375f">血誓 ${Math.floor(G.bst||0)}</span>`);
  if(S.hero==='twin')sub.push(P.f_sun?'☀ 永晝':P.f_moon?'☾ 永夜':G.sunOn&&G.moonOn?'日月同輝':(G.sunOn?'☀ 日相 ':'☾ 月相 ')+Math.ceil(phLen()-(G.pt||0)));

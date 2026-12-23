@@ -317,3 +317,6 @@ button.lk::after{content:'';position:absolute;inset:0}
 #he{padding-bottom:0}
 /* 立繪自己有背景，就不畫光環 */
 .hs:has(.full)::before,.hs:has(.full)::after{display:none}
+.hpa{position:absolute;z-index:2;left:18px;bottom:66px;font-size:13px;line-height:23px;color:#a9a6b8;text-shadow:0 0 8px #000}.hpa small{display:block;font-size:11px;letter-spacing:2px;color:#8a879a}.hpa div{display:flex;align-items:center;white-space:nowrap}.hpa i{width:7px;height:7px;margin-right:9px;border:1px solid var(--hc);transform:rotate(45deg)}.hpa b{margin-left:9px;font-weight:600;color:#e5e5ea}.hpa .on i{background:var(--hc);box-shadow:0 0 8px var(--hc)}.hpa .on,.hpa .on b{color:var(--hc)}
+/* 矮螢幕左下沒有空位 */
+@media(max-height:775px){.hpa{display:none}}

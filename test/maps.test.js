@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { sim } from './sim.js';
 import { TH, mapClear, spawn, startRun } from '../src/game.js';
 import { BASE_SU, MAPN, MAPS, TIERS, cellOpen, cellReward, mc } from '../src/maps.js';
-import { HE, SK, SU } from '../src/skills.js';
+import { SK, SU } from '../src/skills.js';
+import { isSig } from '../src/save.js';
 const MID = { meta: { dmg: 10, hp: 10, xp: 3, tsm: 4, tcl: 4, res: 4 }, glyphs: { blaze: 4, hole: 4, gale: 4 }, cleared: 3, xp: 90 };
 describe('地圖與光譜', () => {
   it('首通獎勵表涵蓋所有非本命主技能（隕石留給無盡）與非基本、非傳說輔助，各一次', () => {
     const got = [];
     for (let m = 1; m <= MAPN; m++) for (let t = 0; t < TIERS.length; t++) { const r = cellReward(m, t); if (r.sk || r.su) got.push(r.sk || r.su); }
-    const sigs = Object.values(HE).map(h => h.sig);
-    const want = [...Object.keys(SK).filter(k => !sigs.includes(k) && k !== 'meteor' && !SK[k].ab && !SK[k].dp), ...Object.keys(SU).filter(k => !BASE_SU.includes(k) && SU[k].r !== 'l' && !SU[k].dp)];
+    const want = [...Object.keys(SK).filter(k => !isSig(k) && k !== 'meteor' && !SK[k].ab && !SK[k].dp), ...Object.keys(SU).filter(k => !BASE_SU.includes(k) && SU[k].r !== 'l' && !SU[k].dp)];
     expect(got.sort()).toEqual(want.sort());
   });
   it('光譜 10 的怪物生命是無光的 TH^10 倍', () => {

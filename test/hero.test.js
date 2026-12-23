@@ -1,7 +1,7 @@
 // 英雄解鎖、追趕、舊存檔，和提燈人的機制
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { hooks, endRun, mapClear, newSlot, recalc, spawn, startRun, step, takeCard } from '../src/game.js';
-import { buyHero, chase, hown } from '../src/save.js';
+import { hooks, endRun, hit, mapClear, mareCap, mareN, newSlot, recalc, spawn, startRun, step, takeCard } from '../src/game.js';
+import { buyHero, chase, hown, unl } from '../src/save.js';
 import { HE } from '../src/skills.js';
 import { N } from '../src/tree.js';
 import { resoN } from '../src/reso.js';
@@ -39,6 +39,29 @@ describe('解鎖英雄', () => {
     let s = await load({ hero: 'blood', runs: 12, story: [] }); expect(s.hown).toEqual(['lamp', 'ash', 'twin', 'blood']); expect(s.hero).toBe('blood'); expect(s.story).toContain('h_twin');
     s = await load({}); expect(s.hown).toEqual(['lamp']); expect(s.hero).toBe('lamp'); expect(s.sq).toEqual(['i']);
     s = await load({ hero: 'ash', runs: 0 }); expect(s.hero).toBe('lamp'); localStorage.clear(); S = keep; P = kp;
+  });
+});
+describe('沉眠者', () => {
+  const start = ids => { S.hero = 'sleep'; S.hxp.sleep = 1490; S.tal = { sleep: ids }; G = null; startRun(1); G.silent = G.still = G.god = true; G.eliteT = 1e9; G.spawnAcc = -1e9; G.E = []; G.Mn = []; };
+  const foe = (k = 'tank') => { const e = spawn(k); e.x = 250; e.y = 0; e.hp = e.mhp = 1e9; e.dr = e.reg = 0; return e; };
+  const doze = e => { P.slp_ch = 100; hit(e, 1, G.slots[0], G.slots[0].ef); P.slp_ch = 0; };
+  const slay = () => { const e = foe(); e.slp = G.t + 9; e.hp = 1; hit(e, 1e6, G.slots[0], G.slots[0].ef); };
+  it('骷髏戰士仍是地圖獎勵，不會一開始就送', () => { expect(unl('skel')).toBe(false); expect(unl('orb')).toBe(true); });
+  it('沉睡：停住、受傷更多；醒來 2 秒內不再睡；首領要永眠才會睡', () => {
+    start([]); G.slots[0].cd = 1e9; const e = foe(), b = foe('boss'); b.y = 200; doze(e); doze(b); expect(e.slp).toBeCloseTo(G.t + 2); expect(b.slp).toBeUndefined();
+    const x = e.x; G.Mn = []; e.hp = 1e9; step(1 / 60); expect(Math.abs(e.x - x)).toBeLessThan(0.01); const u = e.slp; G.t = u + 1; doze(e); expect(e.slp).toBe(u); G.t = u + 2.1; doze(e); expect(e.slp).toBeGreaterThan(u);
+    start(route(0)); const c = foe('boss'); doze(c); expect(c.slp).toBeGreaterThan(G.t); expect(c.slI - c.slp).toBe(15);
+  });
+  it('夢魘：睡著死掉才有，最多 6 隻、會消失；每隻減傷', () => {
+    start([]); const a = foe(); a.hp = 1; P.slp_ch = -99; hit(a, 1e6, G.slots[0], G.slots[0].ef); expect(mareN()).toBe(0);
+    for (let i = 0; i < 9; i++) slay(); expect(mareN()).toBe(6); recalc(); expect(mareN()).toBe(6); G.t += 0; for (const m of G.Mn) if (m.k === 'mare') m.l = 0.001; step(1 / 60); expect(mareN()).toBe(0);
+  });
+  it('百夢最多 40 隻；夢主只有一隻、越吃越強', () => {
+    start(route(1)); for (let i = 0; i < 60; i++) slay(); expect(mareCap()).toBe(40); expect(mareN()).toBe(40);
+    start(route(2)); for (let i = 0; i < 40; i++) slay(); expect(G.Mn.filter(m => m.k === 'mare').length).toBe(1); expect(G.lord).toBe(30); expect(mareN()).toBe(6);
+  });
+  it('大夢：每 20 秒全場沉睡，首領除外', () => {
+    S.abyss.sleep = 25; start([N.find(n => n.hk === 'w').id]); const e = foe(), b = foe('boss'); G.awT = 19.99; step(1 / 60); expect(e.slp).toBeGreaterThan(G.t); expect(b.slp).toBeUndefined();
   });
 });
 describe('提燈人', () => {

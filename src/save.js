@@ -12,7 +12,8 @@ export const ML=id=>S.meta[id]||0;
 // 星譜：deck(h) 目前選的那副（沒選回傳 null）；收錄的寶石出現率提高，最多收錄 DECK_MAX 個
 export const decks=h=>S.decks[h]||(S.decks[h]=Array.from({length:DECK_N},()=>({sk:[],su:[],xp:0})));
 export const deck=h=>{const i=S.dk[h];return i>=0&&i<DECK_N?decks(h)[i]:null};
-export const isSig=id=>Object.values(HE).some(h=>h.sig===id);
+// 第 4 張地圖起，英雄的本命技能本來就是那張地圖的首通獎勵，不能一開始就送
+export const isSig=id=>Object.values(HE).some(h=>h.sig===id&&!(h.un&&h.un[0]>=4));
 export const deckPool=h=>{const d=deck(h);if(!d)return null;const ids=[...d.sk.slice(0,DECK_MAX.sk),...d.su.slice(0,DECK_MAX.su)].filter(unl);return ids.length?{ids:new Set(ids),mul:deckMul(d)}:null};
 // 天賦樹改版：舊路線、精通、星核孔與共鳴孔的選擇失效
 // 天賦點全部退回，每位英雄送一次免費重置；星辰親和取消，退還星塵
@@ -47,7 +48,7 @@ export const save=()=>{S.seen=Date.now();try{localStorage.setItem(SAVE,JSON.stri
 export const routes=h=>S.routes[h]||(S.routes[h]=[[],[],[]]);
 export const route=()=>routes(S.hero)[S.rsel[S.hero]||0];
 export const setRoute=a=>{routes(S.hero)[S.rsel[S.hero]||0]=a};
-export const unl=id=>S.unl.includes(id)||Object.values(HE).some(h=>h.sig===id);
+export const unl=id=>S.unl.includes(id)||isSig(id);
 export const fav=id=>S.fav.includes(id);
 // 第 4、5 環：通關午夜帶、超深淵帶後開放
 export const ringCap=()=>3+(mapDone(3)?1:0)+(mapDone(5)?1:0);

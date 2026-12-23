@@ -34,7 +34,7 @@ export const SPX=[
 ];
 export const MUT={orb:['離心軌道','環繞火球：軌道半徑 ×1.8・轉速 −30%'],shot:['回力鏢','散射：飛到盡頭後折返・去回都命中'],chain:['分岔閃電','連鎖閃電：每次命中分岔到旁邊 1 名敵人・70% 傷害'],nova:['冰棘','冰環：同時射出 6 根冰棘・各 50% 傷害'],slash:['雙月斬','環斬：多一道 1.8 倍半徑的外環・50% 傷害'],rain:['火毯','火雨：爆炸後留下 2 秒火焰'],skel:['骨爆','骷髏戰士：每次攻擊都爆炸・50% 傷害'],poison:['瘟疫蔓延','毒池：時間 ×2・逐漸擴大到 1.6 倍'],meteor:['流星群','隕石：多 4 顆小隕石・各 35% 傷害'],fireaura:['烈焰之心','灼熱光環：必定點燃'],weak:['虛脫','衰弱詛咒：敵人移動速度 −40%'],counter:['荊棘反彈','反擊新星：同時射出 8 根尖刺・各 50% 傷害']};
 // 數量類的數值放大後取整數
-export const INTS=new Set(['proj','pierce','chain','minion','socket','orb_bonus','meteor','sklv','ps_cap','mn_grow','free_rr','emb_need','emb_cap','emb_keep','sun_proj','lamp_top','lamp_xs']);
+export const INTS=new Set(['proj','pierce','chain','minion','socket','orb_bonus','meteor','sklv','ps_cap','mn_grow','free_rr','emb_need','emb_cap','emb_keep','sun_proj','lamp_top','lamp_xs','slp_sp','mare_cap']);
 // 黑洞雕文不影響的節點
 export const NOAURA=new Set(['key','gate','fork','mu','conv','glyph','prism','mast','start','root','res','hero']);
 export const N=[],CL=[];

@@ -138,6 +138,21 @@ function phase(dt){const g=G;g.pt=(g.pt||0)+dt;
   if(P.moon_store&&g.mst>0){g.blast=[SK.shot.base*P.moon_store*Math.min(1,g.mst/(g.mhp*0.5)),'#9fe8ff'];g.mst=0}}
  const odd=(g.pn2||0)%2,both=P.twin_both||P.ph_both&&g.pn2&&g.pt<P.ph_both,sun=P.f_sun?1:P.f_moon?0:both||!odd?1:0,moon=P.f_moon?1:P.f_sun?0:both||odd?1:0;
  if(sun!==g.sunOn||moon!==g.moonOn){g.sunOn=sun;g.moonOn=moon;recalc()}}
+// ---- 沉眠者 ----
+export const MARE=40,LORD=30,MAREB=1.5;
+export const mareCap=()=>P.f_many?MARE:6+P.mare_cap;
+// 場上的夢魘數；「夢主」的巨獸每吃 3 隻算 1 隻
+export const mareN=()=>P.f_lord?Math.min(mareCap(),Math.ceil((G.lord||0)/3)):G.Mn.reduce((n,m)=>n+(m.k==='mare'),0);
+// 沉睡：醒來後 2 秒（首領 15 秒）內不會再睡，不然一直睡就沒有危險了
+function doze(e,t){e.slp=G.t+t;e.slI=e.slp+(e.k===2?15:2)}
+const canDoze=e=>(e.k!==2||P.f_slp)&&!(e.slI>G.t);
+// 沉睡的敵人死掉變成夢魘；滿了就替最快消失的那隻續時間
+function mare(e){const g=G,l=12+P.mare_dur,sl=g.slots.find(s=>s.id===HE.sleep.sig)||g.slots[0],ms=g.Mn.filter(m=>m.k==='mare');
+ if(P.slp_sp){let n=0;around(e.x,e.y,120,o=>{if(n<P.slp_sp&&o!==e&&canDoze(o)){doze(o,2+P.slp_dur);n++}})}
+ if(P.mare_heal&&g.khb<kcap()){const v=Math.min(g.mhp*P.mare_heal/100,kcap()-g.khb);g.khb+=v;heal(v)}
+ if(P.f_lord){g.lord=Math.min(LORD,(g.lord||0)+1);if(ms.length)return}
+ if(!P.f_lord&&ms.length>=mareCap())return void(ms.reduce((a,b)=>b.l<a.l?b:a).l=l);
+ g.Mn.push({k:'mare',sl,l:P.f_lord?Infinity:l,x:e.x,y:e.y,cd:0,tg:null})}
 export const Lc=()=>G.L-1-(G.dl||0);
 export function recalc(){
  calcP();
@@ -295,6 +310,7 @@ const nr=P.nr_wide?200:130;
  if(G.mvg)m*=ef.mv;if(ef.stack)m*=1+Math.min(0.6,0.005*(sl.nc||0));
  if(d<nr)m*=P.x_near*ef.near;if(e.ch>0&&P.chill_shatter)m*=1+P.chill_shatter/100;if(d>260)m*=P.x_far*ef.far;if(e.hp<e.mhp*.3)m*=ef.exec;if(e.k>0)m*=ef.boss;
  if(ef.nihil&&R()*100<ef.nihil)e.nhT=G.t+3;if(e.nhT>G.t)m*=1.5;
+ if(e.slp>G.t)m*=(1.4+P.slp_dmg/100)*(P.f_slp?1.8:1);
  if(e.cuT>G.t)m*=e.cuE||1.3;if(e.mkT>G.t)m*=1+0.6*(1+P.curse_eff/100);
  if(ef.abd&&G.m===0)m*=1+ef.abd/100*Math.max(0,G.L-ABL);
  // 第二批輔助：附加屬性、對狀態敵人、低血、站立、成長
@@ -322,6 +338,7 @@ const nr=P.nr_wide?200:130;
  if(sl.id==='nova'||R()*100<P.chill+ef.chill+ac('cold')){if(P.re_frz&&!e.fz1&&e.k!==2){e.fz1=1;e.frz=G.t+1;e.frE=ef}e.ch=2*(1+P.dur/100)}
  if(R()*100<P.shock+ef.shock+ac('light')){e.sh=3*(1+P.dur/100);e.shE=ef}
  if(ef.frz&&e.k!==2&&R()*100<ef.frz){e.frz=G.t+1;e.frE=ef}
+ if(S.hero==='sleep'&&canDoze(e)&&R()*100<8+P.slp_ch)doze(e,2+P.slp_dur);
  const mn=fm==='minion';if(R()*100<(ef.bld||0)+ac('phys')+P.bld+(fm==='ring'?P.bld_ring:0)+(mn?P.mn_bld:0)){const lv=e.bdT>G.t;e.bdd=Math.max(lv?e.bdd:0,v*0.3*ef.bdm*(1+P.dot/100));e.bdN=P.re_bld?Math.min(5,(lv?e.bdN||1:0)+1):1;e.bdT=G.t+3*(1+P.dur/100)}
  if(R()*100<(ef.psn||0)+ac('chaos')+P.psn+(mn?P.mn_psn:0))psn(e,v,ef);
  // 第二批技能自帶的狀態
@@ -346,6 +363,7 @@ export function kill(e,ef){
   if(!g.burn&&(g.ekill+=w)>=20-P.emb_need){g.ekill=0;gainEmb(1)}
   else if(g.burn&&P.burn_kill&&!P.f_ever&&g.bex<4){const v=Math.min(P.burn_kill,4-g.bex);g.bex+=v;g.burn+=v}
   if(P.ig_ground&&e.ig>0&&g.Gr.length<40&&R()*100<P.ig_ground)g.Gr.push({x:e.x,y:e.y,r:45,t:2,tk:0,b:SK.orb.base*0.6,sl:g.slots[0],c:1})}
+ if(S.hero==='sleep'&&e.slp>g.t)mare(e);
  if(S.hero==='twin'&&g.sunOn&&P.sun_ramp)g.sk=Math.min(60,(g.sk||0)+1);
  // shortcut: 擊殺回復每秒上限 2% 最大生命，避免高擊殺數直接無敵
  if(S.hero==='blood')g.bst=Math.min(P.f_sea?Infinity:100+P.blood_cap,(g.bst||0)+w);
@@ -678,6 +696,7 @@ export function step(dt){
  let md=0;// 月相的減傷
  if(S.hero==='twin'){const k=P.twin_both?0.9:1;if(g.sunOn)hm*=(1+((P.f_sun?0.9:0.6)+P.sun_more/100)*k)*(1+P.sun_ramp*(g.sk||0)/100);if(g.moonOn){md=Math.min(0.8,((P.f_moon?0.5:0.25)+P.moon_dr/100)*k);tk*=1-md}if(P.f_sun)tk*=1.25;hm*=1+P.ph_ramp*Math.min(10,g.pn2||0)/100}
  if(S.hero==='lamp'){hm*=(1+lampN()*(4+P.lamp_gem)/100)*(P.f_undy&&g.lpB>g.t?1.3:1);tk*=1-0.015*lampN()}
+ if(S.hero==='sleep'){const n=mareN();hm*=1+P.mare_all*Math.min(20,n)/100;tk*=1-Math.min(0.45,n*(5+P.mare_dr)/100)}
  // 血誓者：血誓每層傷害更多、受傷更少；背水看失去的生命
  if(S.hero==='blood'){g.bst=Math.max(0,(g.bst||0)-(Math.max(0,3-P.vow_keep)+(P.f_sea?g.bst*0.1:0)-(g.bossUp?P.vow_boss:0))*dt);if(!P.f_sea)g.bst=Math.min(g.bst,100+P.blood_cap);
   hm*=(1+g.bst*VOW/100)*(1+(0.5+P.low_max/100)*(P.f_low?1:1-g.hp/g.mhp))*(1+P.vow_pay/100);tk*=1-Math.min(0.25,g.bst*0.002);
@@ -691,6 +710,7 @@ export function step(dt){
    if(g.swp!=null){const a=g.swp,b=a+dt*5;g.swp=b>=6.283?null:b;for(const e of g.E)if(e.hp>0){let q=Math.atan2(e.y,e.x);if(q<0)q+=6.283;if(q>=a&&q<b)hit(e,SK.homing.base*20,sl,sl.ef)}
     if(!g.silent)g.Fx.push({k:'ray',x:0,y:0,r:900,a0:b,c:'#ffd60a',t:0,l:0.18})}}
   if(S.hero==='ash'&&g.burn>0&&(g.awT=(g.awT||0)+dt)>=0.5){g.awT=0;around(0,0,140,e=>hit(e,SK.orb.base*4,sl,sl.ef));if(!g.silent)g.Fx.push({k:'ring',x:0,y:0,r:140,c:'#ff9f0a',t:0,l:0.3,f:1})}
+  if(S.hero==='sleep'&&(g.awT=(g.awT||0)+dt)>=20){g.awT=0;for(const e of g.E)if(e.hp>0&&e.k!==2)doze(e,2);if(!g.silent)g.Fx.push({k:'lvl',x:0,y:0,r:420,c:'#7fd3ff',t:0,l:0.8})}
   if(S.hero==='twin'&&(g.awT=(g.awT||0)+dt)>=10){g.awT=0;for(let j=0;j<16;j++)proj(sl,j*Math.PI/8,520,1.0,{pr:99,bm:3});if(!g.silent)g.Fx.push({k:'lvl',x:0,y:0,r:200,c:'#ffd60a',t:0,l:0.5})}
   if(S.hero==='blood'&&(g.bst||0)>=(P.f_sea?200:100+P.blood_cap)&&(g.awT=(g.awT||0)+dt)>=2){g.awT=0;g.bst*=P.f_sea?0.8:0.5;around(0,0,180,e=>hit(e,SK.slash.base*12,sl,sl.ef));if(!g.silent){g.Fx.push({k:'ring',x:0,y:0,r:180,c:'#ff375f',t:0,l:0.4,f:1});g.shake=Math.max(g.shake,10)}}}
  // 生成：深淵潮每 90 秒的最後 30 秒
@@ -712,7 +732,7 @@ export function step(dt){
   if(e.reg)e.hp=Math.min(e.mhp,e.hp+e.mhp*e.reg*dt);
   if(e.ch>0)e.ch-=dt;if(e.sh>0)e.sh-=dt;if(e.fl>0)e.fl-=dt;
   if(e.rtT>g.t&&(e.rtK=(e.rtK||0)+dt)>=0.5){e.rtK=0;if(g.slots.includes(e.rtS)){hit(e,SK.rot.base*0.5,e.rtS,e.rtS.ef);if(e.hp<=0)continue}}
-  if(stopT||e.frz>g.t)continue;
+  if(stopT||e.frz>g.t||e.slp>g.t)continue;
   if(e.fin)finBoss(e,dt);
   if(e.k===2&&!e.enr&&e.age>(g.T>=5?25:40)){e.enr=1;e.dmg*=2;e.spd*=1.5;toast('首領狂暴','#ff453a',1)}
   if(e.enr&&(e.sum=(e.sum||0)+dt)>5){e.sum=0;adds(6)}
@@ -801,6 +821,10 @@ export function step(dt){
    const gx=tg?tg.x*(m.k==='golem'?0.7:1):(m.k==='golem'?30:-30),gy=tg?tg.y*(m.k==='golem'?0.7:1):-20,dx=gx-m.x,dy=gy-m.y,d=Math.hypot(dx,dy)||1,v=Math.min(d,(m.k==='golem'?150:210)*dt);m.x+=dx/d*v;m.y+=dy/d*v;
    if(m.cd<=0&&tg){m.cd=cdOf(sl);const r=sk.rad*am;around(m.x,m.y,r,e=>{hit(e,sk.base,sl,ef);if(m.k==='golem')e.ch=2*(1+P.dur/100)});
     if(m.k==='fireelem')g.Gr.push({x:m.x,y:m.y,r:r*0.5,t:1,tk:0,b:sk.base*0.6,sl,c:1});if(!g.silent)g.Fx.push({k:'ring',x:m.x,y:m.y,r,c:m.k==='golem'?'#9fe8ff':'#ff7a45',t:0,l:0.25,f:1})}continue}
+  if(m.k==='mare'){if(!m.tg||m.tg.hp<=0||R()<dt*2)m.tg=nearest(m.x,m.y,500);if(!m.tg)continue;
+   const dx=m.tg.x-m.x,dy=m.tg.y-m.y,d=Math.hypot(dx,dy)||1,v=Math.min(240*dt,d);if(d>m.tg.r+8){m.x+=dx/d*v;m.y+=dy/d*v;continue}
+   if(m.cd<=0){m.cd=0.8/(1+(spdB()+P.mn_spd)/100);const b=SK.skel.base*MAREB*(1+P.mare_dmg/100)*(P.f_many?0.5:1)*(P.f_lord?3*(1+0.2*(g.lord||0)):1);
+    around(m.tg.x,m.tg.y,(P.f_lord?60:34)*(1+P.mare_area/100),e=>hit(e,b*(e.k?1+P.mare_boss/100:1)*(e===m.tg?1:0.5),sl,ef))}continue}
   const wolf=m.k==='wolves';if(!m.tg||m.tg.hp<=0||R()<dt*2)m.tg=nearest(m.x,m.y,wolf?500:400);
   if(!m.tg){if(wolf){m.x*=0.97;m.y*=0.97}continue}
   const dx=m.tg.x-m.x,dy=m.tg.y-m.y,d=Math.hypot(dx,dy)||1,sp=wolf?280:m.k==='wisp'?320:200;
