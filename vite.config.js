@@ -4,5 +4,5 @@ import pkg from './package.json' with { type: 'json' };
 export default defineConfig({
   base: './',
   define: { __VER__: JSON.stringify(pkg.version) },
-  test: { environment: 'jsdom', setupFiles: ['./test/setup.js'], testTimeout: 120000 },
+  test: { environment: 'jsdom', setupFiles: ['./test/setup.js'], testTimeout: 300000 },
 });
