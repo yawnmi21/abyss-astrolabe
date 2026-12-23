@@ -5,7 +5,7 @@ import { N } from '../src/tree.js';
 import { talPts } from '../src/talent.js';
 import { randomRoute } from './sim.js';
 hooks.showOv = () => {};
-export const FULLM = { dmg: 20, hp: 20, aff: 3, tsm: 10, tcl: 10, res: 10 };
+export const FULLM = { dmg: 20, hp: 20, tsm: 10, tcl: 10, res: 10 };
 const FILL = ['chain', 'nova', 'rain', 'poison', 'slash', 'shot', 'orb', 'skel'];
 export const FULLG = { blaze: 8, hole: 8, gale: 8, umbra: 8, prism: 8, abyss: 8 };
 export function power(h, kind, { meta = FULLM, full = true, lv = 60, glyphs = FULLG, imp = true, unsock = false, six = false } = {}) {

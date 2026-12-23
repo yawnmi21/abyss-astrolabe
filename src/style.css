@@ -117,7 +117,7 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 .tg::after{content:'';position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:13px;background:#fff;transition:left .15s}
 .tg.on{background:#30d158}.tg.on::after{left:22px}
 /* 天賦 */
-#v-tree::after{content:'';position:absolute;left:0;right:0;top:0;height:100px;background:linear-gradient(#04040a 62%,#04040a00);pointer-events:none;z-index:1}
+#v-tree::after{content:'';position:absolute;left:0;right:0;top:0;height:122px;background:linear-gradient(#04040a 78%,#04040a00);pointer-events:none;z-index:1}
 #ttb{z-index:2;position:absolute;left:12px;right:12px;top:10px;display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center;max-width:616px;margin:0 auto}
 #trs{display:flex;gap:4px;margin-left:auto}#trs .btn{min-width:30px;padding:0 9px}
 #ttb input{flex:1;min-width:0;background:rgba(44,44,52,.92);border:0;border-radius:9px;color:#fff;height:34px;padding:0 10px;font-size:16px;-webkit-user-select:text;user-select:text}
@@ -129,6 +129,7 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 .ty{font-size:12px;color:var(--t2)}
 #tinfo ul,#sheet ul{margin:8px 0;padding-left:18px;font-size:14px;line-height:1.6}
 .bt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.bt.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.bt.g4 .btn{text-align:center!important;padding:6px 2px!important;min-width:0}
 #sheetBg{position:absolute;inset:0;background:rgba(0,0,0,.4);display:none}
 .help p{font-size:14px;line-height:1.65;color:#d1d1d6;margin:0;padding:4px 14px 12px}
 .help b{color:#fff}

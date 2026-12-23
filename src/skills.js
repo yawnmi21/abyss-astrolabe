@@ -291,10 +291,9 @@ const tc=l=>Math.round(15+10*Math.pow(l,1.5));
 export const META=[
  {id:'dmg',nm:'星辰之力',s:'傷害',d:v=>`×${Math.pow(1.05,v).toFixed(2)}`,max:20,c:l=>Math.round(6+4*Math.pow(l,1.6))},
  {id:'hp',nm:'不朽之軀',s:'最大生命',d:v=>`×${Math.pow(1.05,v).toFixed(2)}`,max:20,c:l=>Math.round(6+4*Math.pow(l,1.6))},
- {id:'tsm',nm:'星路',s:'路徑點與星座星效果',d:v=>`+${v*5}%`,max:10,c:tc},
+ {id:'tsm',nm:'星路',s:'星軌與星座星效果',d:v=>`+${v*5}%`,max:10,c:tc},
  {id:'tcl',nm:'星座共鳴',s:'星座點滿獎勵',d:v=>`+${v*10}%`,max:10,c:tc},
  {id:'res',nm:'共鳴增幅',s:'共鳴孔輔助效果',d:v=>`${60+v*4}%`,max:10,c:tc},
- {id:'aff',nm:'星辰親和',s:'四種親和',d:v=>`+${v}`,max:3,c:l=>[60,160,320][l]},
  {id:'xp',nm:'星辰智慧',s:'經驗',d:v=>`+${v*10}%`,max:5,c:l=>Math.round(10+8*Math.pow(l,1.5))},
  {id:'shard',nm:'聚晶',s:'碎片',d:v=>`+${v*10}%`,max:10,c:l=>6+5*l*l},
  {id:'drop',nm:'天恩',s:'首領多一張寶石的機率',d:v=>`+${v*5}%`,max:6,c:l=>15+12*l*l},

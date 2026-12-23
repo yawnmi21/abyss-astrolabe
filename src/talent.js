@@ -47,9 +47,3 @@ export function refund(id){const r=refundOf(id),k=new Set(r.keep),was=new Set(li
 export const swapOf=()=>{const s=new Set(lit(S.hero)),keep=keepValid(route().filter(i=>s.has(i))),n=s.size-keep.length;return{keep,n,cost:resetCost(S.hero,n)}};
 export function swap(){const h=S.hero,r=swapOf();if(!r.n||!settle(h,r.keep,r.cost))return false;S.frs[h]=1;lightUp();save();return true}
 export function resetAll(){const h=S.hero,n=lit(h).length;if(!n||!settle(h,[],resetCost(h,n)))return false;S.frs[h]=1;save();return true}
-
-// ---- 舊存檔：以前天賦每局重置，現在照選用的路線直接點亮 ----
-if(S.talV!==1){
- const cur=S.hero;for(const h in S.routes){S.hero=h;const r=S.routes[h];for(let i=0;i<r.length;i++)r[i]=keepValid(r[i]||[]);setLit(h,route().slice(0,talPts(h)))}
- S.hero=cur;S.talV=1;save();
-}

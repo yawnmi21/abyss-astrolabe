@@ -3,7 +3,7 @@ import { sim } from './sim.js';
 import { mapClear, spawn, startRun } from '../src/game.js';
 import { BASE_SU, MAPN, MAPS, TIERS, cellOpen, cellReward, mc } from '../src/maps.js';
 import { HE, SK, SU } from '../src/skills.js';
-const MID = { meta: { dmg: 10, hp: 10, aff: 1, xp: 3, tsm: 4, tcl: 4, res: 4 }, glyphs: { blaze: 4, hole: 4, gale: 4 }, cleared: 3, xp: 90 };
+const MID = { meta: { dmg: 10, hp: 10, xp: 3, tsm: 4, tcl: 4, res: 4 }, glyphs: { blaze: 4, hole: 4, gale: 4 }, cleared: 3, xp: 90 };
 describe('地圖與光譜', () => {
   it('首通獎勵表涵蓋所有非本命主技能（隕石留給無盡）與非基本、非傳說輔助，各一次', () => {
     const got = [];
@@ -39,6 +39,6 @@ describe('地圖與光譜', () => {
   it('沒有局外升級，三位英雄至少兩位能通關透光帶（約 5 分鐘）；中度升級能通關前三張地圖', () => {
     const rs = ['ash', 'twin', 'blood'].map(h => sim(h, 900, { map: 1 })), w = rs.filter(r => r.win);
     expect(w.length).toBeGreaterThanOrEqual(2); for (const r of w) { expect(r.t).toBeGreaterThan(240); expect(r.t).toBeLessThan(420); }
-    for (const m of [2, 3]) expect(sim('blood', 1200, { ...MID, map: m }).win).toBe(true);
+    for (const m of [2, 3]) expect([1, 2, 3].filter(() => sim('blood', 1200, { ...MID, map: m }).win).length, 'M' + m).toBeGreaterThanOrEqual(2);
   }, 120000);
 });

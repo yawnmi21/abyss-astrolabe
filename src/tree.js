@@ -3,19 +3,21 @@ import './state.js';
 import { ML, imp, ringCap } from './save.js';
 import { abBest, mapDone } from './maps.js';
 import { DEEP, SEC, W8, secAng } from './sectors.js';
-import { HE, SK, SU } from './skills.js';
+import { HE, REF_MAX, SK, SU } from './skills.js';
 import { descStat } from './text.js';
 import { cn, mulberry } from './util.js';
-import { AFF, CL_AFF, GATE_OPT, GATE_REQ, GLYPH, GLYPH_MAX, KS5, KSF, KSA, MAST, MAST5, SECAFF, SKAFF, TAGCL, glyphR } from './talents.js';
+import { AFF, CL_AFF, GATE_OPT, GATE_REQ, GLYPH, GLYPH_MAX, KS5, KSF, KSA, LUMO, MAST, MAST5, REF_LUM, SECAFF, TAGCL, glyphR } from './talents.js';
 
-// ================= 天賦樹產生（星座版型 v4） =================
-// 每個點都有用途：路徑點給星輝（星核孔的計數），星座完成給親和（高階星座的門檻），
-// 精通 4 選 1、星核孔插雕文、星門之道在核心一條路上
+// ================= 天賦樹產生（星軌版型 v5） =================
+// 星軌：4 圈環軌 ＋ 8 條放射，每個點自己選一種星輝，連接所有扇區
+// 星座：一圈小星圍著中心節點。中心連兩顆星＝可以穿過去；只連一顆＝在盡頭，效果較強
 export const BAND=[[165,410],[450,780],[820,1170],[1210,1600],[1640,2040]];
-export const GRIDC=[[2,1],[2,2],[3,2],[3,2],[4,2]];
-export const ORB=[26,30,33,35,37],MSM=[2,2,2,3,3];
-export const SPACING=[66,68,72,74,76];
-// 各扇區的特殊內容：星座效果、轉化、互斥分岔、質變技能
+export const TR=[430,800,1190,1620];
+const TN=[2,4,5,6],SPN=2;// 每扇區的環軌點數、每一環的放射點數
+// 每個扇區半邊的星座位置：[離放射的比例, 徑向比例]，另一半鏡射；CROSS 起的格子靠近扇區邊界，會連到隔壁扇區
+const CELLS=[[[.55,.55]],[[.62,.25],[.62,.75]],[[.3,.5],[.75,.24],[.75,.76]],[[.27,.5],[.74,.22],[.74,.78]],[[.2,.3],[.45,.74],[.79,.22],[.79,.78]]];
+export const ORB=[38,42,45,48,50],MSM=[4,4,5,5,5];
+// 各扇區的特殊內容：星座效果、轉化、分岔、質變技能
 export const SPX=[
  {cond:[[['surround',25]],[['exec',30]],[['near',25]]],conv:['焚鋼',[['cv_pf',1]]],fork:[['狂刃之路',[['x_near',1.3],['aspd',10]]],['守刃之路',[['armor',10],['hp%',15]]]],mu:['slash']},
  {cond:[[['far',25]],[['dmg_chain',25]],[['crit',5]]],conv:['疾勢',[['cv_spd',1]]],fork:[['速射之路',[['aspd',20]]],['重弩之路',[['x_proj',1.3],['aspd',-10]]]],mu:['shot']},
@@ -47,37 +49,33 @@ export const N=[],CL=[];
  // 本命節點：核心旁的 3 個點，要先花英雄印記喚醒
  let ph=start;
  for(let k=0;k<3;k++){const a=(112.5+45*k)*Math.PI/180;const h=add({x:Math.cos(a)*34,y:Math.sin(a)*34,s:-1,r:0,t:'hero',hi:k,n:`本命・${cn(k+1)}`,st:[],g:'命'});link(ph,h);ph=h}
- const ALL=[];
+ const ALL=[],RK=[[],[],[],[]];let noteN=0,tkN=0;
  for(let s=0;s<8;s++){
   const sec=SEC[s],sx=SPX[s],a0=secAng(s),suf=sec.suf.split(' '),af=SECAFF[s];
   const root=add({x:Math.cos(a0)*120,y:Math.sin(a0)*120,s,r:0,t:'root',n:`${sec.n}之門`,st:[['lum'+af,1]],g:''});link(start,root);
-  const cl=[{x:root.x,y:root.y,ring:0,ent:[root],nm:root.n,tc:0}];
-  const muQ=[...sx.mu];const forks=[];const tagDone={};
+  const muQ=[...sx.mu];const tagDone={};let bag=[];// 主題輪流用，每種出現次數差不多
   // 扇區有防禦主題的話，第 2 環第一座一般星座固定用它，免得整個扇區抽不到防禦
   let dth=sec.th.find(t=>t[2].some(([k])=>k==='armor'||k==='hp%'||k==='regen'));
-  // 其他親和：第 5 環的門檻要第二種親和
-  const oth=[0,1,2,3].filter(a=>a!==af);
   for(let k=0;k<5;k++){
-   const[na,nr]=GRIDC[k],[r0,r1]=BAND[k];const cells=[];
-   for(let i=0;i<na;i++)for(let j=0;j<nr;j++)cells.push([i,j]);
+   const[r0,r1]=BAND[k],cells=[];
+   for(const sd of[-1,1])CELLS[k].forEach((_,j)=>cells.push([sd,j]));
    const free=[...cells];
    const role=new Map();const put=r=>{if(free.length)role.set(free.splice(Math.floor(rnd()*free.length),1)[0],r)};
    // 奇數扇區的第一個星核孔放在第 2 環，一局裡比較點得到
    if(k===1){put('mast0');put('conv');if(s%2)put('glyph')}
-   if(k===2){put('forkA');put('forkB');if(!(s%2))put('glyph')}
-   if(k===3){put('key');put('keyF');put('mast1');put('prism')}
+   if(k===2){put('key');put('forkA');put('forkB');if(!(s%2))put('glyph')}
+   if(k===3){put('keyF');put('mast1');put('prism')}
    if(k===4){put('key5');put('glyph');put('prism')}
    if(k===(s%2?3:2))put('res');
-   if(k===2||k===3){const want=k===2?Math.ceil(muQ.length/2):muQ.length;for(let q=0;q<want;q++)put('mu')}
+   if(k===2||k===3){const want=k===2?Math.floor(muQ.length/2):muQ.length;for(let q=0;q<want;q++)put('mu')}
    for(const c of cells){
-    const[i,j]=c;
-    const ang=a0-W8/2+W8*(i+0.5)/na+(rnd()-.5)*W8*0.22/na;
-    const rad=r0+(r1-r0)*(j+0.5)/nr+(rnd()-.5)*(r1-r0)/nr*0.3;
+    const[sd,j]=c,[u,v]=CELLS[k][j];
+    const rad=r0+(r1-r0)*v+(rnd()-.5)*26,ang=a0+sd*W8/2*u+(rnd()-.5)*26/rad;
     const cx=Math.cos(ang)*rad,cy=Math.sin(ang)*rad;
-    let th=pick(sec.th);const f=1+0.2*k;const ro=role.get(c);let ctr;
-    if(ro==='key')ctr={t:'key',n:sec.ks[0],st:sec.ks[1],g:'◆',req:[[af,5],[pick(oth),3]]};
-    else if(ro==='keyF'){const K=KSF[s];ctr={t:'key',n:K[0],st:K[1],g:'◆',fd:K[2],req:[[af,5],[pick(oth),3]]}}
-    else if(ro==='key5'){const K=KS5[s];ctr={t:'key',n:K[0],st:K[1],g:'◆',kd:K[2],req:[[af,8],[pick(oth),4]]}}
+    if(!bag.length)bag=[...sec.th];let th=bag.splice(Math.floor(rnd()*bag.length),1)[0];const f=1+0.2*k;const ro=role.get(c);let ctr;
+    if(ro==='key')ctr={t:'key',n:sec.ks[0],st:sec.ks[1],g:'◆'};
+    else if(ro==='keyF'){const K=KSF[s];ctr={t:'key',n:K[0],st:K[1],g:'◆',fd:K[2]}}
+    else if(ro==='key5'){const K=KS5[s];ctr={t:'key',n:K[0],st:K[1],g:'◆',kd:K[2]}}
     else if(ro==='mast0'||ro==='mast1'){const ti=ro==='mast0'?0:1;ctr={t:'mast',n:`${sec.n}之精通・${cn(ti+1)}`,st:[],g:'精',opts:[...MAST[s][ti],MAST5[s][ti]]}}
     else if(ro==='glyph')ctr={t:'glyph',n:uniq(`${sec.n}之星核孔`),st:[],g:'核'};
     else if(ro==='conv')ctr={t:'conv',n:uniq(sx.conv[0]),st:sx.conv[1],g:'轉'};
@@ -87,54 +85,54 @@ export const N=[],CL=[];
     else if(ro==='prism')ctr={t:'prism',n:uname(words(th[1]),['稜鏡']),st:[],g:'△'};
     else if(k>=2&&rnd()<0.18){const A=words(DEEP[1]);const v=k===2?pick([[['layer_more',5]],[['layer_hp',5]]]):k===3?pick([[['layer_more',7]],[['layer_hp',6]]]):pick([[['layer_more',9]],[['layer_hp',8]]]);ctr={t:'note',n:uname(A,suf),st:v,g:DEEP[0]}}
     else if(k>=1&&rnd()<0.12)ctr={t:'note',n:uname(words('共振和鳴諧音迴響合奏同頻'),suf),st:[['supamp',10+5*k]],g:'鳴'};
-    else{if(k===1&&dth){th=dth;dth=null}ctr={t:'note',n:uname(words(th[1]),suf),st:sc(th[2],f*1.5),g:th[0]}}
-    if(ctr.t==='note')ctr.sm=th[3];
-    // 高階星座的親和門檻
-    if(!ctr.req&&ctr.t!=='mu'&&ctr.t!=='fork'){if(k===3)ctr.req=[[af,4]];if(k===4)ctr.req=[[af,6],[pick(oth),2]]}
+    else{if(k===1&&dth){th=dth;dth=null}ctr={t:'note',n:uname(words(th[1]),suf),st:th[2],g:th[0],fs:f}}
+    // 重要天賦一半可以穿過去、一半在盡頭（效果較強）；基石都在盡頭
+    const thru=ctr.t==='note'?noteN++%2===0:ctr.t!=='key'&&rnd()<0.5;
+    if(ctr.t==='note'){ctr.sm=th[3];if(ctr.fs){ctr.st=sc(ctr.st,ctr.fs*(thru?1.4:1.7));delete ctr.fs}}
     const C=add(Object.assign({x:cx,y:cy,s,r:k+1},ctr));
-    if(C.t==='fork')forks.push(C);
-    // 星座：衛星星單顆只有小效果，整座點滿才觸發星座效果與親和
+    // 星座：每顆星只有小效果，點一半有一半的星座效果，點滿才完整並給星輝
     const ci=CL.length;C.cl=ci;
     const m=MSM[k],off=rnd()*6.283,ring=[];
     for(let q=0;q<m;q++){const a=off+q*6.283/m;ring.push(add({x:cx+Math.cos(a)*ORB[k],y:cy+Math.sin(a)*ORB[k],s,r:k+1,t:'star',n:`${C.n}・${cn(q+1)}`,st:sc([th[3]],1.5*[1.3,1.1,1,1,1][k]),g:'',cl:ci}))}
-    ring.forEach((p,q)=>{if(m>2||q===0)link(p,ring[(q+1)%m])});link(C,ring[0]);
+    ring.forEach((p,q)=>link(p,ring[(q+1)%m]));
     const cst=sc(pick(sx.cond),f*2);
     // 標籤星座：第 2 環與第 4 環各一座
     if((k===1||k===3)&&C.t==='note'&&!tagDone[k]){tagDone[k]=1;cst.push(k===1?['tlv_'+TAGCL[s][0],2]:['tsk_'+TAGCL[s][1],1])}
     CL.push({c:C.id,nm:C.n+'座',m:[C.id,...ring.map(p=>p.id)],st:cst,af,av:CL_AFF[k]});
-    cl.push({x:cx,y:cy,ring:k+1,ent:ring,nm:C.t==='note'?C.n:uname(words(th[1]),suf),tc:0,ci:i,cj:j});
+    ALL.push({x:cx,y:cy,s,ring:k+1,ent:ring,C,thru,sd,cj:j,edge:u>0.5,nm:C.t==='note'?C.n:uname(words(th[1]),suf),out:new Set()});
    }
   }
-  if(forks.length===2){forks[0].ex=forks[1].id;forks[1].ex=forks[0].id}
-  const ok=(a,b)=>Math.abs(a.ring-b.ring)<=1;
-  const d2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
-  const inT=new Set([0]),E=[];
-  while(inT.size<cl.length){let best=null,bd=1e18;for(const a of inT)for(let b=0;b<cl.length;b++){if(inT.has(b)||!ok(cl[a],cl[b]))continue;const d=d2(cl[a],cl[b]);if(d<bd){bd=d;best=[a,b]}}inT.add(best[1]);E.push(best)}
-  const has=new Set(E.map(([a,b])=>a<b?a+'-'+b:b+'-'+a));
-  for(let b=1;b<cl.length;b++){let best=-1,bd=1e18;for(let a=1;a<cl.length;a++){if(a===b||!ok(cl[a],cl[b])||has.has(a<b?a+'-'+b:b+'-'+a))continue;const d=d2(cl[a],cl[b]);if(d<bd){bd=d;best=a}}
-   if(best>0&&rnd()<0.45&&Math.sqrt(bd)<520){has.add(best<b?best+'-'+b:b+'-'+best);E.push([best,b])}}
-  for(const[a,b]of E)trunk(cl[a],cl[b],s);
-  ALL[s]=cl;
+  // 放射星軌：從扇區入口一路往外
+  let pv=root;for(let k=0;k<5;k++){for(let q=1;q<=SPN;q++){const b0=k?TR[k-1]:120,b1=k<4?TR[k]:1960;const nd=track(a0,b0+(b1-b0)*q/(k<4?SPN+1:SPN),s,k+1);link(pv,nd);pv=nd}
+   if(k<4){const nd=track(a0,TR[k],s,k+1);nd.rk=k;RK[k][s*TN[k]]=nd;link(pv,nd);pv=nd}}
  }
- for(let s=0;s<8;s++){const t=(s+1)%8;for(let k=1;k<=5;k++){const[na,nr]=GRIDC[k-1];const j=Math.floor(rnd()*nr);
-  const A=ALL[s].find(c=>c.ring===k&&c.ci===na-1&&c.cj===j),B=ALL[t].find(c=>c.ring===k&&c.ci===0&&c.cj===j);if(A&&B)trunk(A,B,s)}}
+ // 環狀星軌：每圈頭尾相接，交會點就是放射上的點
+ TR.forEach((r,k)=>{const n=8*TN[k];for(let i=0;i<n;i++)if(!RK[k][i]){const s=Math.round(i/TN[k]-0.01)%8;const nd=track(secAng(0)+i*W8/TN[k],r,s,k+1);nd.rk=k;RK[k][i]=nd}
+  for(let i=0;i<n;i++)link(RK[k][i],RK[k][(i+1)%n])});
+ // 星座接上星軌：每座先接最近的點，再接另一個方向的點
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),TK=N.filter(n=>n.t==='small'||n.t==='root');
+ const reach=(c,t)=>t.r<=c.ring&&t.r>=c.ring-1;
+ const join=(c,t)=>{const p=near(c,t);link(p,t);c.out.add(p)};
+ for(const c of ALL){const ts=TK.filter(t=>reach(c,t)).sort((a,b)=>dist(a,c)-dist(b,c)),a=ts[0];join(c,a);
+  const b=ts.find(t=>dist(t,c)<330&&((t.x-c.x)*(a.x-c.x)+(t.y-c.y)*(a.y-c.y))<0);if(b)join(c,b)}
+ // 交界：相鄰扇區靠邊的星座直接相連
+ for(const c of ALL)if(c.sd>0&&c.edge){const d=ALL.find(o=>o.s===(c.s+1)%8&&o.sd<0&&o.ring===c.ring&&o.cj===c.cj),p=near(c,d),q=near(d,p);link(p,q);c.out.add(p);d.out.add(q)}
+ // 路口：連線不到 4 條的星軌點，再接旁邊的星座
+ for(const t of TK){if(t.t==='root')continue;for(const c of ALL.filter(c=>reach(c,t)&&dist(c,t)<(t.r===5?420:300)).sort((a,b)=>dist(a,t)-dist(b,t))){if(t.adj.length>=4)break;if(!c.ent.some(p=>t.adj.includes(p.id)))join(c,t)}}
+ // 星座中心：可穿過的接在兩個出入口之間，盡頭的接在離出入口最遠的星上
+ for(const c of ALL){const m=c.ent.length,ex=[...c.out].map(p=>c.ent.indexOf(p)),rd=(a,b)=>{const d=Math.abs(a-b);return Math.min(d,m-d)};
+  if(c.thru){let bp=[ex[0],(ex[0]+2)%m];for(const a of ex)for(const b of ex)if(a!==b&&rd(a,b)>=(ex.includes(bp[1])?rd(...bp)+1:1))bp=[a,b];link(c.C,c.ent[bp[0]]);link(c.C,c.ent[bp[1]])}
+  else{let b=0,bd=-1;for(let q=0;q<m;q++){const d=Math.min(...ex.map(e=>rd(e,q)));if(d>bd){bd=d;b=q}}link(c.C,c.ent[b])}}
  // 蟲洞：成對連通遠方的扇區
- const portal=c=>{const d=Math.hypot(c.x,c.y);const s=ALL.findIndex(a=>a.includes(c));const p=add({x:c.x+c.x/d*62,y:c.y+c.y/d*62,s,r:c.ring,t:'worm',n:uniq(c.nm+'之蟲洞'),st:[['lum'+SECAFF[s],1]],g:'◉'});link(p,near(c,p));return p};
+ const portal=c=>{const d=Math.hypot(c.x,c.y);const p=add({x:c.x+c.x/d*72,y:c.y+c.y/d*72,s:c.s,r:c.ring,t:'worm',n:uniq(c.nm+'之蟲洞'),st:[['lum'+SECAFF[c.s],1]],g:'◉'});link(p,near(c,p));return p};
  const wpair=(A,B)=>{const a=portal(A),b=portal(B);link(a,b);a.wp=b.id;b.wp=a.id};
- for(let s=0;s<4;s++)wpair(pick(ALL[s].filter(c=>c.ring===5)),pick(ALL[s+4].filter(c=>c.ring===5)));
- for(let s=1;s<8;s+=2)wpair(pick(ALL[s].filter(c=>c.ring===3)),pick(ALL[(s+3)%8].filter(c=>c.ring===4)));
+ const at=(s,k)=>pick(ALL.filter(c=>c.s===s&&c.ring===k));
+ for(let s=0;s<4;s++)wpair(at(s,5),at(s+4,5));
+ for(let s=1;s<8;s+=2)wpair(at(s,3),at((s+3)%8,4));
  // 稜鏡：複製最近的重要天賦
  for(const n of N)if(n.t==='prism'){let b=null,bd=1e18;for(const o of N)if(o.t==='note'){const d=(o.x-n.x)**2+(o.y-n.y)**2;if(d<bd){bd=d;b=o}}n.cp=b.id}
- // 路徑點：給所屬扇區親和色的星輝
- function trunk(A,B,s){
-  const pa=near(A,B),pb=near(B,A);const dx=pb.x-pa.x,dy=pb.y-pa.y,dist=Math.hypot(dx,dy);
-  const ring=Math.max(A.ring,B.ring);const sp=SPACING[Math.max(0,Math.min(A.ring,B.ring)-1)];const n=Math.max(0,Math.round(dist/sp)-1);
-  const bend=(rnd()-.5)*0.35*dist;const mx=(pa.x+pb.x)/2-dy/dist*bend,my=(pa.y+pb.y)/2+dx/dist*bend;
-  let prev=pa;const af=SECAFF[s];
-  for(let q=1;q<=n;q++){const t=q/(n+1),u=1-t;const x=u*u*pa.x+2*u*t*mx+t*t*pb.x,y=u*u*pa.y+2*u*t*my+t*t*pb.y;
-   A.tc++;const nd=add({x,y,s,r:ring,t:'small',n:`${A.nm}之徑・${cn(A.tc)}`,st:[['lum'+af,1]],g:'',tr:1});link(prev,nd);prev=nd}
-  link(prev,pb);
- }
+ // 星軌點：四種星輝選一種，沒選時是所屬扇區的顏色
+ function track(a,r,s,k){return add({x:Math.cos(a)*r,y:Math.sin(a)*r,s,r:k,t:'small',n:`星軌・${cn(++tkN)}`,st:[],g:'',opts:LUMO,od:SECAFF[s]})}
  // 第 4 個本命節點「覺醒」：放在最後產生，其他節點的編號不變
  {const h3=N.find(n=>n.t==='hero'&&n.hi===2),a=247.5*Math.PI/180;const aw=add({x:Math.cos(a)*34,y:Math.sin(a)*34,s:-1,r:0,t:'hero',hi:3,n:'本命・覺醒',st:[],g:'覺'});link(h3,aw)}
  // 星核孔：預先算好半徑內的節點，計算時不用每次掃全樹
@@ -142,21 +140,22 @@ export const N=[],CL=[];
  for(const g of N)if(g.t==='glyph'){g.near=[];for(const o of N){const d=Math.hypot(o.x-g.x,o.y-g.y);if(d<=RMAX&&o!==g)g.near.push([o.id,d])}}
 })();
 export const EDGES=[];N.forEach(n=>n.adj.forEach(b=>{if(b>n.id)EDGES.push([n.id,b])}));
-export const TYN={res:'共鳴孔',hero:'本命節點',start:'起點',root:'扇區入口',small:'路徑',star:'星座星',note:'重要天賦',key:'基石',gate:'星門',conv:'轉化',fork:'互斥分岔',mu:'質變',prism:'稜鏡',worm:'蟲洞',mast:'精通',glyph:'星核孔'};
+export const TYN={res:'共鳴孔',hero:'本命節點',start:'起點',root:'扇區入口',small:'星軌',star:'星座星',note:'重要天賦',key:'基石',gate:'星門',conv:'轉化',fork:'分岔',mu:'質變',prism:'稜鏡',worm:'蟲洞',mast:'精通',glyph:'星核孔'};
 export const NOTES=N.filter(n=>n.t!=='small'&&n.t!=='star'&&n.t!=='root'&&n.t!=='start').length;
 
-// ---- 規劃用：某組已點節點的親和、點數 ----
-// 本命技能也給 1 點親和
-export const skillAff=()=>{const a=[0,0,0,0],k=SKAFF[SK[HE[S.hero].sig].tags[1]];if(k!=null)a[k]++;return a};
-const INFO=new WeakMap();
-export function setInfo(set){
- const sa=skillAff(),sig=sa.join();
- let c=INFO.get(set);if(c&&c.size===set.size&&c.sig===sig)return c;
- const aff=[0,1,2,3].map(i=>ML('aff')+sa[i]);for(const k of CL)if(k.m.every(i=>set.has(i)))aff[k.af]+=k.av;
- let pts=0;for(const i of set)if(N[i].t!=='start'&&N[i].t!=='gate')pts++;
- c={size:set.size,sig,aff,pts};INFO.set(set,c);return c;
+// ---- 某組已點節點的星輝、點數 ----
+// 星軌點選的星輝：0 烈、1 疾、2 元、3 冥
+export const lumSel=(n,h)=>{const v=((S.mast||{})[h]||{})[n.id];return v!=null&&LUMO[v]?v:n.od};
+// 四色星輝：星軌點與入口各 1、點滿的星座、精煉滿的共鳴孔
+export function lumOf(set,h){
+ const a=[0,0,0,0];
+ for(const i of set){const n=N[i];if(n.t==='small')a[lumSel(n,h)]++;else if(n.t==='root'||n.t==='worm')a[SECAFF[n.s]]++;else if(n.t==='res'&&(S.refine[(S.rsock[h]||{})[i]]||0)>=REF_MAX)a[SECAFF[n.s]]+=REF_LUM}
+ for(const k of CL)if(k.m.every(i=>set.has(i)))a[k.af]+=k.av;
+ return a;
 }
-export const reqOK=(set,req)=>{const a=setInfo(set).aff;return req.every(([k,v])=>a[k]>=v)};
+// 星座完成度：0 沒有、0.5 點了一半、1 點滿
+export const clOf=(c,set)=>{let k=0;for(const i of c.m)if(set.has(i))k++;return k===c.m.length?1:k*2>=c.m.length?0.5:0};
+export const ptsOf=set=>{let p=0;for(const i of set)if(N[i].t!=='start'&&N[i].t!=='gate')p++;return p};
 export const RING_WHY={4:'通關午夜帶後開放',5:'通關超深淵帶後開放',worm:'通關深淵帶後開放'};
 export function blockWhy(set,y){
  const n=N[y];
@@ -164,9 +163,7 @@ export function blockWhy(set,y){
  if(n.t==='worm'&&!mapDone(4))return'未解鎖';
  if(n.t==='hero'&&n.hi===3&&abBest(S.hero)<25)return'這位英雄要在歸墟之下打到第 25 層';
  if(n.t==='hero'&&!imp(S.hero)[n.id])return'先花英雄印記喚醒';
- if(n.ex!=null&&set.has(n.ex))return'已選了互斥的另一條路';
- if(n.req&&!reqOK(set,n.req))return'親和不足：需要 '+n.req.map(([k,v])=>`${AFF[k].n} ${v}`).join('、');
- if(n.t==='gate'&&setInfo(set).pts<GATE_REQ[n.gi])return`需要先點 ${GATE_REQ[n.gi]} 個天賦`;
+ if(n.t==='gate'&&ptsOf(set)<GATE_REQ[n.gi])return`需要先點 ${GATE_REQ[n.gi]} 個天賦`;
  return null;
 }
 export const blocked=(set,y)=>blockWhy(set,y)!=null;
@@ -179,7 +176,7 @@ export const optLock=(n,i,hero)=>{if(n.t!=='mast')return'';const st=imp(hero)[n.
  if(i===4)return st>=1?'':'英雄印記 1 星開放';
  if(i===2&&!mapDone(2))return'通關暮光帶後開放';if(i===3&&!mapDone(4))return'通關深淵帶後開放';return''};
 // 目前選的精通／星門效果：2 星印記的精通可以同時選 2 個
-export const optsOf=(n,hero)=>{const m=S.mast&&S.mast[hero];let v=m&&m[n.id]!=null?m[n.id]:0;v=(Array.isArray(v)?v:[v]).filter(i=>n.opts[i]&&!optLock(n,i,hero));
+export const optsOf=(n,hero)=>{const m=S.mast&&S.mast[hero];let v=m&&m[n.id]!=null?m[n.id]:n.od||0;v=(Array.isArray(v)?v:[v]).filter(i=>n.opts[i]&&!optLock(n,i,hero));
  const max=n.t==='mast'&&(imp(hero)[n.id]||0)>=2?2:1;if(!v.length)v=[0];return v.slice(0,max).map(i=>n.opts[i])};
 export const optOf=(n,hero)=>optsOf(n,hero)[0];
 // 本命節點：英雄的 8 個昇華分成 3 段
@@ -188,6 +185,7 @@ const stx=st=>st.map(([k,v])=>descStat(k,v)).join('、');
 export const ndesc=(n,hero)=>{
  hero=hero||S.hero;
  if(n.t==='gate')return[`需要 ${GATE_REQ[n.gi]} 個天賦`,`選擇：${optOf(n,hero)[0]}（${stx(optOf(n,hero)[1])}）`];
+ if(n.t==='small')return optsOf(n,hero)[0][1].map(([k,v])=>descStat(k,v));
  if(n.t==='mast')return optsOf(n,hero).map(o=>`選擇：${o[0]}（${stx(o[1])}）`);
  if(n.t==='glyph'){const g=S.gsock&&S.gsock[hero]&&S.gsock[hero][n.id];return[g?`插著星核：${GLYPH[g].nm}`:'可插入一個星核']}
  if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`插著輔助：${SU[u].nm}`:'可插入一個輔助',`套用到所有標籤相符的主技能，效果 ${resPct()}%`]}
@@ -197,7 +195,6 @@ export const ndesc=(n,hero)=>{
  if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`插著質變：${MUT[u][0]}`,MUT[u][1],`需要裝備「${SK[u].nm}」才有效`]:['可插入一個技能質變']}
  if(n.kd)return[kOf(n,hero)[2]];if(n.fd)return[n.fd];
  const a=n.st.map(([k,v])=>descStat(k,v));
- if(n.t==='fork')a.push(`與「${N[n.ex].n}」二選一`);
  if(n.t==='worm')a.push(`連到「${N[n.wp].n}」`);
  return a};
 export const resPct=()=>60+4*ML('res');

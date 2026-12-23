@@ -56,13 +56,12 @@ it('倍速跟著地圖開放，最高 3 倍', () => {
   const m = k => { S.mc = { ash: [0, ...[1, 2, 3, 4, 5].map(i => (i <= k ? 0 : -1))] }; return spdList(); };
   expect(m(0)).toEqual([1]); expect(m(1)).toEqual([1, 1.5]); expect(m(3)).toEqual([1, 1.5, 2]); expect(m(5)).toEqual([1, 1.5, 2, 3]);
 });
-it('舊存檔：路線變成已點亮，取消的強化退星塵，開局寶石補齊', async () => {
-  S.hxp.ash = 200; const rt = recommend('ash', 80);
-  const old = { hero: 'ash', treeV: 8, impV: 2, d4V: 1, metaV: 2, mapV: 1, hxp: { ash: 200 }, mc: { ash: [0, 0, 0, -1, -1, -1] }, unl: ['chain', 'elem'], meta: { pts: 2, pity: 1, dmg: 3 }, dust: 100, spd: 8, routes: { ash: [rt, [], []] }, decks: { ash: [{ sk: [], su: Array.from({ length: 50 }, (_, i) => 'x' + i), xp: 5 }] }, dk: {} };
+it('舊存檔：天賦點全退回並送免費重置，取消的強化退星塵，開局寶石補齊', async () => {
+  const old = { hero: 'ash', treeV: 8, impV: 2, d4V: 1, metaV: 2, mapV: 1, hxp: { ash: 200 }, mc: { ash: [0, 0, 0, -1, -1, -1] }, unl: ['chain', 'elem'], meta: { pts: 2, pity: 1, aff: 2, dmg: 3 }, dust: 100, spd: 8, frs: { ash: 1 }, routes: { ash: [[5, 6, 7], [], []] }, imp: { ash: { 5: 1 } }, decks: { ash: [{ sk: [], su: Array.from({ length: 50 }, (_, i) => 'x' + i), xp: 5 }] }, dk: {} };
   localStorage.setItem('abyss-astro-p1', JSON.stringify(old)); vi.resetModules();
   const sv = await import('../src/save.js'), tl = await import('../src/talent.js');
-  expect(S.dust).toBe(100 + 12 + 26 + 20); expect(S.meta).toEqual({ dmg: 3 }); expect(S.unl).toContain('fireball'); expect(S.unl).toContain('chain');
-  expect(sv.lit('ash').length).toBe(tl.talPts('ash')); expect(S.decks.ash[0].su.length).toBe(35);
-  const n = sv.lit('ash').length; vi.resetModules(); await import('../src/talent.js'); expect(S.dust).toBe(158); expect(S.tal.ash.length).toBe(n);
+  expect(S.dust).toBe(100 + 12 + 26 + 20 + 60 + 160); expect(S.meta).toEqual({ dmg: 3 }); expect(S.unl).toContain('fireball'); expect(S.unl).toContain('chain');
+  expect(sv.lit('ash')).toEqual([]); expect(tl.freePts('ash')).toBe(tl.talPts('ash')); expect(tl.resetCost('ash', 10)).toBe(0); expect(sv.impUsed('ash')).toBe(0); expect(S.decks.ash[0].su.length).toBe(35);
+  S.tal.ash = [6]; sv.save(); vi.resetModules(); await import('../src/save.js'); expect(S.dust).toBe(378); expect(S.tal.ash).toEqual([6]);
   localStorage.clear();
 });

@@ -7,8 +7,8 @@ import { ABL, MAPN, MAPS, TIERS, TMAX, abBest, cellOpen, claim, mapDone, mc, tie
 import { storyAdd } from './story.js';
 import { EL, ST, XN } from './text.js';
 import { talPts } from './talent.js';
-import { CL, N, NOAURA, blocked, heroAsc, kOf, MUT, optsOf, resPct } from './tree.js';
-import { GLYPH, IMPT, IMP_HERO, METP, SECAFF, glyphR, holeMul } from './talents.js';
+import { CL, N, NOAURA, blocked, clOf, heroAsc, lumOf, lumSel, kOf, MUT, optsOf, resPct } from './tree.js';
+import { GLYPH, IMPT, IMP_HERO, LUMB, LUMT, METP, REF_LUM, SECAFF, glyphR, holeMul } from './talents.js';
 import { $, R } from './util.js';
 
 export const hooks={};
@@ -60,7 +60,7 @@ export function calcP(){
  const al=G.alloc,mul=new Map(),h=S.hero,gs=S.gsock[h]||{},im=imp(h),rk=S.rsock[h]||{};
  const fs=1+0.05*ML('tsm');
  // 共鳴孔：插著的輔助這局套用到所有相符的主技能；精煉滿的輔助另外給 5 點星輝
- G.rs=[];const rsLum=new Set();for(const id of al){const n=N[id];if(n.t!=='res')continue;const u=rk[id];if(!u||!unl(u))continue;G.rs.push(u);if((S.refine[u]||0)>=REF_MAX){rsLum.add(id);P['lum'+SECAFF[n.s]]+=5}}
+ G.rs=[];const rsLum=new Set();for(const id of al){const n=N[id];if(n.t!=='res')continue;const u=rk[id];if(!u||!unl(u))continue;G.rs.push(u);if((S.refine[u]||0)>=REF_MAX){rsLum.add(id);P['lum'+SECAFF[n.s]]+=REF_LUM}}
  // 星核孔裡插著的星核
  const gl=[];for(const id of al){const n=N[id];if(n.t!=='glyph')continue;const gid=gs[id],lv=S.glyphs[gid];if(gid&&lv)gl.push([n,GLYPH[gid],lv])}
  for(const[n,g,lv]of gl)if(g.hole){const r=glyphR(lv);for(const[o,d]of n.near)if(d<=r&&al.has(o)&&!NOAURA.has(N[o].t))mul.set(o,Math.max(mul.get(o)||1,holeMul(lv)))}
@@ -68,17 +68,19 @@ export function calcP(){
   if(n.t==='mu'){const u=(S.msock[h]||{})[id];if(u&&unl(u))P['mu_'+u]=1;continue}
   if(n.t==='hero'&&n.hi===3){if(im[id]&&abBest(h)>=25)P.awk=1;continue}
   if(n.t==='hero'){if(im[id])heroAsc(n.hi,h).forEach(a=>addSt(a[1],2));continue}// 本命節點要花印記，效果是舊昇華的 2 倍
-  if(it==='s')addSt(n.st,hm*fs*IMPF.s[st]);
+  if(it==='s')addSt(n.t==='small'?optsOf(n,h)[0][1]:n.st,hm*fs*IMPF.s[st]);
   else if(it==='n'){addSt(n.st,hm*IMPF.n[st]);if(st>=3&&n.sm)addSt([n.sm])}
   else if(it==='k')addSt(kOf(n,h)[1],(k,v)=>1.25*(isCost(k,v)?[1,0.75,0.5,0.5][st]:st>=3?1.25:1));
   else addSt(n.st,hm);
   if(n.t==='prism'&&al.has(n.cp))addSt(N[n.cp].st,IMPF.n[st]);
-  if(n.opts){const os=optsOf(n,h),of=n.t==='mast'&&st>=3?1.5:1;
+  if(n.opts&&n.t!=='small'){const os=optsOf(n,h),of=n.t==='mast'&&st>=3?1.5:1;
    os.forEach((o,oi)=>{o=o[1];addSt(o.filter(([k])=>k!=='meteor'),of);const mt=o.find(([k])=>k==='meteor');
     if(mt)for(let j=0;j<mt[1];j++){const key=id+':'+oi+':'+j;if(!G.met[key])G.met[key]=METP[Math.floor(R()*METP.length)];addSt(G.met[key])}})}}
- const fc=1+0.1*ML('tcl');for(const c of CL)if(c.m.every(i=>al.has(i)))addSt(c.st,(k)=>k.startsWith('tlv_')||k.startsWith('tsk_')?1:fc);
+ const fc=1+0.1*ML('tcl');for(const c of CL){const f=clOf(c,al);if(!f)continue;addSt(c.st,k=>k.startsWith('tlv_')||k.startsWith('tsk_')?Math.floor(f):fc*f);if(f===1)P['lum'+c.af]+=c.av}
+ // 星輝階
+ lumOf(al,h).forEach((v,i)=>LUMT.forEach((t,j)=>{if(v>=t)addSt(LUMB[i][j])}));
  for(const[n,g,lv]of gl){if(g.hole)continue;const r=glyphR(lv);let cnt=0;
-  for(const[o,d]of n.near){if(d>r||!al.has(o))continue;const k=N[o].st[0];if(k&&k[0].startsWith('lum')&&(g.c<0||k[0]==='lum'+g.c))cnt++;if(rsLum.has(o)&&(g.c<0||SECAFF[N[o].s]===g.c))cnt+=5}
+  for(const[o,d]of n.near){if(d>r||!al.has(o))continue;const m=N[o],lc=m.t==='small'?lumSel(m,h):m.t==='star'||m.t==='root'||m.t==='worm'?SECAFF[m.s]:-9;if(lc>=0&&(g.c<0||lc===g.c))cnt++;if(rsLum.has(o)&&(g.c<0||SECAFF[m.s]===g.c))cnt+=REF_LUM}
   if(g.base)addSt([[g.base[0],g.base[1]+g.base[2]*(lv-1)]]);if(g.per)addSt([[g.per[0],g.per[1]*cnt]]);if(g.thr&&cnt>=g.thr[0])addSt(g.thr[1])}
  // 星輝的基礎效果
  P.dmg+=P.lum0;P.aspd+=P.lum1*0.6;P.area+=P.lum2*0.8;P['hp%']+=P.lum3;

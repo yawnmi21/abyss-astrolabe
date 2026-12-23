@@ -10,7 +10,7 @@ hooks.showOv = () => {};
 // TUNE_RUN=1：新帳號從頭玩，每局打最新開放的地圖（無光），結束後把星塵花在最便宜的局外升級上。
 // 英雄等級、印記、星核、技能解鎖都照真實結算累積。記錄每張地圖花幾局才通關。
 const FRESH = JSON.parse(JSON.stringify(S));
-const BUY = (process.env.BUY || 'dmg,hp,xp,tsm,tcl,aff,res').split(',');
+const BUY = (process.env.BUY || 'dmg,hp,xp,tsm,tcl,res').split(',');
 function buy() {
   for (;;) {
     let best = null, bc = 1e9;

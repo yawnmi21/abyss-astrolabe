@@ -4,7 +4,7 @@ import { skillTest } from './balance.js';
 import { SK } from '../src/skills.js';
 // 平衡驗收：一局快節奏、靠局外升級越撐越遠
 // 養成完的帳號：星塵全買、地圖全通關、英雄 30 級（印記與共鳴孔照推薦放）、6 個 8 級星核
-const HIGH = { meta: { dmg: 20, hp: 20, aff: 3, xp: 5, tsm: 10, tcl: 10, res: 10 }, glyphs: { blaze: 8, hole: 8, gale: 8, umbra: 8, prism: 8, abyss: 8 }, full: true };
+const HIGH = { meta: { dmg: 20, hp: 20, xp: 5, tsm: 10, tcl: 10, res: 10 }, glyphs: { blaze: 8, hole: 8, gale: 8, umbra: 8, prism: 8, abyss: 8 }, full: true };
 const avg = (h, o) => { const rs = [1, 2].map(() => sim(h, 1800, o)); return rs.reduce((a, r) => a + r.t, 0) / rs.length; };
 describe('平衡', () => {
   for (const h of ['ash', 'twin', 'blood']) it(`${h}：沒有局外升級 3～16 分鐘內死亡，養成完至少撐 1.5 倍久`, () => {
