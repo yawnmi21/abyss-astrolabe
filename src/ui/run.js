@@ -138,7 +138,7 @@ export function hud(){
  if(!G)return;
  const mp=MAPS[G.m];$('h-layer').textContent=mp?`${G.L-mp.L0+1}/${mp.n}`:G.L;const hb0=$('h-bio');hb0.textContent=zone()[0]+(G.T?' · '+TIERS[G.T].nm:'');hb0.style.color=G.T?TIERS[G.T].c:'';
  const hb=$('h-boss');hb.className=G.bossUp?'up':'';hb.textContent=G.bossUp?(G.Lend&&G.L>=G.Lend?'最終首領':'首領'):`首領 ${mmss(LAYER-G.lt)}`;
- $('h-t').textContent=mmss(G.t);$('h-lv').textContent=G.lv;
+ $('h-lv').textContent=G.lv;
  $('hpb').firstChild.style.width=Math.max(0,G.hp/G.mhp*100)+'%';$('hpb').lastChild.textContent=`${fmt(Math.max(0,G.hp))} / ${fmt(G.mhp)}${G.sh>=1?` +${fmt(G.sh)}`:''}`;
  $('xpb').firstChild.style.width=(G.xp/xpNeed(G.lv)*100)+'%';
  const sub=[];
@@ -146,10 +146,9 @@ export function hud(){
  if(S.hero==='blood')sub.push(`<span style="color:#ff375f">血誓 ${Math.floor(G.bst||0)}</span>`);
  if(S.hero==='twin')sub.push(P.f_sun?'☀ 永晝':P.f_moon?'☾ 永夜':G.sunOn&&G.moonOn?'日月同輝':(G.sunOn?'☀ 日相 ':'☾ 月相 ')+Math.ceil(phLen()-(G.pt||0)));
  if(G.surge)sub.push('<b style="color:#ff453a">深淵潮</b>');
- if(G.mods.length)sub.push(`詞綴 ${G.mods.length}`);
  if(G.ero>0)sub.push(`<b style="color:#ff453a">侵蝕 ${Math.round(G.ero*8)}%</b>`);
  sub.push(`星屑 ${G.xs}`);
- const ab=$('b-auto'),ok=autoOK();ab.classList.toggle('off',!ok);ab.classList.toggle('on',ok&&!!S.autoP);
+ const ab=$('b-auto'),ok=autoOK();ab.hidden=!ok;$('b-spd').hidden=spdList().length<2;ab.classList.toggle('on',ok&&!!S.autoP);
  $('h-sub').innerHTML=sub.map(x=>`<span>${x}</span>`).join('');
  let html='';for(let i=0;i<6;i++){const sl=G.slots[i];
   if(sl){
@@ -158,7 +157,6 @@ export function hud(){
  if(html!==slotSig){slotSig=html;$('slots').innerHTML=html}
 }
 document.querySelectorAll('#tabs button').forEach(b=>{b.querySelector('i').innerHTML=ico('ui','tab_'+b.dataset.v,22).replace(' class="ai"','')});
-document.querySelectorAll('#fnav button').forEach(b=>{b.innerHTML=ico('ui','tab_'+b.dataset.v,22).replace(' class="ai"','')});
 hooks.aspect=()=>cv.clientWidth&&cv.clientHeight?cv.clientWidth/cv.clientHeight:0;
 
 // ================= 開局：結算 → 劇情 → 選關（滑動地圖卡 + 光譜星列），星圖總覽 =================
@@ -184,7 +182,7 @@ function resHtml(){
  if(w&&w.got.length)ex.push(`<span style="color:#30d158">首通 ${w.got.join('、')}</span>`);if(w&&w.open.length)ex.push(`<span style="color:#5ac8fa">開放 ${w.open.join('、')}</span>`);
  if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.dkU&&L.dkU.up)ex.push(`<span style="color:#ff9f0a">星譜 ${L.dkU.i+1} 升到 Lv ${L.dkU.lv}</span>`);if(L.gl&&L.gl.length)ex.push(`<span style="color:#5ac8fa">星核 ${L.gl.join('、')}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.tp>0)ex.push(`<span style="color:#6cf2a0">天賦點 +${L.tp}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
  const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`歸墟之下 · 第 ${L.layer} 層${L.pn?` · 契約 ${L.pn}`:''}${L.ab||L.abp?' · 新紀錄':''}`;
- return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>
+ return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':L.quit?'撤離':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>
  <div class="kv k3"><div>時間<b>${mmss(L.t)}</b></div><div>等級<b>${L.lv}</b></div><div>擊殺<b>${fmt(L.k)}</b></div><div>碎片<b>+${L.sh}</b></div><div>星塵<b>+${L.dust||0}</b></div><div>首領<b>${L.boss}</b></div></div>
  ${ex.map(x=>`<div class="sub" style="text-align:center">${x}</div>`).join('')}
  <div class="r2"><button class="btn s" id="rsel">選關</button><button class="btn" id="go">再來一次</button></div></div>`}
@@ -260,7 +258,7 @@ export function showOv(mode){
 export const pickRun=()=>go(pick());
 export function syncBtns(){$('b-spd').textContent='×'+S.spd;$('b-auto').textContent='自選'}
 $('b-spd').onclick=()=>{const l=spdList();S.spd=l[(l.indexOf(S.spd)+1)%l.length]||1;save();syncBtns()};
-$('b-auto').onclick=()=>{if(!autoOK()){toast('通關過的關卡才能自動選擇','#ff9f0a',1);return}S.autoP=!S.autoP;save();if(S.autoP)flushOffers()};
+$('b-auto').onclick=()=>{S.autoP=!S.autoP;save();if(S.autoP)flushOffers()};
 if(!spdList().includes(S.spd))S.spd=1;syncBtns();
 
 hooks.showOv=showOv;
@@ -275,12 +273,12 @@ const cardRow=(c,i,buy)=>{const isM=c.k!=='su',s=isM?SK[c.id]:SU[c.id],own=G.slo
 // 奇遇：沉船商人、無名祭壇、封燈之匣
 const drawEnc=el=>{const e=G.enc,[nm,d]=ENC[e.k];el.style.display='block';
  const rows=e.k==='ship'?e.o.map((c,i)=>cardRow(c,i,1)):e.k==='altar'?starable().map(([s,u],j)=>`<div class="skw"><button class="sk r${SU[u].r}" data-i="${j}">${ico('supports',u,44)}<span class="sx"><b>${SU[u].nm}<i>${SK[s.id].nm}</i></b><small>${fx(SU[u].d)}</small><em>升為 ${starOf(s,u)+1} 星</em></span></button></div>`):[];
- el.innerHTML=`<div class="oh"><b>${nm}</b><span class="ty">${e.k==='ship'?`星屑 ${G.xs}`:'奇遇'}</span></div>${flv(nm)}<p class="sub">${fx(d)}</p><div class="sc">${rows.join('')}</div><div class="of"><button class="rr" id="enx">離開</button>${e.k==='box'?'<button class="rr go" id="eno">打開</button>':''}</div>`;
+ el.innerHTML=`<div class="oh"><b>${nm}</b><span class="ty">${e.k==='ship'?`星屑 ${G.xs}`:'奇遇'}</span></div>${flv(nm)}<p class="sub">${fx(d)}</p><div class="sc">${rows.join('')}</div><div class="of"><button class="btn s" id="enx">離開</button>${e.k==='box'?'<button class="btn s p" id="eno">打開</button>':''}</div>`;
  $('enx').onclick=leaveEnc;if($('eno'))$('eno').onclick=openBox;
  el.querySelectorAll('.sk,.by').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(e.k==='altar')bleed(i);else if(!buyGem(i))toast('星屑不夠','#ff9f0a',1)})};
 hooks.drawSk=()=>{const el=$('skoffer'),s=G&&G.sko;if(G&&G.enc&&!G.dead&&!s)return drawEnc(el);if(!s||G.dead){el.style.display='none';return}
  const c=rrCost(),left=G.oq.length;el.style.display='block';
- el.innerHTML=`<div class="oh"><b>${s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map((c,i)=>cardRow(c,i)).join('')}</div><div class="of">${left?`<span class="ty">後面還有 ${left} 次</span>`:''}${left>2?'<button class="rr" id="ska">其餘自動</button>':''}<button class="rr" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`星屑 ${c}`:`免費 ${freeRR()-G.rr}`}</button></div>`;
+ el.innerHTML=`<div class="oh"><b>${s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map((c,i)=>cardRow(c,i)).join('')}</div><div class="of"><button class="btn s" id="skb">寶石盤</button><span class="ty">${left?`後面還有 ${left} 次`:''}</span>${left>2?'<button class="btn s" id="ska">其餘自動</button>':''}<button class="btn s" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`星屑 ${c}`:`免費 ${freeRR()-G.rr}`}</button></div>`;
  el.querySelectorAll('.sk').forEach(b=>b.onclick=()=>pickSk(+b.dataset.i));el.querySelectorAll('.bx').forEach(b=>b.onclick=()=>banSk(+b.dataset.b));
  if($('ska'))$('ska').onclick=flushOffers;
- $('skr').onclick=rerollSk};
+ $('skr').onclick=rerollSk;$('skb').onclick=()=>$('b-pz').click()};

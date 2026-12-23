@@ -9,7 +9,7 @@ export const MAPS=[null,
  {nm:'透光帶',boss:'潮痕看守',dep:'0–200 公尺',ac:'#4fc3f7',n:4,L0:1,hk:1,dk:1,bg:'#0b1a2c',min:5,rng:.03,bomb:0},
  {nm:'暮光帶',boss:'燈顎',dep:'200–1000 公尺',ac:'#a78bfa',n:5,L0:3,hk:2.8,dk:2,bg:'#17112a',min:6,bomb:.13},
  {nm:'午夜帶',boss:'盲眼祭司',dep:'1000–4000 公尺',ac:'#6e7cf0',n:6,L0:5,hk:5.5,dk:3,bg:'#05070f',min:7,rng:.14,dark:1},
- {nm:'深淵帶',boss:'鐵鯨',dep:'4000–6000 公尺',ac:'#e0457b',n:7,L0:7,hk:11,dk:4.6,bg:'#140616',min:8,elite:1.7,af2:1},
+ {nm:'深淵帶',boss:'鐵鯨',dep:'4000–6000 公尺',ac:'#e0457b',n:7,L0:7,hk:12,dk:4.6,bg:'#140616',min:8,elite:1.7,af2:1},
  {nm:'超深淵帶',boss:'歸墟之心',dep:'6000 公尺以下',ac:'#ff2d55',n:8,L0:9,hk:25,dk:7,bg:'#060208',min:10,fin:1}];
 export const MAPN=5,TMAX=10;
 // 歸墟之下：通關超深淵帶後開放的無盡模式，從超深淵帶的下一層開始

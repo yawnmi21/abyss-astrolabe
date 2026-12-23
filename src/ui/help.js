@@ -6,7 +6,7 @@ import { TD, TH } from '../game.js';
 import { SAVE } from '../save.js';
 import { MAPS, TIERS } from '../maps.js';
 import { STORY, STORY_ORDER } from '../story.js';
-import { $ } from '../util.js';
+import { $, ask } from '../util.js';
 import { HE, SKK, SUK } from '../skills.js';
 
 // ================= 說明 =================
@@ -14,7 +14,7 @@ let HV='start';
 export function rHelp(){
  const sec=(t,ps)=>`<div class="box"><h3>${t}</h3>${ps.map(p=>`<p>${p}</p>`).join('')}</div>`;
  const G={
- start:()=>sec('玩法',['英雄自己走位、施放技能。你選寶石、點天賦。','<b>選寶石</b>：每 5 級一次・每隻首領一次','<b>暫停</b>：選寶石或切到其他頁時','<b>倍速</b>：通關透光帶 1.5 倍・午夜帶 2 倍・超深淵帶 3 倍','<b>自選</b>：通關過的關卡可以自動選寶石'])+
+ start:()=>sec('玩法',['英雄自己走位、施放技能。你選寶石、點天賦。','<b>選寶石</b>：每 5 級一次・每隻首領一次','<b>暫停</b>：右上角，或點下方的技能・可以看寶石盤、結束這局','<b>倍速</b>：通關透光帶 1.5 倍・午夜帶 2 倍・超深淵帶 3 倍','<b>自選</b>：通關過的關卡可以自動選寶石'])+
   sec('一局的流程',['每張地圖從 <b>Lv 1</b> 開始。每層 60 秒後<b>首領</b>登場，打倒最後一層的首領就通關。','<b>狂暴</b>：首領 40 秒沒倒','<b>深淵潮</b>：每 90 秒湧來 30 秒，怪物大增'])+
   sec('換層',['每層選一條<b>深淵詞綴</b>。','<b>守燈</b>：詞綴 ×1・星屑 +5','<b>逐暗</b>：詞綴 ×2・本局星塵 +30%・碎片 +20%','<b>聽潮</b>：詞綴 ×1・遇見一場奇遇'])+
   sec('奇遇',['<b>沉船商人</b>：用星屑買寶石・普通 8・稀有 16・傳說 32','<b>無名祭壇</b>：一顆輔助升一星・最大生命 −15%・只影響這一局','<b>封燈之匣</b>：打倒 4 隻精英，選一顆稀有寶石'])+
@@ -46,5 +46,5 @@ export function rHelp(){
  const TB=[['start','入門'],['map','地圖'],['tree','天賦樹'],['skill','技能'],['gem','寶石'],['meta','局外'],['story','星誌']];
  $('hp').innerHTML=`<div class="chips">${TB.map(([k,n])=>`<button data-h="${k}" class="${HV===k?'on':''}">${n}</button>`).join('')}</div>`+G[HV]();
  $('hp').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{HV=b.dataset.h;rHelp();$('hp').scrollTop=0});
- if($('wipe'))$('wipe').onclick=()=>{if(confirm('刪除全部進度？無法復原')){localStorage.removeItem(SAVE);location.reload()}};
+ if($('wipe'))$('wipe').onclick=()=>{ask('刪除全部進度？無法復原','刪除',()=>{localStorage.removeItem(SAVE);location.reload()})};
 }

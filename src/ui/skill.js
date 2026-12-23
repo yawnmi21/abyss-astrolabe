@@ -1,13 +1,13 @@
 'use strict';
 import '../state.js';
 import { whereUnl } from '../maps.js';
-import { moveSup, moveTo, recalc, sockets } from '../game.js';
+import { moveTo, recalc, sockets } from '../game.js';
 import { RESO, RT, STARF, resoLv, resoN, starOf } from '../reso.js';
 import { deck, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
 import { DECK_MAX, DECK_N, DECK_XP, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, refCost } from '../skills.js';
 import { RAR, TAGC, TAGN, flv, fx } from '../text.js';
-import { $, ico } from '../util.js';
+import { $, ask, ico } from '../util.js';
 
 // ================= 技能畫面 =================
 export const SKV={tab:'main',tag:'all',onlyF:false,dsub:'sk',mv:''};
@@ -23,17 +23,18 @@ const mvBox=(s,i)=>{const[a,u]=SKV.mv.split(':');if(+a!==i||!a||!s.sup.includes(
 // 共鳴進度：有寶石的才列，顆數多的在前
 const resoBox=()=>{const l=resoN(G.slots).map((n,i)=>[n,RESO[i]]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]);
  return`<div class="box"><h3>標籤共鳴</h3>${l.map(([n,r])=>`<div class="li"><div class="m"><b style="color:${r.c}">${r.nm}</b> <span class="sub" style="display:inline">${r.tags.map(t=>TAGN[t]).join('、')} ${n} 顆</span>${flv(r.nm)}${r.d.map((d,j)=>`<small class="rz${j<resoLv(n)?' on':''}"><i>${RT[j]}</i>${d}</small>`).join('')}</div></div>`).join('')}</div>`};
+// 寶石盤：暫停時看這局的技能、共鳴、詞綴
+export function boardHtml(){
+ let h='';
+ h+=`<div class="box"><h3>技能槽 ${G.slots.length}/${G.slotN}</h3>${G.slots.map((s,i)=>`<div class="li">${ico('skills',s.id,40)}<div class="m"><b class="">${SK[s.id].nm}</b> <span class="sub" style="display:inline">Lv ${s.lv} · 輔助孔 ${s.sup.length}/${sockets(s)}</span><div class="gb">${s.sup.map(u=>`<button data-mv="${i}:${u}" class="${SKV.mv===i+':'+u?'on':''}" aria-pressed="${SKV.mv===i+':'+u}">${SU[u].nm}${starOf(s,u)>1?` <b>${'★'.repeat(starOf(s,u))}</b>`:''}</button>`).join('')||'<span class="sub">沒有輔助</span>'}</div>${mvBox(s,i)}</div></div>`).join('')}</div>`;
+ h+=resoBox();
+ if(G.mods.length)h+=`<div class="box"><h3>深淵詞綴</h3>${G.mods.map(m=>`<div class="li"><div class="m">${m}</div></div>`).join('')}</div>`;
+ if((G.rs||[]).length)h+=`<div class="box"><h3>共鳴孔 · 效果 ${resPct()}%</h3>${G.rs.map(u=>`<div class="li">${supIcon(u)}<div class="m">${SU[u].nm}<small>${fx(SU[u].d)}${SU[u].tags?' · '+SU[u].tags.map(t=>TAGN[t]).join('、')+'技能':''}</small></div></div>`).join('')}</div>`;
+ return h;
+}
 export function rSkill(){
- let h=`<div class="seg">${[['run','寶石盤'],['deck','星譜'],['main','主技能'],['sup','輔助'],['seal','刻印']].map(([k,n])=>`<button data-tab="${k}" class="${SKV.tab===k?'on':''}">${n}</button>`).join('')}</div>`;
- if(SKV.tab==='run'){
-  if(!G||G.dead)h+=`<div class="box"><div class="li"><div class="m">還沒開始戰鬥</div></div></div>`;
-  else{
-   h+=`<div class="box"><h3>技能槽 ${G.slots.length}/${G.slotN}</h3>${G.slots.map((s,i)=>`<div class="li">${ico('skills',s.id,40)}<div class="m"><b class="">${SK[s.id].nm}</b> <span class="sub" style="display:inline">Lv ${s.lv} · 輔助孔 ${s.sup.length}/${sockets(s)}</span><div class="gb">${s.sup.map(u=>`<button data-mv="${i}:${u}" class="${SKV.mv===i+':'+u?'on':''}" aria-pressed="${SKV.mv===i+':'+u}">${SU[u].nm}${starOf(s,u)>1?` <b>${'★'.repeat(starOf(s,u))}</b>`:''}</button>`).join('')||'<span class="sub">沒有輔助</span>'}</div>${mvBox(s,i)}</div></div>`).join('')}</div>`;
-   h+=resoBox();
-   h+=`<div class="box"><h3>深淵詞綴</h3>${G.mods.length?G.mods.map(m=>`<div class="li"><div class="m">${m}</div></div>`).join(''):'<div class="li"><div class="m sub">還沒有詞綴 · 第 2 層起每層一條</div></div>'}</div>`;
-   h+=`<div class="box"><h3>共鳴孔 · 效果 ${resPct()}%</h3>${(G.rs||[]).length?G.rs.map(u=>`<div class="li">${supIcon(u)}<div class="m">${SU[u].nm}<small>${fx(SU[u].d)}${SU[u].tags?' · '+SU[u].tags.map(t=>TAGN[t]).join('、')+'技能':''}</small></div></div>`).join(''):'<div class="li"><div class="m sub">還沒有生效的共鳴孔</div></div>'}</div>`;
-  }
- } else if(SKV.tab==='deck'){
+ let h=`<div class="seg">${[['deck','星譜'],['main','主技能'],['sup','輔助'],['seal','刻印']].map(([k,n])=>`<button data-tab="${k}" class="${SKV.tab===k?'on':''}">${n}</button>`).join('')}</div>`;
+ if(SKV.tab==='deck'){
   // 星譜：選這局會掉哪些技能
   const H=S.hero,di=S.dk[H]??-1;
   h+=`<div class="chips">${[-1,...Array.from({length:DECK_N},(_,i)=>i)].map(i=>`<button data-dk="${i}" class="${di===i?'on':''}">${i<0?'不用星譜':`星譜 ${i+1} · Lv ${deckLv(decks(H)[i])}`}</button>`).join('')}</div>`;
@@ -77,7 +78,7 @@ export function openSheet(id){
 export function closeSheet(){$('sheet').style.display=$('sheetBg').style.display='none'}
 $('sheetBg').onclick=closeSheet;
 $('sk').addEventListener('click',e=>{
- const dt=e.target.closest('[data-dt]');if(dt){const d=deck(S.hero),k=SKV.dsub,id=dt.dataset.dt;if(!d[k].includes(id)&&d[k].length>=DECK_MAX[k]){alert(`最多收錄 ${DECK_MAX[k]} 個`);return}d[k]=d[k].includes(id)?d[k].filter(x=>x!==id):[...d[k],id];save();rSkill();return}
+ const dt=e.target.closest('[data-dt]');if(dt){const d=deck(S.hero),k=SKV.dsub,id=dt.dataset.dt;if(!d[k].includes(id)&&d[k].length>=DECK_MAX[k]){ask(`最多收錄 ${DECK_MAX[k]} 個`);return}d[k]=d[k].includes(id)?d[k].filter(x=>x!==id):[...d[k],id];save();rSkill();return}
  const c=e.target.closest('.cd');if(c){openSheet(c.dataset.id);return}
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tab){SKV.tab=b.dataset.tab;SKV.tag='all'}
@@ -85,8 +86,6 @@ $('sk').addEventListener('click',e=>{
  else if(b.dataset.tg==='f')SKV.onlyF=!SKV.onlyF;
  else if(b.dataset.craft){const id=b.dataset.craft,c=SEAL_COST[SK[id].r];if(S.shards>=c){S.shards-=c;S.seal[id]=(S.seal[id]||0)+1}}
  else if(b.dataset.dk!=null){S.dk[S.hero]=+b.dataset.dk}
- else if(b.dataset.mv)SKV.mv=SKV.mv===b.dataset.mv?'':b.dataset.mv;
- else if(b.dataset.mt){const[a,u]=SKV.mv.split(':'),to=G.slots[+b.dataset.mt];if(moveSup(G.slots[+a],u,to))SKV.mv=b.dataset.mt+':'+u}
  else if(b.dataset.ds)SKV.dsub=b.dataset.ds;
  else if(b.dataset.dall!=null){deck(S.hero)[SKV.dsub]=[]}
  save();rSkill()});

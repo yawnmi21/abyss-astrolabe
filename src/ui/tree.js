@@ -15,7 +15,7 @@ import { BAND, CL, CORE, EDGES, HKN, MUT, N, ORB, RING_WHY, TR, TYN, abMax, bfsP
 import { AFF, GLYPH, IMPT, KSA, LUMB, LUMT, SECAFF, glyphR, holeMul } from '../talents.js';
 import { recalc } from '../game.js';
 import { fit } from './run.js';
-import { $, artImg } from '../util.js';
+import { $, artImg, ask } from '../util.js';
 
 // ================= 天賦樹畫面 =================
 export const tc=$('tc'),tx=tc.getContext('2d');
@@ -145,7 +145,7 @@ function rAct(){
  el.style.display='flex';el.innerHTML=`<span>${t}</span>${b}`;
  const F={copy:()=>setRoute([...a]),lit:lightUp,swap,nog:()=>setGoals([]),notag:()=>pickTag(''),unplan:()=>setRoute([...a]),
   // 有些節點要先點夠數量（星門），排不進去的留在目標裡
-  plan:()=>{const r=keepValid([...(rt.length?rt:a),...TV.pv]),s=new Set(r),miss=gs.filter(i=>!s.has(i));setRoute(r);setGoals([]);if(miss.length)alert('還排不進去：'+miss.map(i=>`${nmOf(N[i])}（${blockWhy(new Set([0,...r]),i)||'前面的節點還沒開放'}）`).join('、'))}};
+  plan:()=>{const r=keepValid([...(rt.length?rt:a),...TV.pv]),s=new Set(r),miss=gs.filter(i=>!s.has(i));setRoute(r);setGoals([]);if(miss.length)ask('還排不進去：'+miss.map(i=>`${nmOf(N[i])}（${blockWhy(new Set([0,...r]),i)||'前面的節點還沒開放'}）`).join('、'))}};
  el.querySelectorAll('button').forEach(x=>x.onclick=act(F[x.dataset.a]));
 }
 // 外環（需星圖擴展）與蟲洞（需星圖擴展 3 級）未開放前看不到內容
@@ -229,8 +229,8 @@ $('tcen').onclick=()=>{TV.x=0;TV.y=0;TV.z=0.2;treeDirty=true};
 // 放大到核心旁的本命星域
 $('tdom').onclick=()=>{const[w,h]=fit(tc);TV.x=TV.y=0;TV.z=Math.min(w,h)/620;TV.sel=-1;treeDirty=true;tInfo()};
 $('tclr').onclick=()=>{const h=S.hero,n=lit(h).length,c=resetCost(h,n);if(!n&&!route().length)return;
- if(S.dust<c){alert(`重置需要 ${c} 星塵`);return}
- if(confirm(n?`退回全部 ${n} 點，並清空這張藍圖。\n費用：${c?c+' 星塵':'第一次免費'}`:'清空這張藍圖？'))act(()=>{resetAll();setRoute([])})()};
+ if(S.dust<c){ask(`重置需要 ${c} 星塵`);return}
+ ask(n?`退回全部 ${n} 點，並清空這張藍圖。\n費用：${c?c+' 星塵':'第一次免費'}`:'清空這張藍圖？','重置',act(()=>{resetAll();setRoute([])}))};
 // 三張藍圖切換
 export function rRoutes(){const i=S.rsel[S.hero]||0;$('trs').innerHTML=[0,1,2].map(k=>`<button class="btn s${k===i?' p':''}" data-rt="${k}" aria-label="藍圖 ${k+1}">${k+1}</button>`).join('')}
 $('trs').onclick=e=>{const b=e.target.closest('[data-rt]');if(!b)return;S.rsel[S.hero]=+b.dataset.rt;act(rRoutes)()};

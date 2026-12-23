@@ -1,12 +1,32 @@
 // 無畫面模擬：sim(英雄, 秒數, {route, meta}) → 一局的結果
 import { ABL } from '../src/maps.js';
-import { autoImp, autoRes, hooks, recommend, startRun, step } from '../src/game.js';
+import { PRICE, autoImp, autoRes, bleed, buyGem, hooks, leaveEnc, openBox, pickMod, pickSk, recommend, rerollSk, resoAfter, rrCost, startRun, starable, step, supTo, tagW } from '../src/game.js';
+import { resoLv, resoN } from '../src/reso.js';
 import { talPts } from '../src/talent.js';
 import { N } from '../src/tree.js';
-import { SKK, SUK } from '../src/skills.js';
+import { SK, SKK, SU, SUK } from '../src/skills.js';
 hooks.showOv = () => {};
+// 手動玩家：補滿技能槽、專心湊共鳴與升星，沒好牌就用免費重抽。mod：換層選 0 守燈、1 逐暗、2 聽潮
+export const player = mod => () => {
+  const val = c => {
+    if (c.k === 'up') return 3;
+    if (c.k === 'sk' && !G.slots.some(s => s.id === c.id)) { if (G.slots.length >= G.slotN) return 0; } else if (c.k === 'sk') return 4;
+    const a = resoN(G.slots), b = resoAfter(c), s = SK[c.id] || SU[c.id];
+    if (s.risk) return 0;
+    return (c.k === 'sk' ? 8 : 4) + tagW(c.id) + { c: 0, r: 0.5, l: 1 }[s.r] + b.reduce((n, x, i) => n + (resoLv(x) - resoLv(a[i])) * 3 + (x > a[i] ? x * 0.4 : 0), 0) + (c.k === 'su' && supTo(c.id)?.up ? 2 : 0);
+  };
+  for (let n = 0; n < 60 && (G.sko || G.offer || G.enc) && !G.dead; n++) {
+    if (G.sko) { const o = G.sko.o, v = o.map(val), b = v.indexOf(Math.max(...v)); if (v[b] < 7 && !rrCost()) rerollSk(); else pickSk(b); }
+    else if (G.enc) {
+      const e = G.enc;
+      if (e.k === 'box') openBox();
+      else if (e.k === 'altar') { if ((G.alt || 1) > 0.8) bleed(starable().length - 1); else leaveEnc(); }
+      else { const i = e.o.findIndex(c => PRICE[(SK[c.id] || SU[c.id]).r] <= G.xs && val(c) > 5); if (i < 0 || !buyGem(i)) leaveEnc(); }
+    } else pickMod(mod);
+  }
+};
 // full：模擬Lv 60 測試帳號（地圖全通關、英雄 60 級、印記與共鳴孔照推薦放）
-export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, tier = 0, lvl = null, full = false, cleared = 0, route = null, fate = null, abyss = false, xp = 0 } = {}) {
+export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, tier = 0, lvl = null, full = false, cleared = 0, route = null, fate = null, abyss = false, xp = 0, hand = null } = {}) {
   S.hero = hero; S.meta = { ...meta }; S.unl = [...SKK, ...SUK]; S.glyphs = { ...glyphs }; S.gsock = {}; S.imp = {}; S.rsock = {}; S.rsel = {};
   // Lv 60 測試帳號：英雄 60 級、地圖與光譜全通關 → 印記 25 點
   S.mc = full ? { [hero]: [0, 10, 10, 10, 10, 10] } : cleared ? { [hero]: [0, ...[1, 2, 3, 4, 5].map(m => (m <= cleared ? 0 : -1))] } : {};
@@ -19,11 +39,11 @@ export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, 
   // 有星核就依序插進路線上的星核孔
   const gk = Object.keys(glyphs), gs = S.gsock[hero] = {};
   rt.filter(i => N[i].t === 'glyph').forEach((i, j) => { if (gk[j]) gs[i] = gk[j]; });
-  S.lvl = lvl ? { [hero]: lvl } : {}; G = null; startRun(map, tier, abyss ? ABL : 0); G.silent = true;
+  S.lvl = lvl ? { [hero]: lvl } : {}; G = null; startRun(map, tier, abyss ? ABL : 0); G.silent = !hand;
   const layers = [];
   let L = G.L;
-  for (let i = 0; i < sec * 60 && !G.dead; i++) { step(1 / 60); if (G.L !== L) { L = G.L; layers.push([L, Math.round(G.t), G.lv]); } }
-  const r = { hero, win: !!G.win, lvAt: { ...G.lvAt }, t: Math.round(G.t), dead: G.dead, layer: G.L, lv: G.lv, layers, cause: G.dead && LAST ? LAST.cause : '', E: G.E.length, slots: G.slots.map(s => s.id + s.lv).join(',') };
+  for (let i = 0; i < sec * 60 && !G.dead; i++) { if (hand) { hand(); G.Fx.length = G.Pt.length = G.Dn.length = 0; } step(1 / 60); if (G.L !== L) { L = G.L; layers.push([L, Math.round(G.t), G.lv]); } }
+  const r = { hero, win: !!G.win, lvAt: { ...G.lvAt }, t: Math.round(G.t), dead: G.dead, layer: G.L, lv: G.lv, layers, cause: G.dead && LAST ? LAST.cause : '', E: G.E.length, reso: resoN(G.slots).map(resoLv), alt: G.alt || 1, slots: G.slots.map(s => s.id + s.lv).join(',') };
   G = null;
   return r;
 }

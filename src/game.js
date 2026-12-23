@@ -184,7 +184,7 @@ export function offerMod(){G.offer={i:Math.floor(R()*MODS.length)};if(handsOff()
 export const autoOK=()=>!!G&&(G.m?mc(S.hero)[G.m]>=G.T:G.L<abBest(S.hero));
 export const handsOff=()=>G.silent||!hooks.drawSk||S.autoP&&autoOK();
 // 有選項要選時暫停
-export const waiting=()=>!!G&&!!(G.sko||G.offer||G.enc);
+export const waiting=()=>!!G&&!!(G.sko||G.offer||G.enc||G.pz);
 export function pickMod(k){const o=G.offer;if(!o)return;k=+k;G.offer=null;const t=addMod(o.i,k===1?2:1);if(k===1){G.rw+=0.3;G.shB+=0.2}else if(!k)G.xs+=5;tick(`詞綴 ${t}`,k===1?'#ff9f0a':'#ff6482');recalc();if(k===2)meet();drawOffer()}
 // ---- 奇遇 ----
 export const ENC={
@@ -212,7 +212,7 @@ export function tick(s,c){if(G&&G.silent)return;const t=$('tick');const d=docume
 
 // 第 6 層後成長率放緩，讓有複利成長的配置追得上；之後靠深淵侵蝕收尾
 // 光譜每級的怪物生命與傷害倍率
-export const TH=1.32,TD=1.155;
+export const TH=1.34,TD=1.155;
 export const hpM=d=>Math.pow(1.55,d)*(1+0.25*Math.min(d,4));
 // 第 9 層（d=8）以後傷害成長放慢，不然超深淵帶和歸墟之下的傷害漲得比英雄快
 export const dmgM=d=>Math.pow(1.4,Math.min(d,8))*Math.pow(1.3,Math.max(0,d-8))*(1+0.2*Math.min(d,4));
@@ -667,7 +667,7 @@ export function step(dt){
  if(S.hero==='twin')phase(dt);
  g.khb=Math.max(0,(g.khb||0)-kcap()*dt);g.lb=Math.max(0,(g.lb||0)-g.mhp*0.04*dt);
  let hm=1,tk=1;
- if(S.hero==='ash'){tk*=1-Math.min(0.6,P.f_pass?0.04*embOrb():0.05*g.emb);if(g.burn){hm*=(P.f_ever?2:P.f_ash?6:2)+P.burn_more/100;tk*=1-Math.min(80,P.burn_dr)/100}}
+ if(S.hero==='ash'){tk*=1-Math.min(0.6,0.05*(P.f_pass?embOrb():g.emb));if(g.burn){hm*=(P.f_ever?2:P.f_ash?6:2)+P.burn_more/100;tk*=1-Math.min(80,P.burn_dr)/100}}
  let md=0;// 月相的減傷
  if(S.hero==='twin'){const k=P.twin_both?0.9:1;if(g.sunOn)hm*=(1+((P.f_sun?0.9:0.6)+P.sun_more/100)*k)*(1+P.sun_ramp*(g.sk||0)/100);if(g.moonOn){md=Math.min(0.8,((P.f_moon?0.5:0.25)+P.moon_dr/100)*k);tk*=1-md}if(P.f_sun)tk*=1.25;hm*=1+P.ph_ramp*Math.min(10,g.pn2||0)/100}
  // 血誓者：血誓每層傷害更多、受傷更少；背水看失去的生命
@@ -868,6 +868,6 @@ export function endRun(){
  // 牌組經驗：用這副牌組打完一局 +1，每 5 分鐘再 +1
  let dkU=null;if(g.dki>=0){const d=decks(h)[g.dki],l0=deckLv(d);d.xp+=1+Math.floor(g.t/300);dkU={i:g.dki,lv:deckLv(d),up:deckLv(d)>l0}}
  g.sko=g.enc=null;g.oq=[];if(hooks.drawSk)hooks.drawSk();
- LAST={dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,gl,boss:g.bossKill,unl:g.newUnl,rec,cause:g.win?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
+ LAST={dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,gl,boss:g.bossKill,unl:g.newUnl,rec,quit:g.quit,cause:g.win||g.quit?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
  save();hooks.showOv();
 }

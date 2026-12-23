@@ -57,7 +57,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #h-boss{font-size:12px;color:#ffb3c1;font-variant-numeric:tabular-nums}
 #h-boss.up{color:#ff2d55;font-weight:700;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.45}}
-#h-t{font-size:14px;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.5px}
 .hb{pointer-events:auto;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(20,20,24,.6);color:#fff;font-size:12px;height:28px;min-width:44px;border-radius:14px;padding:0 10px}
 .hb.on{color:#30d158;border-color:rgba(48,209,88,.5)}
 .bar{height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;position:relative}
@@ -71,10 +70,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #xpb i{background:linear-gradient(90deg,#5e5ce6,#a5a3ff);box-shadow:0 0 6px #7d7aff}
 #h-sub{margin-top:6px;font-size:11px;color:#c7c7cc;display:flex;gap:6px;flex-wrap:wrap}
 #h-sub span{background:rgba(20,20,24,.55);border-radius:9px;padding:2px 8px}
-#fnav{position:absolute;right:calc(env(safe-area-inset-right) + 10px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
-#fnav button{width:42px;height:42px;border-radius:21px;border:1px solid rgba(255,255,255,.12);background:rgba(16,16,20,.55);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;backdrop-filter:blur(4px)}
-#fnav button img{width:22px;height:22px;opacity:.85}
-#fnav button:active{transform:scale(.92)}
 #slots{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;justify-content:center;gap:6px;padding:0 60px}
 .sq{width:48px;height:48px;border-radius:12px;background:rgba(16,16,20,.7);border:1px solid rgba(255,255,255,.1);position:relative;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;cursor:pointer;overflow:hidden;flex:none}
 .sq.e{color:#636366;font-size:12px;font-weight:400;border-style:dashed}
@@ -135,7 +130,7 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 .help b{color:#fff}
 
 /* 開局畫面 */
-.ovon #hud,.ovon #fnav,.ovon #slots,.ovon #offer,.ovon #skoffer,.ovon #tick{display:none}
+.ovon #hud,.ovon #slots,.ovon #offer,.ovon #skoffer,.ovon #tick{display:none}
 #skoffer{position:absolute;z-index:4;left:12px;right:12px;top:50%;transform:translateY(-50%);max-width:440px;max-height:calc(100% - 24px);overflow:auto;margin:0 auto;background:rgba(12,16,26,.96);border-radius:18px;padding:14px;display:none;border:1px solid rgba(255,255,255,.12);box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
 #skoffer .oh,#skoffer .of{display:flex;align-items:center;gap:8px;min-height:28px}
 #skoffer .oh{margin-bottom:10px;font-size:16px}#skoffer .oh b{flex:1}
@@ -160,7 +155,6 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 .gb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gb button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#2c2c36;color:#d4b0ff;font:inherit;font-size:13px;cursor:pointer}
 .gb button.on{border-color:#bf5af2;background:#3a2650}.gb button b{color:#ffd60a;font-size:11px}
 .mvb{margin-top:8px}.rz{opacity:.5}.rz.on{opacity:1;color:#fff}.rz i{display:inline-block;width:18px;font-style:normal;font-weight:600}
-.hb.off{opacity:.45}
 #tact{position:absolute;z-index:2;left:12px;right:12px;bottom:12px;max-width:440px;margin:0 auto;display:none;align-items:center;gap:10px;min-height:52px;padding:8px 8px 8px 14px;border-radius:14px;background:rgba(28,28,34,.94);border:1px solid rgba(255,255,255,.1);font-size:13px}
 #tact>span{flex:1;min-width:0}
 .dot{position:relative}.dot::after{content:'';position:absolute;top:6px;left:calc(50% + 11px);width:7px;height:7px;border-radius:4px;background:#ffd60a}
@@ -284,3 +278,26 @@ button.lk::after{content:'';position:absolute;inset:0}
 .flv,#skoffer p.flv{margin:2px 0 4px;font-size:12px;line-height:1.4;font-style:italic;color:#a8a4c0}
 #offer .flv{font-size:11px;margin:1px 0 3px}.mc .flv{margin:0;color:rgba(255,255,255,.6)}
 .neg{color:#ff8a80}
+/* 戰鬥中的面板與按鈕：跟選單同一套底色、邊框、按鈕 */
+:root{--panel:linear-gradient(#1f1b29,#141318);--pline:rgba(191,90,242,.25)}
+#offer,#skoffer{background:var(--panel);border:1px solid var(--pline);border-radius:14px;padding:14px;max-width:440px}
+#offer{box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#offer .oh,#skoffer .oh{margin:0 0 10px;font-size:16px}
+#offer .oc button{border-radius:12px;background:rgba(44,44,52,.8);border-color:var(--line)}
+#offer .oc button.rk{background:#2b1c12;border-color:rgba(255,159,10,.4)}#offer .oc button.td{background:#122631;border-color:rgba(100,210,255,.35)}
+#skoffer .skw{border-radius:12px;background:rgba(44,44,52,.55);border-color:var(--line)}
+#skoffer .of .ty{text-align:center}
+#hud .hr{height:36px;gap:6px}
+.hb{height:36px;min-width:44px;border-radius:12px;background:rgba(28,26,36,.82);border-color:var(--line);position:relative}
+.lay{height:36px;border-radius:12px;background:rgba(28,26,36,.82);border-color:var(--pline);padding:0 12px 0 6px}
+.lay b{width:auto;min-width:24px;height:24px;border-radius:8px;padding:0 5px}
+#b-pz{padding:0;display:flex;align-items:center;justify-content:center}#b-pz i{width:12px;height:14px;border:solid #fff;border-width:0 4px}
+.hb[hidden]{display:none}
+.hb::after{content:'';position:absolute;inset:-4px 0}
+#pz{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;padding-top:env(safe-area-inset-top);background:radial-gradient(ellipse at 50% 0%,#141023,#000 65%)}
+#pz .scroll{flex:1;width:100%;padding-bottom:12px}
+.pzh{display:flex;align-items:baseline;gap:8px;padding:6px 2px 0}.pzh b{flex:1;font-size:20px}
+.pzf{display:flex;gap:8px;width:100%;max-width:640px;margin:0 auto;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px)}
+.pzf .btn{height:48px;font-size:16px;border-radius:12px;padding:0 18px}.pzf .btn:last-child{flex:1}
+.ov.dlg{position:fixed;z-index:9}.dlg .card{max-width:320px}.dlg p{margin:0;font-size:15px;line-height:1.7;white-space:pre-line}
+.cd .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -12,7 +12,8 @@ import { TQ, hooks, startRun, step, waiting } from './game.js';
 import { freePts } from './talent.js';
 import { drawRun, hud, showOv } from './ui/run.js';
 import { drawTree, tInfo } from './ui/tree.js';
-import { SKV, closeSheet, rSkill } from './ui/skill.js';
+import { closeSheet, rSkill } from './ui/skill.js';
+import { openPause } from './ui/pause.js';
 import { rMeta } from './ui/meta.js';
 import { rHero } from './ui/hero.js';
 import { rHelp } from './ui/help.js';
@@ -23,8 +24,8 @@ VIEW='run';
 export function go(v){VIEW=v;$('app').classList.toggle('run',v==='run');document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
  if(v==='tree'){treeDirty=true;tInfo()}if(v==='skill'){closeSheet();rSkill()}if(v==='hero')rHero();if(v==='meta')rMeta();if(v==='help')rHelp()}
 hooks.go=go;$('top').onclick=e=>{if(e.target.closest('#t-he'))go('hero')};
-document.querySelectorAll('#tabs button,#fnav button').forEach(b=>b.onclick=()=>go(b.dataset.v));$('app').classList.add('run');
-$('slots').onclick=()=>{SKV.tab='run';go('skill')};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));$('app').classList.add('run');
+$('slots').onclick=$('b-pz').onclick=openPause;
 export let last=performance.now(),acc=0,hudT=0,topT=1,dotOn=false;
 export function frame(now){
  const rdt=Math.min(0.1,(now-last)/1000);last=now;

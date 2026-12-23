@@ -15,3 +15,8 @@ export const mmss=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).p
 export const NUMC='一二三四五六七八九';
 export const cn=n=>n>=100?NUMC[Math.floor(n/100)-1]+'百'+(n%100?(n%100<10?'零':n%100<20?'一':'')+cn(n%100):''):n<10?NUMC[n-1]:n===10?'十':n<20?'十'+NUMC[n-11]:NUMC[Math.floor(n/10)-1]+'十'+(n%10?NUMC[n%10-1]:'');
 export function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// 遊戲內的確認視窗；沒有 fn 時只有「知道了」
+export function ask(msg,ok,fn){const o=document.createElement('div');o.className='ov dlg';o.setAttribute('role','dialog');
+ const p=document.createElement('p');p.textContent=msg;const c=document.createElement('div');c.className='card';const r=document.createElement('div');r.className='r2';
+ const btn=(t,k,f)=>{const b=document.createElement('button');b.className=k;b.textContent=t;b.onclick=()=>{o.remove();if(f)f()};r.append(b)};
+ if(fn)btn('取消','btn s');btn(ok||'知道了','btn',fn);c.append(p,r);o.append(c);document.body.append(o)}
