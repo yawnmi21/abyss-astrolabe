@@ -23,10 +23,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .btn:disabled{opacity:.35;cursor:default}
 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;background:#2c2c2e;color:#c7c7cc;margin:2px 4px 0 0}
 .seg{display:flex;background:var(--c2);border-radius:9px;padding:2px;margin-bottom:12px}
-.seg button{flex:1;height:32px;border:0;background:none;color:#ddd;font-size:13px;border-radius:7px;cursor:pointer}
+.seg button{flex:1;height:38px;border:0;background:none;color:#ddd;font-size:13px;border-radius:7px;cursor:pointer}
 .seg button.on{background:#636366;color:#fff;font-weight:600}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
-.chips button{flex:none;height:30px;border-radius:15px;border:0;background:var(--c2);color:#ccc;padding:0 12px;font-size:13px;cursor:pointer}
+.chips button{flex:none;height:36px;border-radius:18px;border:0;background:var(--c2);color:#ccc;padding:0 12px;font-size:13px;cursor:pointer}
 .chips button.on{background:#e5e5ea;color:#000}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 @media(min-width:520px){.grid{grid-template-columns:repeat(4,1fr)}}
@@ -320,3 +320,5 @@ button.lk::after{content:'';position:absolute;inset:0}
 .hpa{position:absolute;z-index:2;left:18px;bottom:66px;font-size:13px;line-height:23px;color:#a9a6b8;text-shadow:0 0 8px #000}.hpa small{display:block;font-size:11px;letter-spacing:2px;color:#8a879a}.hpa div{display:flex;align-items:center;white-space:nowrap}.hpa i{width:7px;height:7px;margin-right:9px;border:1px solid var(--hc);transform:rotate(45deg)}.hpa b{margin-left:9px;font-weight:600;color:#e5e5ea}.hpa .on i{background:var(--hc);box-shadow:0 0 8px var(--hc)}.hpa .on,.hpa .on b{color:var(--hc)}
 /* 矮螢幕左下沒有空位 */
 @media(max-height:775px){.hpa{display:none}}
+/* 詞綴三張卡：標題從同一條線開始 */
+#offer .oc button{display:flex;flex-direction:column;justify-content:flex-start}.btn.s{min-width:34px}

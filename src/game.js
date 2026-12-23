@@ -703,7 +703,7 @@ export function step(dt){
  let hm=1,tk=1;
  if(S.hero==='ash'){tk*=1-Math.min(0.6,0.05*(P.f_pass?embOrb():g.emb));if(g.burn){hm*=(P.f_ever?2:P.f_ash?6:2)+P.burn_more/100;tk*=1-Math.min(80,P.burn_dr)/100}}
  let md=0;// 月相的減傷
- if(S.hero==='twin'){const k=P.twin_both?0.9:1;if(g.sunOn)hm*=(1+((P.f_sun?0.9:0.6)+P.sun_more/100)*k)*(1+P.sun_ramp*(g.sk||0)/100);if(g.moonOn){md=Math.min(0.8,((P.f_moon?0.5:0.25)+P.moon_dr/100)*k);tk*=1-md}if(P.f_sun)tk*=1.25;hm*=1+P.ph_ramp*Math.min(10,g.pn2||0)/100}
+ if(S.hero==='twin'){const k=P.twin_both?0.8:1;if(g.sunOn)hm*=(1+((P.f_sun?0.9:0.6)+P.sun_more/100)*k)*(1+P.sun_ramp*(g.sk||0)/100);if(g.moonOn){md=Math.min(0.8,((P.f_moon?0.5:0.25)+P.moon_dr/100)*k);tk*=1-md}if(P.f_sun)tk*=1.25;if(P.f_moon)hm*=1.35;hm*=1+P.ph_ramp*Math.min(10,g.pn2||0)/100}
  if(S.hero==='lamp'){hm*=(1+lampN()*(4+P.lamp_gem)/100)*(P.f_undy&&g.lpB>g.t?1.3:1);tk*=1-0.015*lampN()}
  if(S.hero==='sleep'){const n=mareN();hm*=1+P.mare_all*Math.min(20,n)/100;tk*=1-Math.min(0.45,n*(5+P.mare_dr)/100)}
  if(S.hero==='walk'){const n=marks(),q=P.f_fade?g.t%12:99;hm*=(1+n*(15+P.wk_dmg)/100)*(q<6?2:1);tk*=1-Math.min(0.6,n*(5+P.wk_dr)/100);g.hid=q<2}
