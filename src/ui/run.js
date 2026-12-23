@@ -61,6 +61,8 @@ export function drawHero(sc){
 const STARS=Array.from({length:120},()=>[Math.random()-.5,Math.random()-.5,Math.random()*1.4+0.3,Math.random()*6.28]);
 function jag(pts,j){cx.beginPath();pts.forEach(([x,y],i)=>{if(!i){cx.moveTo(x,y);return}const[px,py]=pts[i-1];for(let k=1;k<=5;k++){const t=k/5,o=k<5?(Math.random()-.5)*j:0;cx.lineTo(px+(x-px)*t+(py-y)*o/60,py+(y-py)*t+(x-px)*o/60)}})}
 export function drawRun(rdt){
+ // 選關與星圖整頁蓋住戰場，不用畫
+ if((ovMode==='stage'||ovMode==='grid')&&$('v-run').classList.contains('ovon'))return;
  const[w,h]=fit(cv);cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
  const bc=G?zone()[1]:'#0d0b16';
  const gr=cx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h)*0.75);gr.addColorStop(0,bc);gr.addColorStop(1,'#020203');cx.fillStyle=gr;cx.fillRect(0,0,w,h);

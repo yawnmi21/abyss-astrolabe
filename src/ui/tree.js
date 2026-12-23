@@ -228,7 +228,7 @@ $('tq').oninput=e=>{TV.q=e.target.value.trim();treeDirty=true};
 $('tcen').onclick=()=>{TV.x=0;TV.y=0;TV.z=0.2;treeDirty=true};
 // 放大到核心旁的本命星域
 $('tdom').onclick=()=>{const[w,h]=fit(tc);TV.x=TV.y=0;TV.z=Math.min(w,h)/620;TV.sel=-1;treeDirty=true;tInfo()};
-$('tclr').onclick=()=>{const h=S.hero,n=lit(h).length,c=resetCost(h,n);if(!n&&!route().length)return;
+$('tclr').onclick=()=>{const h=S.hero,n=lit(h).length,c=resetCost(h,n);if(!n&&!route().length){ask('還沒有點天賦');return}
  if(S.dust<c){ask(`重置需要 ${c} 星塵`);return}
  ask(n?`退回全部 ${n} 點，並清空這張藍圖。\n費用：${c?c+' 星塵':'第一次免費'}`:'清空這張藍圖？','重置',act(()=>{resetAll();setRoute([])}))};
 // 三張藍圖切換

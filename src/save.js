@@ -43,7 +43,10 @@ if(S.gemV!==1){for(const id of[...BASE_SK,...BASE_SU])if(!S.unl.includes(id))S.u
 if(!S.hown){S.hown=S.runs?['lamp','ash','twin','blood']:['lamp'];for(const h of S.hown)if(HE[h].un)S.story.push('h_'+h)}
 if(!S.hown.includes(S.hero))S.hero='lamp';
 storyAdd('i');
-export const save=()=>{S.seen=Date.now();try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
+// 重置進度：重新整理前瀏覽器會觸發離開頁面的自動存檔，要擋掉，不然又寫回去
+let wiped=false;
+export const wipe=()=>{wiped=true;localStorage.removeItem(SAVE);location.reload()};
+export const save=()=>{if(wiped)return;S.seen=Date.now();try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
 // 每位英雄可以存 3 條路線
 export const routes=h=>S.routes[h]||(S.routes[h]=[[],[],[]]);
 export const route=()=>routes(S.hero)[S.rsel[S.hero]||0];

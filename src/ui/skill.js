@@ -7,7 +7,7 @@ import { deck, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
 import { DECK_MAX, DECK_N, DECK_XP, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, refCost } from '../skills.js';
 import { RAR, TAGC, TAGN, flv, fx } from '../text.js';
-import { $, ask, ico } from '../util.js';
+import { $, ask, ico, showOn } from '../util.js';
 
 // ================= 技能畫面 =================
 export const SKV={tab:'main',tag:'all',onlyF:false,dsub:'sk',mv:''};
@@ -59,7 +59,7 @@ export function rSkill(){
   const cr=SKK.filter(unl);
   h+=`<div class="box"><h3>合成刻印</h3>${cr.map(id=>`<div class="li">${ico('skills',id,36)}<div class="m">${SK[id].nm}<small>持有 ${S.seal[id]||0}</small></div><button class="btn s p" data-craft="${id}" ${S.shards<SEAL_COST[SK[id].r]?'disabled':''}>${SEAL_COST[SK[id].r]} 碎片</button></div>`).join('')}</div>`;
  }
- $('sk').innerHTML=h;
+ $('sk').innerHTML=h;showOn($('sk'));
 }
 export function openSheet(id){
  const isM=!!SK[id],s=isM?SK[id]:SU[id],u=unl(id);

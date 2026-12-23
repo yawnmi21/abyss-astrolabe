@@ -18,7 +18,7 @@ let see=null;// 正在看哪一位（不一定是使用中的）
 const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6zM12 14.5v2"/></svg>';
 const tags=h=>[SK[h.sig].nm,...(h.aff.length?h.aff.map(t=>TAGN[t]):['最多的共鳴']).map(x=>x+' +2')].map(x=>`<span class="tag">${x}</span>`).join('');
 function stats(k){const li=lvInfo(k),tt=topTier(k),n=mc(k).slice(1).filter(x=>x>=0).length;
- return`<div class="kv k3"><div>等級${chase(k)>1?' · 經驗 ×1.5':''}<b>${li.lv}</b><div class="dbar"><i style="width:${li.cur/li.need*100}%"></i></div><span>天賦 ${lit(k).length}/${talPts(k)}</span></div><div>通關<b>${n}/${MAPN}</b><span>${tt>0?`光譜加成 ×${Math.pow(1.05,tt).toFixed(2)}`:'　'}</span></div><div>印記<b>${impUsed(k)}/${impCap(k)}</b>${impUsed(k)?`<button class="lk" data-ireset="${k}">重置</button>`:'<span>　</span>'}</div></div>`}
+ return`<div class="kv k3"><div>等級${chase(k)>1?' · 經驗 ×1.5':''}<b>${li.lv}</b><div class="dbar"><i style="width:${li.cur/li.need*100}%"></i></div><span>天賦 ${lit(k).length}/${talPts(k)}</span></div><div>通關<b>${n}/${MAPN}</b><span>${tt>0?`光譜加成 ×${Math.pow(1.05,tt).toFixed(2)}`:'　'}</span></div><div>印記<b>${impUsed(k)}/${impCap(k)}</b>${impUsed(k)?`<button class="ire" data-ireset="${k}">重置</button>`:'<span>　</span>'}</div></div>`}
 // 三條星路與各自的宿命；已經點了宿命的那條亮起來
 const paths=k=>{const f=lit(k).map(i=>N[i]).find(n=>n.hk==='f');return`<div class="hpa"><small>星路 · 宿命</small>${DOMAIN[k].map((r,i)=>`<div class="${f&&f.hr===i?'on':''}"><i></i>${r.nm}<b>${r.f[0]}</b></div>`).join('')}</div>`};
 export function rHero(){

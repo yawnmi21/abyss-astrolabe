@@ -169,9 +169,11 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 .mc.on{transform:none;opacity:1;box-shadow:0 12px 40px color-mix(in srgb,var(--ac) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.12)}
 .mc::before{content:'';position:absolute;inset:-40% -20% 30%;opacity:calc(var(--ray)*.6 + .05);pointer-events:none;
  background:repeating-linear-gradient(100deg,transparent 0 22px,rgba(255,255,255,.10) 22px 30px,transparent 30px 64px);animation:ray 9s linear infinite}
-.mc::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.7;background-image:radial-gradient(circle,color-mix(in srgb,var(--ac) 80%,#fff) 0 1.5px,transparent 2.5px),radial-gradient(circle,rgba(255,255,255,.7) 0 1px,transparent 2px);background-size:90px 110px,57px 73px;animation:bub 14s linear infinite}
+.mc::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.7;background-image:radial-gradient(circle,color-mix(in srgb,var(--ac) 80%,#fff) 0 1.5px,transparent 2.5px),radial-gradient(circle,rgba(255,255,255,.7) 0 1px,transparent 2px);background-size:90px 110px,57px 55px;animation:bub 3.5s linear infinite;inset:0 0 -110px}
 @keyframes ray{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
-@keyframes bub{from{background-position:0 0,20px 0}to{background-position:15px -440px,0 -365px}}
+/* 只動 transform（剛好一格），不然手機滑卡片時每格都要重畫；沒選中的卡停住 */
+@keyframes bub{to{transform:translateY(-110px)}}
+.mc:not(.on)::before,.mc:not(.on)::after{animation-play-state:paused}
 .mc>*{position:relative;z-index:1}
 .dep{position:absolute!important;top:16px;left:18px;font-size:11px;letter-spacing:1px;color:color-mix(in srgb,var(--ac) 70%,#fff);opacity:.85}
 .no{position:absolute!important;top:6px;right:16px;font-size:64px;font-weight:800;color:rgba(255,255,255,.07);line-height:1}
@@ -186,7 +188,7 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 .mc.ab::after{animation-direction:reverse;opacity:.45}
 .mc.ab .no{color:rgba(191,90,242,.18)}
 @keyframes swirl{to{transform:rotate(360deg)}}
-.lkm{position:absolute!important;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);font-size:14px;color:#d1d1d6;backdrop-filter:blur(2px)}
+.lkm{position:absolute!important;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);font-size:14px;color:#d1d1d6}
 .cdots{display:flex;justify-content:center;gap:8px;margin-top:6px}
 .cdots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);transition:width .25s;cursor:pointer}.cdots i.on{width:18px;background:#fff}
 .stars{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-top:14px;padding:4px 0;flex:none}
@@ -263,8 +265,8 @@ button,input,select{font-family:inherit}
 .pts dt{color:var(--hc);font-weight:600}.pts dd{margin:0;color:#e5e5ea}
 .hinf .kv{margin:12px 14px 14px}.hinf .kv div{position:relative}.hinf .kv div span{font-size:11px;white-space:nowrap}
 .hinf .kv .dbar{padding:0;height:4px;margin-top:9px;background:rgba(255,255,255,.1)}.hinf .dbar i{background:var(--hc)}
-button.lk{background:none;border:0;padding:0;color:var(--rr);font-size:11px;cursor:pointer}
-button.lk::after{content:'';position:absolute;inset:0}
+button.ire{background:none;border:0;padding:0;color:var(--rr);font-size:11px;cursor:pointer}
+button.ire::after{content:'';position:absolute;inset:0}
 .stars{margin:0 -10px;padding:6px 10px}.sr.on i{box-shadow:0 0 8px var(--tc),inset 0 0 8px color-mix(in srgb,var(--tc) 50%,transparent)}
 .foe{width:50%;max-width:170px}
 .help p{padding:3px 14px 6px}.help p:last-child{padding-bottom:14px}
@@ -323,3 +325,5 @@ button.lk::after{content:'';position:absolute;inset:0}
 /* 詞綴三張卡：標題從同一條線開始 */
 #offer .oc button{display:flex;flex-direction:column;justify-content:flex-start}.btn.s{min-width:34px}
 #skoffer .pki{display:flex;gap:6px;margin-top:4px}
+/* 共鳴孔會列出所有輔助：面板自己捲動，不超出畫面 */
+#tinfo,#sheet{max-height:72%;overflow-y:auto;overscroll-behavior:contain}

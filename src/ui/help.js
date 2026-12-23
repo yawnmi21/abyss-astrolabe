@@ -3,10 +3,10 @@ import '../state.js';
 import { RESO, RT } from '../reso.js';
 import { TAGN } from '../text.js';
 import { TD, TH } from '../game.js';
-import { SAVE } from '../save.js';
+import { wipe } from '../save.js';
 import { MAPS, TIERS } from '../maps.js';
 import { STORY, STORY_ORDER } from '../story.js';
-import { $, ask } from '../util.js';
+import { $, ask, showOn } from '../util.js';
 import { HE, SKK, SUK } from '../skills.js';
 
 // ================= 說明 =================
@@ -44,7 +44,7 @@ export function rHelp(){
  story:()=>sec('星誌',STORY_ORDER.filter(k=>S.story.includes(k)).map(k=>`<b>${STORY[k][0]}</b><br>${STORY[k][1].replace(/\n/g,'<br>')}`).concat(S.story.length<STORY_ORDER.length?[`<span style="color:#8e8e93">還有 ${STORY_ORDER.length-S.story.length} 篇</span>`]:[]))+
   sec(`版本 ${__VER__}`,[`${Object.keys(HE).length} 位英雄、${SKK.length} 個主技能、${SUK.length} 個輔助。存檔只在這個瀏覽器裡`,'<button class="btn s" id="wipe">重置全部進度</button>'])};
  const TB=[['start','入門'],['map','地圖'],['tree','天賦樹'],['skill','技能'],['gem','寶石'],['meta','局外'],['story','星誌']];
- $('hp').innerHTML=`<div class="chips">${TB.map(([k,n])=>`<button data-h="${k}" class="${HV===k?'on':''}">${n}</button>`).join('')}</div>`+G[HV]();
+ $('hp').innerHTML=`<div class="chips">${TB.map(([k,n])=>`<button data-h="${k}" class="${HV===k?'on':''}">${n}</button>`).join('')}</div>`+G[HV]();showOn($('hp'));
  $('hp').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{HV=b.dataset.h;rHelp();$('hp').scrollTop=0});
- if($('wipe'))$('wipe').onclick=()=>{ask('刪除全部進度？無法復原','刪除',()=>{localStorage.removeItem(SAVE);location.reload()})};
+ if($('wipe'))$('wipe').onclick=()=>{ask('刪除全部進度？無法復原','刪除',wipe)};
 }
