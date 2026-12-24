@@ -6,9 +6,8 @@ import { BAN, HE, PACT, PACT_MAX, SK, SU } from '../skills.js';
 import { abMax } from '../tree.js';
 import { MAPN, MAPS, MARK, TIERS, TMAX, abMarks, abPick, abyssOpen, cellOpen, cellReward, claimed, mapOpen, mc, rewardText, tierName } from '../maps.js';
 import { STORY, storySeen } from '../story.js';
-import { ART } from '../art.js';
 import { RESO, copies, resoLv, resoN, starOf } from '../reso.js';
-import { $, artImg, fmt, ico, mmss } from '../util.js';
+import { $, artImg, artURL, fmt, ico, mmss } from '../util.js';
 import { TAGN, flv, fx } from '../text.js';
 import { nextSteps } from '../next.js';
 import { FEATS, claimFeats, seen } from '../feats.js';
@@ -209,8 +208,7 @@ function dexHtml(){
   sec('進化',Object.entries(EVO).map(([k,e])=>[e.nm,unl(k)?SK[k].nm:'未解鎖的主技能',seen('evo').includes(k)]))+
   sec('七顆共鳴',RESO.map(r=>[r.nm,r.tags.map(t=>TAGN[t]).join('、'),seen('reso').includes(r.id)]))}
 
-const MFOE=['tank','bomb','ranged','elite','boss'];
-const foe=(id,c)=>`<div class="foe">${ART.enemies[id].replace(/#(?!14060c)[0-9a-f]{6}/g,c)}</div>`;
+const foe=k=>`<div class="foe"><img alt="" src="${artURL('enemies','boss'+k)}"></div>`;
 // 還缺哪一格沒通關
 function need(H,m,t){const c=mc(H),o=[];
  if(t===0){if(!mapOpen(m))o.push(MAPS[m-1].nm)}
@@ -246,7 +244,7 @@ function abCard(){const op=abyssOpen(),b=(S.abyss||{})[S.hero]||0;
 function stageHtml(){
  const H=S.hero,c=mc(H);
  const cards=MAPS.slice(1).map((mp,i)=>{const k=i+1,op=mapOpen(k);
-  return`<div class="mc ${op?'':'lk'}" data-m="${k}" style="--bg:${mp.bg};--ac:${mp.ac};--ray:${(5-k)/4}"><div class="dep">${mp.dep}</div>${foe(MFOE[i],mp.ac)}<h3>${mp.nm}</h3>${flv(mp.nm)}<div class="bn">首領 · ${op?mp.boss:'？？？'}</div><div class="ms">${mp.n} 層 · 約 ${mp.min} 分</div>
+  return`<div class="mc ${op?'':'lk'}" data-m="${k}" style="--bg:${mp.bg};--ac:${mp.ac};--ray:${(5-k)/4}"><div class="dep">${mp.dep}</div>${foe(k)}<h3>${mp.nm}</h3>${flv(mp.nm)}<div class="bn">首領 · ${op?mp.boss:'？？？'}</div><div class="ms">${mp.n} 層 · 約 ${mp.min} 分</div>
   <div class="pr">${TIERS.map((T,t)=>`<i style="${c[k]>=t?`background:${T.c};box-shadow:0 0 6px ${T.c}`:''}"></i>`).join('')}</div>${op?'':`<div class="lkm">🔒 通關${MAPS[k-1].nm}後開放</div>`}</div>`}).join('');
  return`<div class="stg">${segH(0)}
  <div class="car" id="car">${cards}${abCard()}</div><div class="cdots">${[...MAPS.slice(1),0].map((_,i)=>`<i data-d="${i+1}"></i>`).join('')}</div>

@@ -247,9 +247,9 @@ button,input,select{font-family:inherit}
 .mc{height:auto;min-height:200px;border-radius:14px;padding:16px}
 .dep{top:14px;left:16px;letter-spacing:.5px}
 .mc h3{font-size:26px;letter-spacing:1px}
-.foe{position:absolute!important;top:14px;right:14px;width:42%;max-width:140px;opacity:.6}
-.foe svg{display:block;width:100%;height:auto;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--ac) 60%,transparent))}
-.mc.lk .foe{opacity:.2}
+.foe{position:absolute!important;top:14px;right:14px;width:42%;max-width:140px;opacity:.9}
+.foe img{display:block;width:100%;height:auto;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--ac) 60%,transparent))}
+.mc.lk .foe{opacity:.35}.mc.lk .foe img{filter:brightness(0) drop-shadow(0 0 6px var(--ac))}
 .cdots{margin:4px 0 12px}
 .stars{margin-top:0}
 .tinf{min-height:44px;margin-top:6px}
