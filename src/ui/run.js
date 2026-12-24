@@ -15,8 +15,8 @@ import { FEATS, claimFeats, seen } from '../feats.js';
 import { BMV } from '../boss.js';
 import { reportHtml } from './skill.js';
 import { EVO, evoWant, skn } from '../evo.js';
+import { ELC, afterBoss, drawBg, drawBits, drawFall, drawFx, drawGround, drawLight, drawPj, drawScars, drawTop, enemyImg, tune } from './fx.js';
 const MNR={golem:11,fireelem:8,wolves:6.5,wisp:4,spi:3.5};
-const ELC={fire:'#ff9f45',cold:'#8fe3ff',light:'#ffe066',chaos:'#c77dff',phys:'#f2f2f7'};
 
 // ================= 戰鬥畫面 =================
 export const cv=$('cv'),cx=cv.getContext('2d');DPR=1;
@@ -29,7 +29,6 @@ export function epath(ty,r,k){cx.beginPath();
  else if(ty==='rng'){cx.moveTo(r*1.2,0);cx.lineTo(0,r*0.8);cx.lineTo(-r*1.2,0);cx.lineTo(0,-r*0.8);cx.closePath()}
  else if(ty==='bomb'){for(let i=0;i<12;i++){const a=i*Math.PI/6,rr=i%2?r*0.55:r*1.15;i?cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):cx.moveTo(rr,0)}cx.closePath()}
  else cx.arc(0,0,r,0,7)}
-export const EIMG={n:'normal',fast:'fast',tank:'tank',rng:'ranged',bomb:'bomb'};
 // 光暈貼圖：每種顏色畫一次放進快取，疊加模式畫出去就是發光
 const GLOW={};
 export function glow(c){let o=GLOW[c];if(!o){o=GLOW[c]=document.createElement('canvas');o.width=o.height=64;const g=o.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,c);r.addColorStop(0.25,c);r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}return o}
@@ -45,11 +44,12 @@ export function drawEnemy(e,sc){
  if(e.ty==='lure'){cx.globalCompositeOperation='lighter';gl('#ffe08a',e.x,e.y,46+6*Math.sin(G.t*6),0.8);gl('#ffffff',e.x,e.y,14,1);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.fillStyle='rgba(0,0,0,.75)';cx.fillRect(e.x-14,e.y-24,28,4);cx.fillStyle='#ffe08a';cx.fillRect(e.x-14,e.y-24,28*Math.max(0,e.hp/e.mhp),4);return}
  if(e.k){cx.globalCompositeOperation='lighter';gl(e.k===2?'#ff2d55':'#d4a514',e.x,e.y,e.r*2.6,e.k===2?0.5+0.2*Math.sin(G.t*6):0.35);cx.globalCompositeOperation='source-over';cx.globalAlpha=1}
  cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(e.x,e.y+e.r*0.8,e.r,e.r*0.4,0,0,7);cx.fill();
- cx.save();cx.translate(e.x,e.y);cx.rotate(Math.atan2(-e.y,-e.x));
+ // 受擊後退與擠壓、走路搖擺：只有畫面，位置沒有真的動
+ const ph=e.age*(e.ty==='fast'?14:8)+e.mhp%7,sq=e.sq||0,wob=e.frz>G.t||e.wkT>G.t?0:1;cx.save();cx.translate(e.x+(e.kx||0),e.y+(e.ky||0));cx.rotate(Math.atan2(-e.y,-e.x)+wob*Math.sin(ph)*(e.k?.05:.12));cx.scale(1-.24*sq+wob*.04*Math.sin(ph*2),1+.2*sq-wob*.04*Math.sin(ph*2));
  if(e.k===2&&e.enr){cx.fillStyle='rgba(255,45,85,.25)';cx.beginPath();cx.arc(0,0,e.r+10+3*Math.sin(G.t*14),0,7);cx.fill()}
  const st=e.fl>0?'#fff':e.ig>0?'#ff7043':e.ch>0?'#7fd3ff':e.c;
- const im=artImg('enemies',e.k===2?'boss':e.k===1?'elite':EIMG[e.ty]);
- if(im){const z=e.r*2.7;cx.drawImage(im,-z/2,-z/2,z,z);if(st!==e.c){cx.globalAlpha=e.fl>0?0.7:0.4;cx.fillStyle=st;cx.beginPath();cx.arc(0,0,e.r*0.9,0,7);cx.fill();cx.globalAlpha=1}}
+ const im=enemyImg(e);
+ if(im){const z=e.r*(e.k===2?3.3:e.k?3.1:2.9);cx.drawImage(im,-z/2,-z/2,z,z)}
  else{epath(e.ty,e.r,e.k);cx.fillStyle=e.fl>0?'#fff':'#14060c';cx.fill();cx.strokeStyle=st;cx.lineWidth=e.k?3:2.2;cx.stroke()}
  if(e.ty==='bomb'&&e.fz!=null){cx.strokeStyle='#ff9f0a';cx.lineWidth=2/sc;cx.globalAlpha=0.4+0.4*Math.sin(G.t*40);cx.beginPath();cx.arc(0,0,e.r+44*(1-e.fz/0.5),0,7);cx.stroke();cx.globalAlpha=1}
  if(e.ty==='bomb'){cx.globalAlpha=0.45+0.35*Math.sin(G.t*(e.fz!=null?40:12));cx.fillStyle='#ff3b30';cx.beginPath();cx.arc(0,0,e.r*0.45,0,7);cx.fill();cx.globalAlpha=1}
@@ -71,17 +71,15 @@ export function drawHero(sc){
  if(tok){cx.globalAlpha=G.hid?0.3:1;cx.drawImage(tok,-21,-21,42,42);cx.globalAlpha=1}else{cx.fillStyle='#fffdf5';cx.strokeStyle=ac;cx.lineWidth=3;cx.beginPath();cx.arc(0,0,14,0,7);cx.fill();cx.stroke()}
  if(G.hp<G.mhp*0.35){cx.strokeStyle=`rgba(255,45,85,${0.4+0.4*Math.sin(G.t*10)})`;cx.lineWidth=3;cx.beginPath();cx.arc(0,0,30,0,7);cx.stroke()}
 }
-// 背景星點：戰場座標的比例位置，固定在場地上
-const STARS=Array.from({length:120},()=>[Math.random()-.5,Math.random()-.5,Math.random()*1.4+0.3,Math.random()*6.28]);
 function jag(pts,j){cx.beginPath();pts.forEach(([x,y],i)=>{if(!i){cx.moveTo(x,y);return}const[px,py]=pts[i-1];for(let k=1;k<=5;k++){const t=k/5,o=k<5?(Math.random()-.5)*j:0;cx.lineTo(px+(x-px)*t+(py-y)*o/60,py+(y-py)*t+(x-px)*o/60)}})}
 export function drawRun(rdt){
  // 選關與星圖整頁蓋住戰場，不用畫
  if((ovMode==='stage'||ovMode==='grid'||ovMode==='dex')&&$('v-run').classList.contains('ovon'))return;
  const[w,h]=fit(cv);cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
- const bc=G?zone()[1]:'#0d0b16';
- const gr=cx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h)*0.75);gr.addColorStop(0,bc);gr.addColorStop(1,'#020203');cx.fillStyle=gr;cx.fillRect(0,0,w,h);
+ const bc=G?zone()[1]:'#0d0b16';tune(rdt);
+ cx.fillStyle=bc;cx.fillRect(0,0,w,h);
  const t=G?G.t:performance.now()/1000;
- for(const[sx,sy,r,ph]of STARS){cx.globalAlpha=0.25+0.25*Math.sin(t*1.3+ph);cx.fillStyle='#cfd8ff';cx.fillRect((sx+.5)*w,(sy+.5)*h,r,r)}cx.globalAlpha=1;
+ drawBg(cx,w,h,G?w/(G.aw||w):1,t);
  if(!G)return;
  if(w&&h)setArena(w/h);
  const sc=w/G.aw;G.shake=Math.max(0,G.shake-rdt*40);const sk=opt('shk')?G.shake*(S.spd>1?0.5:1):0,ox=(Math.random()-.5)*sk,oy=(Math.random()-.5)*sk;
@@ -98,13 +96,13 @@ export function drawRun(rdt){
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
  for(const gq of G.Gr)if(gq.bh){cx.fillStyle='#000';cx.beginPath();cx.arc(gq.x,gq.y,gq.r*0.22,0,7);cx.fill();cx.strokeStyle='#bf5af2';cx.lineWidth=2/sc;for(let j=0;j<3;j++){const an=t*4+j*2.09;cx.beginPath();cx.arc(gq.x,gq.y,gq.r*(0.4+0.2*j),an,an+1.6);cx.stroke()}}
  for(const d of G.Del){const k=Math.max(0,1-d.t/0.8);if(d.sp){cx.fillStyle=d.c;cx.globalAlpha=0.25+0.5*k;cx.beginPath();cx.moveTo(d.x-d.r*0.5,d.y+d.r*0.4);cx.lineTo(d.x,d.y-d.r*(0.3+0.9*k));cx.lineTo(d.x+d.r*0.5,d.y+d.r*0.4);cx.fill();continue}cx.strokeStyle=d.c;cx.lineWidth=2/sc;cx.globalAlpha=0.5+0.5*k;cx.beginPath();cx.arc(d.x,d.y,d.r,0,7);cx.stroke();cx.fillStyle=d.c;cx.globalAlpha=0.12+0.2*k;cx.beginPath();cx.arc(d.x,d.y,d.r*k,0,7);cx.fill();
-  if(d.nf)continue;cx.globalAlpha=0.8;cx.lineWidth=4/sc;cx.beginPath();cx.moveTo(d.x+d.t*120,d.y-d.t*420);cx.lineTo(d.x+d.t*100,d.y-d.t*350);cx.stroke()}cx.globalAlpha=1;
+  if(!d.nf&&!d.pz&&d.sl.id!=='quake')drawFall(cx,d)}cx.globalAlpha=1;
  cx.strokeStyle='rgba(255,120,40,.55)';cx.lineWidth=1.5/sc;for(const z of G.Hz){cx.globalAlpha=Math.min(1,z.t);cx.beginPath();cx.arc(z.x,z.y,z.r,0,7);cx.stroke()}cx.globalAlpha=1;
  // 光環：英雄身邊一圈淡淡的光
  const AC={fireaura:'255,122,69',frostaura:'159,232,255',stormaura:'255,214,10'};
  for(const sl of G.slots)if(sl.ar&&AC[sl.id]){const p=0.5+0.5*Math.sin(G.t*3);cx.fillStyle=`rgba(${AC[sl.id]},${0.05+0.03*p})`;cx.strokeStyle=`rgba(${AC[sl.id]},${0.25+0.15*p})`;cx.lineWidth=2/sc;cx.beginPath();cx.arc(0,0,sl.ar,0,7);cx.fill();cx.stroke()}
- for(const z of G.Tl)drawTl(z,sc);
- for(const e of G.E)drawEnemy(e,sc);
+ drawScars(cx,rdt);drawLight(cx,gl);
+ for(const e of G.E){const d=Math.exp(-13*rdt);if(e.kx||e.ky){e.kx*=d;e.ky*=d}if(e.sq)e.sq=Math.max(0,e.sq-rdt*8);drawEnemy(e,sc)}
  // 詛咒（紫）、腐化（綠）、印記（白色準星）
  for(const e of G.E){if(e.hp<=0)continue;const r=e.r+5;
   if(e.cuT>G.t||e.rtT>G.t){cx.strokeStyle=e.cuT>G.t?'rgba(191,90,242,.8)':'rgba(126,224,129,.8)';cx.lineWidth=2/sc;cx.beginPath();cx.arc(e.x,e.y,r,0,7);cx.stroke()}
@@ -114,14 +112,10 @@ export function drawRun(rdt){
   if(e.slp>G.t){cx.fillStyle='rgba(127,211,255,.28)';cx.beginPath();cx.arc(e.x,e.y,e.r+3,0,7);cx.fill();cx.fillStyle='#d8f1ff';cx.font='700 11px sans-serif';cx.fillText('z',e.x+e.r*0.6,e.y-e.r-3-3*Math.sin(G.t*3))}
   // 中毒：層數越多綠圈越粗
   if(e.psT>G.t){cx.strokeStyle='rgba(126,224,129,.7)';cx.lineWidth=(1+e.psN*0.35)/sc;cx.beginPath();cx.arc(e.x,e.y,e.r+4,0,7);cx.stroke()}}
- cx.globalCompositeOperation='lighter';for(const b of G.Bo)gl('#ff2d55',b.x,b.y,12,0.7);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
- cx.lineWidth=1.6/sc;cx.strokeStyle='#ff2d55';cx.fillStyle='#1a0006';for(const b of G.Bo){cx.beginPath();cx.arc(b.x,b.y,4.5,0,7);cx.fill();cx.stroke()}
  cx.strokeStyle='#fff';cx.lineWidth=1.2/sc;for(const m of G.Mn){if(m.k==='mare'){drawMare(m,sc);continue}cx.fillStyle=m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:'#6cf2a0';cx.beginPath();cx.arc(m.x,m.y,MNR[m.k]||5.5,0,7);cx.fill();cx.stroke()}
  // 我方：疊加發光
  cx.globalCompositeOperation='lighter';
- cx.strokeStyle='rgba(255,200,120,.45)';cx.lineWidth=4/sc;cx.beginPath();for(const p of G.Pj){cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.vx*0.04,p.y-p.vy*0.04)}cx.stroke();
- // 投射物依屬性上色
- for(const p of G.Pj)gl(p.sl.evo?'#ffe08a':ELC[p.sl.ef.cvt||SK[p.sl.id].tags[1]]||'#ffb347',p.x,p.y,(p.ex?16:11)*(p.sl.evo?1.25:1),0.9);
+ drawGround(cx,gl,sc);drawPj(cx,gl);
  for(const m of G.Mn)gl(m.k==='mare'?'#7fd3ff':m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:'#2ee28a',m.x,m.y,(MNR[m.k]||5.5)*2.5,0.5);
  for(const sl of G.slots)if(sl.bm)for(const a of[sl.bm[0],sl.bm[0]+Math.PI]){const L=sl.bm[1],ux=Math.cos(a),uy=Math.sin(a);cx.strokeStyle='rgba(255,214,10,.35)';cx.lineWidth=16/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();cx.strokeStyle='#fff6c0';cx.lineWidth=3/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();gl('#ffd60a',ux*L,uy*L,18,0.8)}
  for(const o of G.Tt){if(o.tt){const c=ELC[SK[o.tt].tags[1]];gl(c,o.x,o.y,22,0.6);cx.globalCompositeOperation='source-over';cx.fillStyle='#14141c';cx.strokeStyle=c;cx.lineWidth=2/sc;cx.beginPath();cx.rect(o.x-7,o.y-7,14,14);cx.fill();cx.stroke();cx.globalCompositeOperation='lighter';continue}if(o.rf){const w=1+0.15*Math.sin(G.t*9);gl('#bf5af2',o.x,o.y,30*w,0.55);gl('#ff2d55',o.x,o.y,10,0.9);continue}gl('#ff7a45',o.x,o.y,20,0.6);gl('#fff2c0',o.x,o.y-8,6,1)}
@@ -132,19 +126,24 @@ export function drawRun(rdt){
  // 精簡特效：只留最新的 12 個
  if(!opt('fx')&&G.Fx.length>12)G.Fx.splice(0,G.Fx.length-12);
  for(const f of G.Fx){f.t+=rdt;const k=f.t/f.l,a=Math.max(0,1-k);cx.globalAlpha=a;cx.strokeStyle=f.c;
+  if(drawFx(cx,f,Math.min(1,k),a,gl,sc))continue;
   if(f.k==='line'){cx.lineWidth=7/sc;cx.globalAlpha=a*0.35;jag(f.pts,30);cx.stroke();cx.globalAlpha=a;cx.lineWidth=2/sc;cx.strokeStyle='#eaf6ff';jag(f.pts,22);cx.stroke();for(const[x,y]of f.pts)gl(f.c,x,y,16,a)}
   else if(f.k==='ray'){cx.globalAlpha=a*0.22;cx.fillStyle=f.c;cx.beginPath();cx.moveTo(f.x,f.y);cx.arc(f.x,f.y,f.r,f.a0-0.09,f.a0+0.03);cx.closePath();cx.fill()}
-  else if(f.k==='arc'){cx.lineWidth=(14*a+2)/sc;cx.beginPath();cx.arc(f.x,f.y,f.r*(0.75+0.25*k),f.a0??0,f.a1??7);cx.stroke();cx.lineWidth=2/sc;if(f.a0==null)for(let i=0;i<8;i++){const an=i*0.785+k*2.4;cx.beginPath();cx.arc(f.x,f.y,f.r*0.9,an,an+0.5);cx.stroke()}}
   else if(f.k==='portal'){cx.lineWidth=3/sc;cx.setLineDash([6,6]);cx.beginPath();cx.arc(f.x,f.y,f.r*(1-k*0.7),k*6,k*6+6.28);cx.stroke();cx.setLineDash([]);gl(f.c,f.x,f.y,f.r*(1-k*0.5),a*0.6)}
   else if(f.k==='pop'){gl(f.c,f.x,f.y,f.r*(0.6+k),a*0.8);cx.lineWidth=2/sc;cx.beginPath();cx.arc(f.x,f.y,f.r*(0.4+k*1.1),0,7);cx.stroke()}
-  else if(f.k==='lvl'){cx.lineWidth=4/sc;cx.beginPath();cx.arc(f.x,f.y,f.r*k,0,7);cx.stroke();for(let i=0;i<12;i++){const an=i*0.5236;cx.beginPath();cx.moveTo(f.x+Math.cos(an)*f.r*k*0.6,f.y+Math.sin(an)*f.r*k*0.6);cx.lineTo(f.x+Math.cos(an)*f.r*k*1.1,f.y+Math.sin(an)*f.r*k*1.1);cx.stroke()}}
-  else{const r=f.r*(f.f?0.7+0.3*k:0.5+0.5*k);if(f.f)gl(f.c,f.x,f.y,r*1.3,a*0.7);cx.lineWidth=(f.f?6*a+1.5:10*a+2)/sc;cx.beginPath();cx.arc(f.x,f.y,r,0,7);cx.stroke()}}
+ }
  cx.globalAlpha=1;G.Fx=G.Fx.filter(f=>f.t<f.l);
  for(const p of G.Pt){p.t+=rdt;p.x+=p.vx*rdt;p.y+=p.vy*rdt;p.vx*=0.94;p.vy*=0.94;gl(p.c,p.x,p.y,5,Math.max(0,1-p.t/p.l))}
+ drawBits(cx,rdt,gl,sc);
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;G.Pt=G.Pt.filter(p=>p.t<p.l);
+ // 敵方的攻擊最後畫，特效再多也蓋不掉
+ for(const z of G.Tl)drawTl(z,sc);
+ cx.globalCompositeOperation='lighter';for(const b of G.Bo)gl('#ff2d55',b.x,b.y,12,0.7);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
+ cx.lineWidth=1.6/sc;cx.strokeStyle='#ff2d55';cx.fillStyle='#1a0006';for(const b of G.Bo){cx.beginPath();cx.arc(b.x,b.y,4.5,0,7);cx.fill();cx.stroke()}
  // 傷害數字：一般淡白小字、首領大一點、暴擊金色
  cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=2.5/sc;cx.strokeStyle='rgba(0,0,0,.7)';
- for(const n of G.Dn){n.t+=rdt;n.y-=32*rdt;const a=Math.min(1,(0.8-n.t)/0.3);if(a<=0)continue;cx.globalAlpha=a*(n.cr||n.b?1:0.75);cx.font=`700 ${(n.cr?15:n.b?14:11)/Math.min(1.2,sc)}px -apple-system,sans-serif`;const v=fmt(Math.max(1,n.v));cx.strokeText(v,n.x,n.y);cx.fillStyle=n.cr?'#ffd60a':'#fff';cx.fillText(v,n.x,n.y)}
+ // 小傷害變淡：跟最近看過的最大一筆比
+ G.dmx=(G.dmx||0)*Math.exp(-.3*rdt);for(const n of G.Dn){G.dmx=Math.max(G.dmx,n.v);n.t+=rdt;n.y-=32*rdt;const a=Math.min(1,(0.8-n.t)/0.3);if(a<=0)continue;const pop=n.t<.13?1+.7*(1-n.t/.13):1,weak=!n.cr&&!n.b&&n.v<G.dmx*.06;cx.globalAlpha=a*(n.cr||n.b?1:weak?.4:.8);cx.font=`${n.cr?800:700} ${(n.cr?19:n.b?14:weak?9:12)*pop/Math.min(1.2,sc)}px -apple-system,sans-serif`;const v=fmt(Math.max(1,n.v));cx.strokeText(v,n.x,n.y);cx.fillStyle=n.cr?'#ffd60a':'#fff';cx.fillText(v,n.x,n.y)}
  cx.globalAlpha=1;G.Dn=G.Dn.filter(n=>n.t<0.8);
  if(G.trans>0){const k=G.trans/1.4;cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=Math.sin(k*Math.PI)*0.6;cx.fillStyle='#000';cx.fillRect(0,0,w,h);cx.globalAlpha=Math.min(1,k);cx.strokeStyle='#bf5af2';cx.lineWidth=3;const R0=Math.hypot(w,h)/2;for(let j=0;j<4;j++){const r=(j*R0/4+(1-k)*R0)%R0;cx.beginPath();cx.arc(w/2,h/2,R0-r,0,7);cx.stroke()}cx.globalAlpha=1}
  cx.setTransform(DPR,0,0,DPR,0,0);
@@ -153,6 +152,7 @@ export function drawRun(rdt){
  // 螢幕邊緣：低血量紅暈、深淵潮紅框
  const lowHp=G.hp<G.mhp*0.35;
  if(lowHp||G.surge){const v=cx.createRadialGradient(w/2,h/2,Math.min(w,h)*0.35,w/2,h/2,Math.max(w,h)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,lowHp?`rgba(255,20,50,${0.35+0.15*Math.sin(t*8)})`:'rgba(255,40,40,.18)');cx.fillStyle=v;cx.fillRect(0,0,w,h)}
+ drawTop(cx,w,h,rdt);
 }
 // 夢魘：黑色圓球加兩顆白眼睛；夢主越吃越大
 function drawMare(m,sc){const r=P.f_lord?11+(G.lord||0)*0.35:6.5;cx.save();cx.fillStyle='#0a0814';cx.strokeStyle='#7fd3ff';cx.lineWidth=1.5/sc;cx.beginPath();cx.arc(m.x,m.y,r,0,7);cx.fill();cx.stroke();cx.fillStyle='#fff';for(const s of[-1,1]){cx.beginPath();cx.arc(m.x+s*r*0.36,m.y-r*0.1,r*0.2,0,7);cx.fill()}cx.restore()}
@@ -304,7 +304,7 @@ $('b-spd').onclick=()=>{const l=spdList();S.spd=l[(l.indexOf(S.spd)+1)%l.length]
 $('b-auto').onclick=()=>{S.autoP=!S.autoP;save();if(S.autoP)flushOffers()};
 if(!spdList().includes(S.spd))S.spd=1;syncBtns();
 
-hooks.showOv=showOv;
+hooks.showOv=()=>{if(!afterBoss(showOv))showOv()};
 // 選寶石：每張卡寫清楚效果與會放到哪裡
 // 這張卡會改變的共鳴：會升階的亮色，其他灰色
 const resoHint=c=>{const a=resoN(G.slots);return resoAfter(c).map((n,i)=>n===a[i]?'':`<u class="${resoLv(n)>resoLv(a[i])?'on':''}">${RESO[i].nm} ${a[i]}→${n}</u>`).join('')};
@@ -320,7 +320,7 @@ const drawEnc=el=>{const e=G.enc,[nm,d]=ENC[e.k];el.style.display='block';
  el.innerHTML=`<div class="oh"><b>${nm}</b><span class="ty">${e.k==='ship'?`星屑 ${G.xs}`:'奇遇'}</span></div>${flv(nm)}<p class="sub">${fx(d)}</p><div class="sc">${rows.join('')}</div><div class="of"><button class="btn s" id="enx">離開</button>${e.k==='box'?'<button class="btn s p" id="eno">打開</button>':''}</div>`;
  $('enx').onclick=leaveEnc;if($('eno'))$('eno').onclick=openBox;
  el.querySelectorAll('.sk,.by').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(e.k==='altar')bleed(i);else if(!buyGem(i))toast('星屑不夠','#ff9f0a',1)})};
-hooks.drawSk=()=>{const el=$('skoffer'),s=G&&G.sko;if(G&&G.enc&&!G.dead&&!s)return drawEnc(el);if(!s||G.dead){el.style.display='none';return}
+hooks.drawSk=()=>{const el=$('skoffer'),s=G&&G.sko;if(s&&!G.dead&&afterBoss(hooks.drawSk))return;if(G&&G.enc&&!G.dead&&!s)return drawEnc(el);if(!s||G.dead){el.style.display='none';return}
  const c=rrCost(),left=G.oq.length;el.style.display='block';
  el.innerHTML=`<div class="oh"><b>${s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map((c,i)=>cardRow(c,i)).join('')}</div><div class="of"><button class="btn s" id="skb">寶石盤</button><span class="ty">${left?`後面還有 ${left} 次`:''}</span>${left>2?'<button class="btn s" id="ska">其餘自動</button>':''}<button class="btn s" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`星屑 ${c}`:`免費 ${freeRR()-G.rr}`}</button></div>`;
  el.querySelectorAll('.sk').forEach(b=>b.onclick=()=>pickSk(+b.dataset.i));el.querySelectorAll('.bx').forEach(b=>b.onclick=()=>banSk(+b.dataset.b));

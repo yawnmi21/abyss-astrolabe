@@ -11,6 +11,7 @@ import './tree.js';
 import { TQ, hooks, startRun, step, waiting } from './game.js';
 import { freePts, trimImp } from './talent.js';
 import { drawRun, hud, showOv } from './ui/run.js';
+import { timeScale } from './ui/fx.js';
 import { drawTree, tInfo } from './ui/tree.js';
 import { closeSheet, rSkill } from './ui/skill.js';
 import { openPause } from './ui/pause.js';
@@ -30,7 +31,7 @@ export let last=performance.now(),acc=0,hudT=0,topT=1,dotOn=false;
 export function frame(now){
  const rdt=Math.min(0.1,(now-last)/1000);last=now;
  // 有選項要選、或切到其他頁時暫停
- if(G&&!G.dead&&VIEW==='run'&&!waiting()){acc+=rdt*S.spd;let n=0;while(acc>=1/60&&n<20){step(1/60);acc-=1/60;n++;if(G.dead||waiting()){acc=0;break}}if(n>=20)acc=0}
+ if(G&&!G.dead&&VIEW==='run'&&!waiting()){acc+=rdt*S.spd*timeScale(rdt);let n=0;while(acc>=1/60&&n<20){step(1/60);acc-=1/60;n++;if(G.dead||waiting()){acc=0;break}}if(n>=20)acc=0}
  if((toastT-=rdt)<=0&&TQ.length){const[s,c,sm]=TQ.shift();const t=$('toast');t.innerHTML='';const d=document.createElement('div');d.textContent=s;d.style.color=c||'#fff';if(sm)d.className='s';t.appendChild(d);toastT=0.9}
  if(VIEW==='run'){drawRun(rdt);if((hudT+=rdt)>0.1){hudT=0;hud()}}
  if(VIEW==='tree'&&treeDirty)drawTree();
