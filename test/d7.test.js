@@ -56,7 +56,7 @@ describe('第二批技能', () => {
   });
   it('護衛降低受到的傷害，玻璃大砲增加', () => {
     setup(['slash'], ['guard']); expect(G.sdr).toBe(6);
-    setup(['slash'], ['glass']); expect(G.vul).toBe(30);
+    setup(['nova'], []); const v = G.vul; setup(['nova'], ['glass']); expect(G.vul - v).toBe(30);
   });
   it('精進讓技能等級 +2', () => {
     setup(['slash']); const a = G.slots[0].lvm; setup(['slash'], ['hone']);

@@ -5,7 +5,7 @@ import { moveTo, recalc, sockets } from '../game.js';
 import { RESO, RT, STARF, resoLv, resoN, starOf } from '../reso.js';
 import { deck, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
-import { DECK_MAX, DECK_N, DECK_XP, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, refCost } from '../skills.js';
+import { DECK_MAX, DECK_N, DECK_XP, MELEE_VUL, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, fits, isMelee, refCost } from '../skills.js';
 import { EVO, EVO_LV, EVO_MAX, evoWant, skn } from '../evo.js';
 import { RAR, TAGC, TAGN, flv, fx } from '../text.js';
 import { $, ask, fmt, ico, showOn } from '../util.js';
@@ -75,10 +75,10 @@ export function rSkill(){
 export function openSheet(id){
  const isM=!!SK[id],s=isM?SK[id]:SU[id],u=unl(id);
  let compat='';
- if(isM)compat=`可用輔助：${SUK.filter(k=>!SU[k].tags||SU[k].tags.some(t=>s.tags.includes(t))).filter(unl).map(k=>SU[k].nm).join('、')||'未解鎖'}`;
- else compat=`可輔助：${s.tags?SKK.filter(k=>unl(k)&&s.tags.some(t=>SK[k].tags.includes(t))).map(k=>SK[k].nm).join('、')||'未解鎖':'全部主技能'}`;
+ if(isM)compat=`可用輔助：${SUK.filter(k=>fits(k,id)).filter(unl).map(k=>SU[k].nm).join('、')||'未解鎖'}`;
+ else compat=`可輔助：${s.tags?SKK.filter(k=>unl(k)&&fits(id,k)).map(k=>SK[k].nm).join('、')||'未解鎖':SKK.every(k=>fits(id,k))?'全部主技能':'需要施放的主技能'}`;
  $('sheet').innerHTML=`<h4 class="r-${s.r}" style="color:${({c:'#fff',r:'#5ac8fa',l:'#ff9f0a'})[s.r]}">${u?s.nm:'未解鎖'}</h4><div class="ty">${isM?'主技能':'輔助技能'} · ${RAR[s.r]}${s.tags?' · '+s.tags.map(t=>TAGN[t]).join('、'):' · 通用'}</div>
-  <ul><li>${u?fx(s.d):'解鎖：'+whereUnl(id)}</li>${u?`<li class="sub" style="display:list-item">${compat}</li>`:''}${isM&&u&&EVO[id]?`<li>進化「${EVO[id].nm}」：Lv ${EVO_LV}・插上${SU[EVO[id].su].nm}<br>${fx(EVO[id].d)}</li>`:''}${!isM&&u&&EVK[id]?`<li>進化所需：${SK[EVK[id]].nm} → ${EVO[EVK[id]].nm}</li>`:''}${!isM&&u?`<li>精煉 ${S.refine[id]||0} 級 · 每級：主技能 +1 級</li>`:''}</ul>
+  <ul><li>${u?fx(s.d):'解鎖：'+whereUnl(id)}</li>${isM&&u&&isMelee(id)?`<li>近戰：<b class="neg">受傷 +${MELEE_VUL}%</b></li>`:''}${u?`<li class="sub" style="display:list-item">${compat}</li>`:''}${isM&&u&&EVO[id]?`<li>進化「${EVO[id].nm}」：Lv ${EVO_LV}・插上${SU[EVO[id].su].nm}<br>${fx(EVO[id].d)}</li>`:''}${!isM&&u&&EVK[id]?`<li>進化所需：${SK[EVK[id]].nm} → ${EVO[EVK[id]].nm}</li>`:''}${!isM&&u?`<li>精煉 ${S.refine[id]||0} 級 · 每級：主技能 +1 級</li>`:''}</ul>
   <div class="bt"><button class="btn s" id="sfav">${fav(id)?'取消偏好':'★ 設為偏好'}</button>${isM&&u?`<button class="btn s p" id="scraft" ${S.shards<SEAL_COST[s.r]?'disabled':''}>合成刻印 · ${SEAL_COST[s.r]} 碎片</button>`:''}${!isM&&u?`<button class="btn s p" id="sref" ${S.shards<refCost(S.refine[id]||0)?'disabled':''}>精煉 · ${refCost(S.refine[id]||0)} 碎片</button>`:''}<button class="btn s" id="sclose">關閉</button></div>`;
  $('sheet').style.display=$('sheetBg').style.display='block';
  $('sfav').onclick=()=>{S.fav=fav(id)?S.fav.filter(x=>x!==id):[...S.fav,id];save();rSkill();openSheet(id)};
