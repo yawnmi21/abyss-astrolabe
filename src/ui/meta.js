@@ -15,7 +15,7 @@ export function rMeta(){
  const own=Object.keys(GLYPH).filter(k=>S.glyphs[k]),no=Object.keys(GLYPH).length-own.length;
  h+=`<div class="box"><h3>星核 · 插在天賦樹的星核孔</h3>${own.map(k=>{const l=S.glyphs[k],c=glyphMat(l);
   return`<div class="li"><div class="m"><b>${GLYPH[k].nm}</b> <span class="sub" style="display:inline">Lv ${l}</span><small>${glyphText(k,l)}</small></div><button class="btn s" data-gu="${k}" ${(S.gmat||0)<c?'disabled':''}>${c} 材料</button></div>`}).join('')}
-  ${no?`<div class="li"><div class="m"><b>鑄造星核</b><small>隨機一個新星核，還有 ${no} 種</small></div><button class="btn s p" id="gforge" ${S.dust<forgeCost(own.length)?'disabled':''}>${forgeCost(own.length)} 星塵</button></div>`:''}</div>`;
+  ${no?`<div class="li"><div class="m"><b>鑄造星核</b><small>隨機 1 種 · 剩 ${no} 種</small></div><button class="btn s p" id="gforge" ${S.dust<forgeCost(own.length)?'disabled':''}>${forgeCost(own.length)} 星塵</button></div>`:''}</div>`;
  $('me').innerHTML=h;
  $('me').querySelectorAll('[data-gu]').forEach(b=>b.onclick=()=>{const k=b.dataset.gu,l=S.glyphs[k],c=glyphMat(l);if((S.gmat||0)<c)return;S.gmat-=c;S.glyphs[k]=l+1;save();treeDirty=true;rMeta()});
  if($('gforge'))$('gforge').onclick=()=>{const own=Object.keys(GLYPH).filter(k=>S.glyphs[k]),no=Object.keys(GLYPH).filter(k=>!S.glyphs[k]),c=forgeCost(own.length);if(!no.length||S.dust<c)return;S.dust-=c;const k=no[Math.floor(Math.random()*no.length)];S.glyphs[k]=1;save();toast(`鑄造星核：${GLYPH[k].nm}`,'#5ac8fa');rMeta()};

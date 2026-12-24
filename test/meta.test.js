@@ -34,10 +34,10 @@ describe('存檔碼', () => {
 });
 describe('下一步', () => {
   it('先講能馬上做的，再講最近的等級目標', () => {
-    expect(nextSteps('lamp').map(x => x[1])).toEqual(['tree', 'hero']); expect(nextSteps('lamp')[1][0]).toContain('再 1 級');
-    S.hxp.lamp = xp(7); expect(nextSteps('lamp')[1][0]).toBe('再 1 級，開放特質「燈火」');
+    expect(nextSteps('lamp').map(x => x[1])).toEqual(['tree', 'hero']); expect(nextSteps('lamp')[1][0]).toMatch(/^Lv \d+ 開放/);
+    S.hxp.lamp = xp(7); expect(nextSteps('lamp')[1][0]).toBe('Lv 8 開放特質「燈火」');
   });
   it('滿級後改講帶回英雄；全都有了就不佔位置', () => {
-    S.hxp.lamp = xp(60); expect(nextSteps('lamp')[1][0]).toContain('通關透光帶'); S.mc = { lamp: [0, 0, -1, -1, -1, -1] }; expect(nextSteps('lamp')[1][0]).toBe('再 300 碎片，帶回餘燼祭司');
+    S.hxp.lamp = xp(60); expect(nextSteps('lamp')[1][0]).toContain('通關透光帶'); S.mc = { lamp: [0, 0, -1, -1, -1, -1] }; expect(nextSteps('lamp')[1][0]).toBe('帶回餘燼祭司 · 還差 300 碎片');
   });
 });

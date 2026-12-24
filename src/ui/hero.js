@@ -37,6 +37,6 @@ export function rHero(){
 }
 $('he').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.see){see=d.see;rHero()}
- else if(d.ireset)ask('重置這位英雄的印記？點數全部退回','重置',()=>{S.imp[d.ireset]={};save();treeDirty=true;rHero()});
+ else if(d.ireset)ask('重置印記？全數退回','重置',()=>{S.imp[d.ireset]={};save();treeDirty=true;rHero()});
  else if(d.buy){const h=HE[d.buy];ask(`花 ${h.un[1].toLocaleString()} 碎片帶回${h.nm}？`,'帶回',()=>{if(buyHero(d.buy)){rHero();showOv()}})}
  else if(d.hero){S.hero=d.hero;LAST=null;save();rHero();showOv();treeDirty=true}});

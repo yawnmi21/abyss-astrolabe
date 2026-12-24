@@ -187,15 +187,17 @@ export function blockWhy(set,y){
  const n=N[y];
  if(n.r>ringCap())return'未解鎖';
  if(n.t==='worm'&&!mapDone(4))return'未解鎖';
- if(n.hk==='w')return abBest(S.hero)<25?'這位英雄到歸墟第 25 層開放':null;
- if(n.t==='hero'){if(hlv(S.hero)<DLV[n.hk])return`英雄 Lv ${DLV[n.hk]} 開放`;
+ if(n.hk==='w')return closed(n)?'歸墟第 25 層開放':null;
+ if(n.t==='hero'){if(closed(n))return`英雄 Lv ${DLV[n.hk]} 開放`;
   // 承二選一、宿命三選一
   const c=[0,0,0];let sib=null;for(const i of set){const o=N[i];if(i===y||o.hk!==n.hk)continue;if(n.hk==='f')return`已選「${hst(o)[0]}」`;if(n.hk==='b'){c[o.hr]++;if(o.hr===n.hr)sib=o}}
   // 已經兼承的星路數到上限，就只能二選一
-  if(sib){const have=c.filter(x=>x>1).length;if(have>=bothN(hlv(S.hero)))return`已選「${hst(sib)[0]}」`+(have<3?`，英雄 Lv ${40+10*have} 可以兩個都點`:'')}}
- if(n.t==='gate'&&ptsOf(set)<GATE_REQ[n.gi])return`點滿 ${GATE_REQ[n.gi]} 個天賦後開放`;
+  if(sib){const have=c.filter(x=>x>1).length;if(have>=bothN(hlv(S.hero)))return`已選「${hst(sib)[0]}」`+(have<3?` · Lv ${40+10*have} 可兼選`:'')}}
+ if(n.t==='gate'&&ptsOf(set)<GATE_REQ[n.gi])return`天賦 ${GATE_REQ[n.gi]} 點開放`;
  return null;
 }
+// 還沒開放的本命節點（等級或歸墟層數不到）：畫面反黑、不寫內容
+export const closed=n=>n.hk==='w'?abBest(S.hero)<25:n.t==='hero'&&hlv(S.hero)<DLV[n.hk];
 export const blocked=(set,y)=>blockWhy(set,y)!=null;
 // 精通選項：一開始 2 個，通關暮光帶、深淵帶各多 1 個；第 5 個要 1 星印記
 // 歸墟之下的全帳號最深層數；第 20 層起第 5 環基石可以換成歸墟基石
@@ -203,7 +205,7 @@ export const abMax=()=>Math.max(0,...Object.values(S.abyss||{}));
 export const kAlt=(n,h)=>!!(n.kd&&abMax()>=20&&((S.kalt||{})[h]||{})[n.id]);
 export const kOf=(n,h)=>kAlt(n,h)?KSA[n.s]:[n.n,n.st,n.kd];
 export const optLock=(n,i,hero)=>{if(n.t!=='mast')return'';const st=imp(hero)[n.id]||0;
- if(i===4)return st>=1?'':'英雄印記 1 星開放';
+ if(i===4)return st>=1?'':'印記 1 開放';
  if(i===2&&!mapDone(2))return'通關暮光帶後開放';if(i===3&&!mapDone(4))return'通關深淵帶後開放';return''};
 // 目前選的精通／星門效果：2 星印記的精通可以同時選 2 個
 export const optsOf=(n,hero)=>{const m=S.mast&&S.mast[hero];let v=m&&m[n.id]!=null?m[n.id]:n.od||0;v=(Array.isArray(v)?v:[v]).filter(i=>n.opts[i]&&!optLock(n,i,hero));
@@ -215,15 +217,15 @@ export const nmOf=(n,hero)=>n.hk?hst(n,hero)[0]:n.kd?kOf(n,hero||S.hero)[0]:n.n;
 const stx=st=>st.map(([k,v])=>descStat(k,v)).join('・');
 export const ndesc=(n,hero)=>{
  hero=hero||S.hero;
- if(n.t==='gate')return[`需要 ${GATE_REQ[n.gi]} 個天賦`,`${optOf(n,hero)[0]}｜${stx(optOf(n,hero)[1])}`];
+ if(n.t==='gate')return[`需要天賦 ${GATE_REQ[n.gi]} 點`,`${optOf(n,hero)[0]}｜${stx(optOf(n,hero)[1])}`];
  if(n.t==='small')return optsOf(n,hero)[0][1].map(([k,v])=>descStat(k,v));
  if(n.t==='mast')return optsOf(n,hero).map(o=>`${o[0]}｜${stx(o[1])}`);
- if(n.t==='glyph'){const g=S.gsock&&S.gsock[hero]&&S.gsock[hero][n.id];return[g?`插著星核：${GLYPH[g].nm}`:'可插入一個星核']}
- if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`插著輔助：${SU[u].nm}`:'可插入一個輔助',`標籤相符的主技能都吃到・效果 ${resPct()}%`]}
- if(n.hk==='w')return[hst(n,hero)[2],...(abBest(hero)>=25?[]:[`到歸墟第 25 層開放・目前 ${abBest(hero)||'—'}`])];
+ if(n.t==='glyph'){const g=S.gsock&&S.gsock[hero]&&S.gsock[hero][n.id];return[g?`星核：${GLYPH[g].nm}`:'可插入星核']}
+ if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`輔助：${SU[u].nm}`:'可插入輔助',`標籤相符的主技能生效・效果 ${resPct()}%`]}
+ if(n.hk==='w')return[hst(n,hero)[2],...(abBest(hero)>=25?[]:[`歸墟第 25 層開放・目前 ${abBest(hero)||'—'}`])];
  if(n.hk){const[,st,d]=hst(n,hero),s=imp(hero)[n.id]||0,f=dimp(s);return d?[d,...(s?[`印記：傷害與生命 ×${(FIMP**s).toFixed(2)}`]:[])]:st.map(([k,v])=>descStat(k,INTS.has(k)?Math.round(v*f):+(v*f).toFixed(3)))}
- if(n.t==='prism')return[`複製「${N[n.cp].n}」・那個天賦也要點亮`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,v))];
- if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`插著質變：${MUT[u][0]}`,MUT[u][1],`裝備「${SK[u].nm}」才生效`]:['可插入一個技能質變']}
+ if(n.t==='prism')return[`複製「${N[n.cp].n}」・需同時點亮`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,v))];
+ if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`質變：${MUT[u][0]}`,MUT[u][1],`需裝備「${SK[u].nm}」`]:['可插入質變']}
  if(n.kd)return[kOf(n,hero)[2]];if(n.fd)return[n.fd];
  const a=n.st.map(([k,v])=>descStat(k,v));
  if(n.t==='worm')a.push(`連到「${N[n.wp].n}」`);

@@ -217,7 +217,7 @@ function need(H,m,t){const c=mc(H),o=[];
 function resHtml(){
  const L=LAST,mp=MAPS[L.m],w=L.win,ex=[];
  if(w&&w.got.length)ex.push(`<span style="color:#30d158">首通 ${w.got.join('、')}</span>`);if(w&&w.open.length)ex.push(`<span style="color:#5ac8fa">開放 ${w.open.join('、')}</span>`);
- if(w&&w.nh.length)ex.push(`<span style="color:#ffd60a">${w.nh.map(k=>`${HE[k].nm} 可以帶回 · ${HE[k].un[1].toLocaleString()} 碎片`).join('、')}</span>`);
+ if(w&&w.nh.length)ex.push(`<span style="color:#ffd60a">${w.nh.map(k=>`${HE[k].nm} 可帶回 · ${HE[k].un[1].toLocaleString()} 碎片`).join('、')}</span>`);
  if(L.unl.length)ex.push(`解鎖 ${L.unl.join('、')}`);if(L.dkU&&L.dkU.up)ex.push(`<span style="color:#ff9f0a">星譜 ${L.dkU.i+1} 升到 Lv ${L.dkU.lv}</span>`);if(L.gmat)ex.push(`<span style="color:#64d2ff">星核材料 +${L.gmat}</span>`);if(L.hup)ex.push(`<span style="color:#ffd60a">英雄 Lv ${hlv(S.hero)}</span>`);if(L.ntr&&L.ntr.length)ex.push(`<span style="color:#ffd60a">特質 ${L.ntr.join('、')}</span>`);if(L.mkd)ex.push(`<span style="color:#d9a6ff">已標記第 ${L.mkd} 層</span>`);if(L.ft&&L.ft.length)ex.push(`<span style="color:#ffd98a">完成 ${L.ft.map(x=>x[0]).join('、')} · 星塵 +${L.ft.reduce((a,x)=>a+x[1],0)}</span>`);if(L.tp>0)ex.push(`<span style="color:#6cf2a0">天賦點 +${L.tp}</span>`);if(L.ipt>0)ex.push(`<span style="color:#ffd60a">英雄印記 +${L.ipt}</span>`);
  const where=mp?`${mp.nm} ${Math.min(mp.n,L.layer-mp.L0+1)}/${mp.n}${L.T?' · '+tierName(L.T):''}`:`歸墟之下 · 第 ${L.layer} 層${L.pn?` · 契約 ${L.pn}`:''}${L.ab||L.abp?' · 新紀錄':''}`;
  return`<div class="card res ${w?'w':''}"><div class="rh">${w?'通關':L.quit?'撤離':'倒下'}</div><div class="ty" style="text-align:center">${where}${L.cause?' · '+L.cause:''}</div>
@@ -240,7 +240,7 @@ function abInfo(H){const cur=abPick(H),K=cur&&S.mk[H][cur],b=abMax(),bh=(S.abyss
  <div class="pn">契約 ${pc.length}/${PACT_MAX}${pc.length?` · 獎勵 +${pc.length*25}% · 紀錄 ${pr[pc.length]?`第 ${pr[pc.length]} 層`:'—'}`:' · 每條獎勵 +25%'}</div>
  <div class="pcs">${PACT.map((c,i)=>{const on=pc.includes(i);if(K&&!on)return'';return`<button class="pc${on?' on':''}" data-pc="${i}" ${K||!on&&pc.length>=PACT_MAX?'disabled':''}>${c[0]}</button>`}).join('')}</div>`}
 function abCard(){const op=abyssOpen(),b=(S.abyss||{})[S.hero]||0;
- return`<div class="mc ab ${op?'':'lk'}" data-m="${AB}" style="--bg:#030106;--ac:#bf5af2;--ray:0"><div class="dep">？？？ 公尺</div><div class="no">∞</div><h3>歸墟之下</h3>${flv('歸墟之下')}<div class="bn">${op?(b?`最深 第 ${b} 層`:'還沒下去過'):'？？？'}</div><div class="ms">每 ${MARK} 層一個標記</div>${op?'':`<div class="lkm">🔒 通關${MAPS[MAPN].nm}後開放</div>`}</div>`}
+ return`<div class="mc ab ${op?'':'lk'}" data-m="${AB}" style="--bg:#030106;--ac:#bf5af2;--ray:0"><div class="dep">？？？ 公尺</div><div class="no">∞</div><h3>歸墟之下</h3>${flv('歸墟之下')}<div class="bn">${op?(b?`最深 第 ${b} 層`:'尚無紀錄'):'？？？'}</div><div class="ms">每 ${MARK} 層標記一次</div>${op?'':`<div class="lkm">🔒 通關${MAPS[MAPN].nm}後開放</div>`}</div>`}
 function stageHtml(){
  const H=S.hero,c=mc(H);
  const cards=MAPS.slice(1).map((mp,i)=>{const k=i+1,op=mapOpen(k);
@@ -322,7 +322,7 @@ const drawEnc=el=>{const e=G.enc,[nm,d]=ENC[e.k];el.style.display='block';
  el.querySelectorAll('.sk,.by').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(e.k==='altar')bleed(i);else if(!buyGem(i))toast('星屑不夠','#ff9f0a',1)})};
 hooks.drawSk=()=>{const el=$('skoffer'),s=G&&G.sko;if(s&&!G.dead&&afterBoss(hooks.drawSk))return;if(G&&G.enc&&!G.dead&&!s)return drawEnc(el);if(!s||G.dead){el.style.display='none';return}
  const c=rrCost(),left=G.oq.length;el.style.display='block';
- el.innerHTML=`<div class="oh"><b>${s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map((c,i)=>cardRow(c,i)).join('')}</div><div class="of"><button class="btn s" id="skb">寶石盤</button><span class="ty">${left?`後面還有 ${left} 次`:''}</span>${left>2?'<button class="btn s" id="ska">其餘自動</button>':''}<button class="btn s" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`星屑 ${c}`:`免費 ${freeRR()-G.rr}`}</button></div>`;
+ el.innerHTML=`<div class="oh"><b>${s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map((c,i)=>cardRow(c,i)).join('')}</div><div class="of"><button class="btn s" id="skb">寶石盤</button><span class="ty">${left?`剩 ${left} 次`:''}</span>${left>2?'<button class="btn s" id="ska">其餘自動</button>':''}<button class="btn s" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`星屑 ${c}`:`免費 ${freeRR()-G.rr}`}</button></div>`;
  el.querySelectorAll('.sk').forEach(b=>b.onclick=()=>pickSk(+b.dataset.i));el.querySelectorAll('.bx').forEach(b=>b.onclick=()=>banSk(+b.dataset.b));
  if($('ska'))$('ska').onclick=flushOffers;
  $('skr').onclick=rerollSk;$('skb').onclick=()=>$('b-pz').click()};

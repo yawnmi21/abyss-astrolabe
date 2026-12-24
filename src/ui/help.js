@@ -11,14 +11,14 @@ import { $, ask, showOn } from '../util.js';
 
 // ================= 說明 =================
 let HV='start';
-const LOAD='用這份存檔取代目前的進度？\n目前的進度會留一份，可以換回來。';
-function take(t){const j=readSave(t);if(!j)ask('這不是正確的存檔碼');else ask(LOAD,'匯入',()=>loadSave(j))}
+const LOAD='取代目前進度？\n原進度會備份，可還原。';
+function take(t){const j=readSave(t);if(!j)ask('存檔碼錯誤');else ask(LOAD,'匯入',()=>loadSave(j))}
 function bindSave(){
- $('svc').onclick=async()=>{try{await navigator.clipboard.writeText(packSave());ask('已複製。貼到記事本或傳給自己保存。')}catch(e){ask('這個瀏覽器不能複製，請改用下載檔案。')}};
+ $('svc').onclick=async()=>{try{await navigator.clipboard.writeText(packSave());ask('已複製存檔碼')}catch(e){ask('無法複製，請改用下載檔案')}};
  $('svd').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([packSave()],{type:'text/plain'}));a.download=`深淵星盤-${new Date().toLocaleDateString('sv')}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
  $('svi').onclick=()=>take($('svt').value);
  $('svf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)take(await f.text())};
- if($('svu'))$('svu').onclick=()=>ask('換回匯入前的進度？','換回',undoLoad)}
+ if($('svu'))$('svu').onclick=()=>ask('還原匯入前的進度？','還原',undoLoad)}
 // 設定：每一列 [名稱, 鍵, 選項]；倍速與自選跟戰鬥畫面的按鈕是同一個值
 const OFF=[[0,'關'],[1,'開']];
 const setVal=k=>k==='spd'?S.spd:k==='auto'?+!!S.autoP:opt(k);
@@ -34,19 +34,19 @@ export function rHelp(){
  const G={
  // 只留不說就容易卡住的規則，其他讓玩家自己發現
  start:()=>sec('玩法',[['過關','每層 60 秒後首領登場・打倒最後一層的首領'],['破綻','首領停住時受傷 ×1.5'],['選寶石','每 5 級一次・每隻首領一次'],['自動、倍速','通關地圖後開放']])+
-  sec('寶石',[['輔助','和主技能有相同標籤才能插'],['升星','同一顆輔助第 2 顆 2 星・第 4 顆 3 星'],['共鳴','同標籤的寶石湊滿 3、5、7 顆'],['進化',`主技能 Lv ${EVO_LV}，插著指定的輔助・打倒首領`]])+
-  sec('成長',[['英雄等級','每局存活越久升越多・給天賦點與印記'],['天賦','永久保留・從核心一路往外點'],['星塵','強化、鑄造星核'],['碎片','帶回英雄、精煉寶石'],['光譜','同一張地圖的難度，一級一級往上']])+
-  sec('歸墟之下',[['開放','通關超深淵帶'],['標記',`每打完 ${MARK} 層留一個，記住整套配置`],['繼續','倒下後可從標記的下一層出發・標記不會用掉']])+
+  sec('寶石',[['輔助','標籤與主技能相同才能插'],['升星','同一顆輔助第 2 顆 2 星・第 4 顆 3 星'],['共鳴','同標籤的寶石湊滿 3、5、7 顆'],['進化',`主技能 Lv ${EVO_LV}・插上指定輔助・打倒首領`]])+
+  sec('成長',[['英雄等級','依存活時間提升・給天賦點'],['印記','每 5 級、無光通關、提高光譜：各 +1'],['天賦','永久保留・由核心往外點'],['星塵','強化、鑄造星核'],['碎片','帶回英雄、精煉寶石'],['光譜','地圖難度・逐級開放']])+
+  sec('歸墟之下',[['開放','通關超深淵帶'],['標記',`每 ${MARK} 層一個・保存當時配置`],['繼續','從標記的下一層開始・可重複使用']])+
   sec('看懂數字',[['+%','同類相加'],['×','最後相乘'],['紅字','代價']])+`<p class="ver vr">版本 ${__VER__}</p>`,
  story:()=>`<div class="box"><h3>星誌 ${S.story.length}/${STORY_ORDER.length}</h3>${STORY_ORDER.filter(k=>S.story.includes(k)).map(k=>`<p><b>${STORY[k][0]}</b><br>${STORY[k][1].replace(/\n/g,'<br>')}</p>`).join('')}</div>`,
- set:()=>setHtml()+`<div class="box"><h3>存檔</h3><p>存檔只在這個瀏覽器裡。換手機或清除瀏覽資料前，先備份一份。</p><div class="svb"><button class="btn s" id="svc">複製存檔碼</button><button class="btn s" id="svd">下載檔案</button></div>
+ set:()=>setHtml()+`<div class="box"><h3>存檔</h3><p>存檔只存在這個瀏覽器。換手機或清除資料前請先備份。</p><div class="svb"><button class="btn s" id="svc">複製存檔碼</button><button class="btn s" id="svd">下載檔案</button></div>
   <details><summary>匯入存檔</summary><div class="svb"><textarea id="svt" rows="3" placeholder="貼上存檔碼" aria-label="存檔碼"></textarea><button class="btn s" id="svi">匯入</button><label class="btn s">選擇檔案<input type="file" id="svf" accept=".txt,text/plain"></label></div></details>
-  ${hasBak()?'<div class="svb"><button class="btn s" id="svu">換回匯入前的進度</button></div>':''}</div>
+  ${hasBak()?'<div class="svb"><button class="btn s" id="svu">還原匯入前的進度</button></div>':''}</div>
   <div class="box"><h3>重置</h3><p><button class="btn s" id="wipe">重置全部進度</button></p></div>`};
  const TB=[['start','說明'],['story','星誌'],['set','設定']];
  $('hp').innerHTML=`<div class="chips">${TB.map(([k,n])=>`<button data-h="${k}" class="${HV===k?'on':''}">${n}</button>`).join('')}</div>`+G[HV]();showOn($('hp'));
  $('hp').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{HV=b.dataset.h;rHelp();$('hp').scrollTop=0});
  $('hp').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>pickSet(b.dataset.o,+b.dataset.n));
  if($('svc'))bindSave();
- if($('wipe'))$('wipe').onclick=()=>{ask('刪除全部進度？無法復原','刪除',wipe)};
+ if($('wipe'))$('wipe').onclick=()=>{ask('刪除全部進度？無法還原','刪除',wipe)};
 }
