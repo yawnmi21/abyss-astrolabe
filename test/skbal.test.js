@@ -1,7 +1,7 @@
-// 技能平衡的規則：輔助插不插得上、冷卻懲罰、裂口上限、保底觸發、鏡像、近戰代價
+// 技能平衡的規則：輔助插不插得上、冷卻懲罰、裂口上限、保底觸發、鏡像
 import { beforeEach, describe, expect, it } from 'vitest';
 import { hooks, newSlot, recalc, spawn, startRun, step, supSlot } from '../src/game.js';
-import { MELEE_VUL, SK, SKK, SU, SUK, fits, isMelee } from '../src/skills.js';
+import { SK, SKK, SU, SUK, fits } from '../src/skills.js';
 hooks.showOv = () => {};
 const setup = (ids, sup = []) => { G = null; startRun(0); G.silent = G.defer = G.still = true; G.slots = ids.map(id => Object.assign(newSlot(id), { lv: 5, sup: [] })); G.slots[0].sup = sup; G.slotN = 6; recalc(); };
 const boss = (sec, x = 120) => { const b = spawn('boss'); b.hp = b.mhp = 1e12; b.spd = 0; b.dmg = 0; for (let i = 0; i < sec * 60; i++) { G.lt = 0; G.spawnAcc = -99; G.eliteT = 99; G.E = [b]; b.x = x; b.y = 0; G.hp = G.mhp; step(1 / 60); } return 1e12 - b.hp; };
@@ -24,5 +24,5 @@ describe('技能平衡規則', () => {
     setup(['voidmoon']); expect(boss(15, 45)).toBeGreaterThan(0);
   });
   it('鏡像不複製放置型', () => { setup(['mirror', 'turret']); G.slots[1].cd = 99; boss(10); expect(G.Tt.length).toBe(0); });
-  it('每帶一個近戰技能受傷加一份', () => { setup(['slash', 'orb', 'homing', 'beam']); expect(G.vul).toBe(MELEE_VUL * 2); expect(SKK.filter(isMelee).every(k => !['proj', 'chain', 'minion'].includes(SK[k].tags[0]))).toBe(true); });
+  it('帶近戰技能不會多受傷', () => { setup(['slash', 'orb', 'nova']); expect(G.vul).toBe(0); });
 });

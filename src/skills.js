@@ -7,8 +7,8 @@ export const SK={
  orb:{ic:"球",nm:"環繞火球",tags:['orbit','fire','dur'],r:"c",base:22,n0:4,rad:90,d:'火球環繞・擋下遠程攻擊'},
  shot:{ic:'散',nm:'散射',tags:['proj','phys','inst'],r:'c',base:22,cd:0.9,n0:5,d:'朝最近的敵人扇形射擊・穿透 3'},
  chain:{ic:'鏈',nm:'連鎖閃電',tags:['chain','light','inst'],r:'c',base:94,cd:1.2,n0:6,d:'閃電在附近敵人之間連鎖'},
- nova:{ic:'霜',nm:'冰環',tags:['area','cold','inst'],r:'c',base:37,cd:1.8,rad:140,d:'四周爆發・必定冰緩'},
- slash:{ic:'斬',nm:'環斬',tags:['ring','phys','inst'],r:'c',base:12,cd:1.0,rad:95,d:'揮砍身邊一圈敵人'},
+ nova:{ic:'霜',nm:'冰環',tags:['area','cold','inst'],r:'c',base:28,cd:1.8,rad:140,d:'四周爆發・必定冰緩'},
+ slash:{ic:'斬',nm:'環斬',tags:['ring','phys','inst'],r:'c',base:9,cd:1.0,rad:95,d:'揮砍身邊一圈敵人'},
  rain:{ic:'雨',nm:'火雨',tags:['area','fire','inst'],r:'r',base:24,cd:1.6,n0:3,rad:50,d:'火焰落在多名敵人身上爆炸'},
  skel:{ic:'骷',nm:'骷髏戰士',tags:['minion','phys','dur'],r:'r',base:12,cd:0.8,n0:4,d:'骷髏追擊敵人・波及旁邊 40% 傷害'},
  poison:{ic:'毒',nm:'毒池',tags:['area','chaos','dur'],r:'r',base:23,cd:3,rad:60,dur:4,d:'在敵人腳下留下毒池'},
@@ -18,13 +18,13 @@ export const SK={
  spike:{ic:'刺',nm:'地刺',tags:['area','phys','inst'],r:'c',base:52,bk:0.8,cd:1.5,n0:6,rad:36,d:'朝最近的敵人竄出一排尖刺'},
  cloud:{ic:'雲',nm:'雷雲',tags:['area','light','inst'],r:'c',base:39,cd:0.85,rad:32,d:'跟著你移動・隨機劈向附近敵人'},
  trail:{ic:'跡',nm:'火焰足跡',tags:['area','fire','dur'],r:'c',base:8,cd:0.25,rad:30,dur:2.5,d:'走過留下火焰・站定時火會變大'},
- dash:{ic:'衝',nm:'星辰衝鋒',tags:['ring','phys','inst'],r:'r',base:179,bk:0.7,cd:2.5,rad:34,d:'衝向最近的敵人・沿路都受傷'},
+ dash:{ic:'衝',nm:'星辰衝鋒',tags:['ring','phys','inst'],r:'r',base:134,bk:0.7,cd:2.5,rad:34,d:'衝向最近的敵人・沿路都受傷'},
  totem:{ic:'騰',nm:'守衛圖騰',tags:['minion','fire','dur'],r:'r',base:29,cd:6,n0:1,dur:8,d:'放置圖騰・每次連發 3 顆火彈'},
  blackhole:{ic:'洞',nm:'黑洞',tags:['area','chaos','dur'],r:'r',base:41,cd:4,rad:85,dur:3,d:'吸住敵人・持續傷害'},
  beam:{ic:'束',nm:'旋轉光束',tags:['orbit','light','dur'],r:'r',base:16.5,bk:2,rad:220,d:'兩道光束繞著你掃射'},
  // D6：光環、詛咒（dp：帳號打通第幾張地圖後，首領才會掉）
- fireaura:{ic:'灼',nm:'灼熱光環',tags:['aura','fire','dur'],r:'c',dp:1,base:10,bk:1.9,cd:0.5,rad:115,d:'持續灼燒身邊敵人'},
- frostaura:{ic:'凜',nm:'霜寒領域',tags:['aura','cold','dur'],r:'c',dp:1,base:6.5,bk:2.6,cd:0.5,rad:150,d:'持續傷害身邊敵人・冰緩'},
+ fireaura:{ic:'灼',nm:'灼熱光環',tags:['aura','fire','dur'],r:'c',dp:1,base:7.5,bk:1.9,cd:0.5,rad:115,d:'持續灼燒身邊敵人'},
+ frostaura:{ic:'凜',nm:'霜寒領域',tags:['aura','cold','dur'],r:'c',dp:1,base:5,bk:2.6,cd:0.5,rad:150,d:'持續傷害身邊敵人・冰緩'},
  stormaura:{ic:'霆',nm:'雷霆光環',tags:['aura','light','inst'],r:'r',dp:2,base:38,cd:0.3,n0:3,rad:175,d:'不斷電擊身邊生命最低的敵人'},
  weak:{ic:'衰',nm:'衰弱詛咒',tags:['curse','chaos','dur'],r:'c',dp:1,base:12,cd:3,rad:160,dur:4,d:'附近敵人：受傷 ×1.3・傷害 −20%'},
  rot:{ic:'腐',nm:'腐化詛咒',tags:['curse','chaos','dur'],r:'r',dp:2,base:29,bk:1.8,cd:3.5,rad:140,dur:5,d:'持續傷害・死亡時傳給 3 名敵人'},
@@ -37,38 +37,38 @@ export const SK={
  vengeance:{ic:'仇',nm:'復仇',tags:['trig','chaos','dur'],r:'r',dp:4,pas:1,base:32,bk:2.5,cd:3,rad:180,d:'每 3 秒爆發一次・期間受傷越多越痛'},
  combo:{ic:'連',nm:'星辰連擊',tags:['trig','light','inst'],r:'l',dp:4,pas:1,base:42,cd:0,n0:5,rad:45,d:'其他技能每施放 6 次：降下 5 道星光'},
  // 第二批：近戰環、投射物
- whirl:{ic:'旋',nm:'旋風',tags:['ring','phys','dur'],r:'c',dp:1,base:5.5,cd:0.3,rad:95,d:'不停揮砍身邊敵人・移動中傷害 ×1.5'},
- quake:{ic:'震',nm:'裂地',tags:['ring','phys','inst'],r:'c',dp:2,base:18,bk:1.3,cd:1.8,rad:120,d:'震開身邊敵人・外圈再震一次'},
- frostcleave:{ic:'凍',nm:'霜刃迴旋',tags:['ring','cold','inst'],r:'c',dp:1,base:20,cd:1,rad:140,d:'朝最近的敵人橫掃半圈・冰緩'},
- thunderstomp:{ic:'踏',nm:'雷鳴踏擊',tags:['ring','light','inst'],r:'r',dp:3,base:24,cd:1.4,rad:115,d:'踏擊身邊一圈敵人・感電'},
- flamespin:{ic:'旋',nm:'熾焰旋舞',tags:['ring','fire','dur'],r:'r',dp:2,base:6.5,cd:0.4,rad:95,d:'火圈旋轉・沿路留下火焰'},
- reaper:{ic:'鐮',nm:'蝕骨鐮',tags:['ring','chaos','inst'],r:'l',dp:5,base:41,bk:1.2,cd:2.2,rad:150,d:'揮砍一大圈・斬殺生命低於 15% 的敵人・首領除外'},
+ whirl:{ic:'旋',nm:'旋風',tags:['ring','phys','dur'],r:'c',dp:1,base:4,cd:0.3,rad:95,d:'不停揮砍身邊敵人・移動中傷害 ×1.5'},
+ quake:{ic:'震',nm:'裂地',tags:['ring','phys','inst'],r:'c',dp:2,base:13.5,bk:1.3,cd:1.8,rad:120,d:'震開身邊敵人・外圈再震一次'},
+ frostcleave:{ic:'凍',nm:'霜刃迴旋',tags:['ring','cold','inst'],r:'c',dp:1,base:15,cd:1,rad:140,d:'朝最近的敵人橫掃半圈・冰緩'},
+ thunderstomp:{ic:'踏',nm:'雷鳴踏擊',tags:['ring','light','inst'],r:'r',dp:3,base:18,cd:1.4,rad:115,d:'踏擊身邊一圈敵人・感電'},
+ flamespin:{ic:'旋',nm:'熾焰旋舞',tags:['ring','fire','dur'],r:'r',dp:2,base:5,cd:0.4,rad:95,d:'火圈旋轉・沿路留下火焰'},
+ reaper:{ic:'鐮',nm:'蝕骨鐮',tags:['ring','chaos','inst'],r:'l',dp:5,base:31,bk:1.2,cd:2.2,rad:150,d:'揮砍一大圈・斬殺生命低於 15% 的敵人・首領除外'},
  homing:{ic:'追',nm:'追蹤箭',tags:['proj','phys','inst'],r:'c',dp:1,base:26,cd:0.8,n0:3,d:'自動追蹤敵人'},
  icelance:{ic:'錐',nm:'冰錐',tags:['proj','cold','inst'],r:'c',dp:2,base:23,cd:0.6,n0:2,d:'貫穿直線・冰緩・已冰緩的凍住 0.8 秒'},
  fireball:{ic:'焰',nm:'火球',tags:['proj','fire','inst'],r:'c',dp:1,base:67,cd:1.1,n0:1,rad:55,d:'命中後爆炸・波及周圍'},
  venom:{ic:'鏢',nm:'毒鏢',tags:['proj','chaos','dur'],r:'r',dp:3,base:21,cd:1,n0:5,d:'扇形射出毒鏢・必定中毒'},
- spear:{ic:'槍',nm:'雷槍',tags:['proj','light','inst'],r:'r',dp:4,base:38,cd:0.9,n0:2,d:'高速貫穿直線・感電'},
+ spear:{ic:'槍',nm:'雷槍',tags:['proj','light','inst'],r:'r',dp:4,base:43,cd:0.9,n0:2,d:'高速貫穿直線・感電'},
  barrage:{ic:'彈',nm:'星屑彈幕',tags:['proj','phys','inst'],r:'r',dp:2,base:15,cd:0.12,n0:1,d:'對最近的敵人快速連射'},
  shadowknife:{ic:'影',nm:'暗影飛刀',tags:['proj','chaos','inst'],r:'l',dp:4,base:27,cd:1,n0:3,d:'命中後影子補一刀・70% 傷害'},
  // 第二批：光束、連鎖
  searbeam:{ic:'灼',nm:'灼熱光束',tags:['chain','fire','dur'],r:'c',dp:1,base:7,cd:0.2,d:'光束貫穿直線・照同一目標越久越痛，最多 ×3'},
  frostchain:{ic:'晶',nm:'冰晶連鎖',tags:['chain','cold','inst'],r:'c',dp:2,base:19,bk:2.6,cd:1.2,n0:5,rad:22,d:'冰晶連鎖・冰緩・每跳一次範圍更大'},
  vine:{ic:'藤',nm:'毒藤',tags:['chain','chaos','dur'],r:'r',dp:3,base:22,bk:1.4,cd:0.5,n0:6,dur:4,d:'綁住附近敵人・其中一名死亡時其餘受爆發傷害'},
- prism:{ic:'稜',nm:'稜光折射',tags:['chain','light','inst'],r:'r',dp:4,base:66,cd:0.8,n0:4,d:'命中後折射成 4 道光・各 70% 傷害'},
+ prism:{ic:'稜',nm:'稜光折射',tags:['chain','light','inst'],r:'r',dp:4,base:78,cd:0.8,n0:4,d:'命中後折射成 4 道光・各 70% 傷害'},
  hook:{ic:'鉤',nm:'鎖鏈鉤',tags:['chain','phys','inst'],r:'c',dp:2,base:101,cd:1.4,n0:1,d:'把遠處一群敵人拉到身邊'},
  // 第二批：軌道（不用施放，一直繞著你轉）
- bladestorm:{ic:'刃',nm:'刀刃風暴',tags:['orbit','phys','dur'],r:'c',dp:1,base:7.5,bk:1.2,n0:6,rad:95,d:'小刀高速環繞'},
- frostorb:{ic:'衛',nm:'冰晶衛星',tags:['orbit','cold','dur'],r:'r',dp:3,base:29,bk:1.7,n0:3,rad:105,d:'冰晶環繞・每秒射出冰片・冰緩'},
- ballorb:{ic:'球',nm:'雷球',tags:['orbit','light','dur'],r:'r',dp:3,base:38,bk:2,n0:2,rad:115,d:'雷球環繞・觸敵時放電跳向另一名'},
- voidmoon:{ic:'月',nm:'暗月',tags:['orbit','chaos','dur'],r:'l',dp:5,base:43,bk:1.9,n0:1,rad:160,d:'巨大暗月環繞・吸引附近敵人'},
+ bladestorm:{ic:'刃',nm:'刀刃風暴',tags:['orbit','phys','dur'],r:'c',dp:1,base:5.5,bk:1.2,n0:6,rad:95,d:'小刀高速環繞'},
+ frostorb:{ic:'衛',nm:'冰晶衛星',tags:['orbit','cold','dur'],r:'r',dp:3,base:22,bk:1.7,n0:3,rad:105,d:'冰晶環繞・每秒射出冰片・冰緩'},
+ ballorb:{ic:'球',nm:'雷球',tags:['orbit','light','dur'],r:'r',dp:3,base:28,bk:2,n0:2,rad:115,d:'雷球環繞・觸敵時放電跳向另一名'},
+ voidmoon:{ic:'月',nm:'暗月',tags:['orbit','chaos','dur'],r:'l',dp:5,base:32,bk:1.9,n0:1,rad:160,d:'巨大暗月環繞・吸引附近敵人'},
  // 第二批：召喚、圖騰、砲塔
- turret:{ic:'砲',nm:'雷砲塔',tags:['minion','light','inst'],r:'c',dp:1,base:33,cd:8,n0:2,dur:10,d:'放置砲塔・電彈連鎖 2 次・感電'},
+ turret:{ic:'砲',nm:'雷砲塔',tags:['minion','light','inst'],r:'c',dp:1,base:38,cd:8,n0:2,dur:10,d:'放置砲塔・電彈連鎖 2 次・感電'},
  ballista:{ic:'弩',nm:'弩砲台',tags:['minion','phys','inst'],r:'r',dp:3,base:83,cd:8,n0:1,dur:10,d:'放置遠程弩砲・貫穿整排敵人'},
  fireelem:{ic:'炎',nm:'火焰元素',tags:['minion','fire','dur'],r:'r',dp:2,base:19,cd:0.5,n0:1,rad:60,d:'衝向敵人・沿路留下火焰'},
  golem:{ic:'偶',nm:'冰霜傀儡',tags:['minion','cold','dur'],r:'c',dp:2,base:30,bk:1.3,cd:0.6,n0:1,rad:70,d:'擋在你前方・重擊敵人・冰緩'},
  wisps:{ic:'魂',nm:'幽魂',tags:['minion','chaos','inst'],r:'c',dp:1,base:22,cd:1.5,n0:4,d:'自動追敵・自爆'},
  wolves:{ic:'狼',nm:'星辰狼群',tags:['minion','phys','dur'],r:'r',dp:4,base:14.5,cd:0.6,n0:3,d:'三隻狼追咬敵人・波及旁邊'},
- spider:{ic:'蛛',nm:'毒蛛巢',tags:['minion','chaos','dur'],r:'l',dp:5,base:11,cd:8,n0:1,dur:8,d:'不斷生出小蜘蛛・咬到會中毒'},
+ spider:{ic:'蛛',nm:'毒蛛巢',tags:['minion','chaos','dur'],r:'l',dp:5,base:12.5,cd:8,n0:1,dur:8,d:'不斷生出小蜘蛛・咬到會中毒'},
  rift:{ic:'裂',nm:'歸墟裂口',tags:['proj','chaos','dur'],r:'l',ab:1,base:10,cd:5,dur:4,d:'在敵群中撕開裂口・朝四周亂射'},
  mirror:{ic:'鏡',nm:'鏡像分身',tags:['minion','chaos','inst'],r:'l',base:0.8,cd:1.6,d:'複製另外兩個主動技能・80% 傷害・放置型除外'},
 };
@@ -268,9 +268,6 @@ export const SKK=Object.keys(SK),SUK=Object.keys(SU);
 // 常駐召喚物與軌道不用施放；放置型的副本不會留在場上
 export const PERM=new Set(['skel','wolves','golem','fireelem']),PLACED=new Set(['turret','ballista','spider','totem','rift']);
 export const NOCAST=id=>SK[id].tags[0]==='orbit'||PERM.has(id);
-// 近戰技能：打得痛，每帶一個受傷 +MELEE_VUL%
-export const MELEE_VUL=15,MELEEX=new Set(['nova','trail','fireaura','frostaura']);
-export const isMelee=id=>MELEEX.has(id)||SK[id].tags[0]==='ring'||SK[id].tags[0]==='orbit'&&id!=='beam';
 // 靠施放才有用的輔助，不給不用施放的技能與觸發技能
 const CASTK=['cast','kcast','dcast','tlink','ttime','tcrit','tboss','kcd','stack','hpc'];
 export const fits=(u,id)=>{const s=SU[u];return(!s.tags||s.tags.some(t=>SK[id].tags.includes(t)))&&!((NOCAST(id)||SK[id].pas)&&(u==='hcast'||CASTK.some(k=>k in s.m)))};

@@ -26,10 +26,12 @@ describe('進化條件', () => {
   });
 });
 describe('進化後的傷害', () => {
-  const dmg = (id, evo) => {
-    startRun(1); G.silent = true; G.slots = []; const s = put(id, 5, []); s.evo = evo; let seed = 7; const rnd = Math.random; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const one = (id, evo, sd) => {
+    startRun(1); G.silent = true; G.slots = []; const s = put(id, 5, []); s.evo = evo; let seed = sd; const rnd = Math.random; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 60 * 20; i++) { G.E = G.E.filter(e => e.x * e.x + e.y * e.y < 180 * 180); while (G.E.length < 40) { const a = Math.random() * 6.283, r = 25 + Math.random() * 150; spawn('n', Math.cos(a) * r, Math.sin(a) * r); const e = G.E.at(-1); e.hp = e.mhp = 1e7; e.dmg = 0; e.spd = 20; } G.hp = G.mhp; G.lt = 0; G.xp = 0; step(1 / 60); }
     Math.random = rnd; return G.ds[id] || 0;
   };
+  // 落點隨機的技能單抽一次誤差很大，抽 12 次加總
+  const dmg = (id, evo) => { let d = 0; for (let i = 1; i <= 12; i++) d += one(id, evo, i * 7919); return d; };
   for (const id of Object.keys(EVO)) it(`${EVO[id].nm} 比原本強 1.4～2.8 倍`, () => { const a = dmg(id, 0), b = dmg(id, 1); if (process.env.OUTF) console.error(`R ${id} ${(b / a).toFixed(2)} ${Math.round(a)}`); expect(b / a).toBeGreaterThan(1.4); expect(b / a).toBeLessThan(2.8); });
 });
