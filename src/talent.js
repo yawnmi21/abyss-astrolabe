@@ -32,22 +32,12 @@ export function lightTo(id){
  if(!route().length)setRoute([...lit(h)]);const r=route();for(const i of p)if(!r.includes(i))r.push(i);
  setLit(h,[...lit(h),...p]);save();return true;
 }
-// 英雄印記跟天賦一樣沿路徑放：只能放在已點亮的節點，從核心到它的路上都要有星；不能放印記的節點（星門、各種孔）直接通過
+// 英雄印記：已點亮的節點都能直接放；星門、各種孔不能放
 export const canImp=n=>!!IMPT[n.t]&&n.hk!=='w';
-// 回傳還沒有星的節點，依序到 id 為止（id 一定算在內）；沒點亮回傳 null
-export function impPath(h,id,im=imp(h)){
- const on=new Set([0,...lit(h)]),need=y=>canImp(N[y])&&!im[y]?1:0;if(!on.has(id)||!canImp(N[id]))return null;
- const D=new Map([[0,0]]),prev=new Map(),q=[0];// 0/1 權重：不用花點的排前面
- while(q.length){const x=q.shift();for(const y of N[x].adj){const d=D.get(x)+need(y);if(!on.has(y)||d>=(D.get(y)??1e9))continue;D.set(y,d);prev.set(y,x);need(y)?q.push(y):q.unshift(y)}}
- const p=[id];for(let x=prev.get(id);x;x=prev.get(x))if(need(x))p.unshift(x);return p;
-}
-// 這次實際能加的節點：點數不夠走完整條路時，先加靠核心的前幾顆
-export function impStep(h,id){const p=impPath(h,id),left=impCap(h)-impUsed(h);if(!p)return[];return p.length>1?p.slice(0,Math.max(0,left)):impCost((imp(h)[id]||0)+1)<=left?p:[]}
-// 接不上的印記拿掉，點數自動退回
-export function trimImp(h){
- const im=imp(h),on=new Set(lit(h)),ok=new Set([0]);for(const x of ok)for(const y of N[x].adj)if(on.has(y)&&(im[y]||!canImp(N[y])))ok.add(y);
- for(const id in im)if(!ok.has(+id))delete im[id];
-}
+export const IMP_MAX=3,impFull=(n,st)=>!n.hk&&st>=IMP_MAX;// 本命節點沒有上限
+export function impOk(h,id){const n=N[id],st=imp(h)[id]||0;return canImp(n)&&lit(h).includes(id)&&!impFull(n,st)&&impCost(st+1)<=impCap(h)-impUsed(h)}
+// 天賦退掉的節點，上面的印記一起退回
+export function trimImp(h){const im=imp(h),on=new Set(lit(h));for(const id in im)if(!on.has(+id))delete im[id]}
 // 退點計費：第一次整盤重置（或換藍圖）免費，之後每點收「等級 ÷ 5」星塵
 export const unitPrice=h=>Math.max(1,Math.ceil(hlv(h)/5));
 export const resetCost=(h,n)=>S.frs[h]?n*unitPrice(h):0;

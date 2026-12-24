@@ -43,7 +43,7 @@ window.addEventListener('resize',()=>{treeDirty=true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(opt('bg')&&VIEW==='run'&&!waiting())openPause();save()});window.addEventListener('pagehide',save);
 document.addEventListener('gesturestart',e=>e.preventDefault());
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-for(const h in S.imp)trimImp(h);// 以前可以隨處放的印記，接不上路徑的退回
+for(const h in S.imp)trimImp(h);// 沒點亮的節點不留印記
 showOv();requestAnimationFrame(frame);
 // 測試用：__probe(英雄, 秒數, 起始層) 快速模擬一局
 window.__probe=(hero,sec,m,t)=>{const oh=S.hero;S.hero=hero||S.hero;G=null;startRun(m??0,t);const out=[];const so=[];let lastL=G.L;

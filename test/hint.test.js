@@ -42,12 +42,12 @@ describe('還沒開放的本命節點', () => {
   });
 });
 describe('印記扣除', () => {
-  it('每顆節點：按鈕寫多少就扣多少，等於這次強化的個數；收回也一樣', () => {
-    fill(); const num = b => +b.textContent.match(/[−+](\d+)$/)[1], used = () => impUsed('lamp'); let part = 0, path = 0;
+  it('每顆節點：都能直接強化自己，按鈕寫多少就扣多少；收回也一樣', () => {
+    fill(); const num = b => +b.textContent.match(/[−+](\d+)$/)[1], used = () => impUsed('lamp'); let k = 0;
     for (const lv of [278, 100, 26]) { S.hxp.lamp = lv; for (const i of lit('lamp')) { S.imp.lamp = {}; open(i); let b = $('iup'); if (!b || b.disabled) continue;
-      const n = num(b), p = b.textContent.includes('沿路'); b.click(); expect(used(), 'node ' + i).toBe(n); expect(Object.keys(S.imp.lamp).length).toBe(n); if (p) { part++; expect(used()).toBe(impCap('lamp')); } else { if (n > 1) path++; expect(S.imp.lamp[i]).toBe(1); }
+      const n = num(b); b.click(); k++; expect(used(), 'node ' + i).toBe(n); expect(S.imp.lamp).toEqual({ [i]: 1 });
       open(i); b = $('idn'); if (b) { const u = used(), m = num(b); b.click(); expect(u - used(), 'back ' + i).toBe(m); } } }
-    expect(part).toBeGreaterThan(0); expect(path).toBeGreaterThan(0);
+    expect(k).toBeGreaterThan(20);
     S.hxp.lamp = 278; S.imp.lamp = {}; for (;;) { open(6); const b = $('iup'); if (b.disabled) break; const n = num(b), u = used(); b.click(); expect(used() - u).toBe(n); }
   });
 });

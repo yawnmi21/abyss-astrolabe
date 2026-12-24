@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { autoImp, hooks, recommend, startRun } from '../src/game.js';
 import { hlv, impCap, impUsed, lit, lvInfo, lvNeed, route, setRoute, spdList } from '../src/save.js';
-import { extraPts, freePts, impPath, impStep, keepValid, lightTo, lightUp, lvPts, refund, refundOf, resetAll, resetCost, swap, swapOf, talPts, trimImp } from '../src/talent.js';
+import { extraPts, freePts, impOk, keepValid, lightTo, lightUp, lvPts, refund, refundOf, resetAll, resetCost, swap, swapOf, talPts, trimImp } from '../src/talent.js';
 import { N, bfsPath } from '../src/tree.js';
 hooks.showOv = () => {};
 beforeEach(() => { S.hero = 'ash'; S.meta = {}; S.mc = {}; S.abyss = {}; S.hxp = {}; S.tal = {}; S.frs = {}; S.routes = {}; S.rsel = {}; S.mast = {}; S.imp = {}; S.dust = 0; G = null; });
@@ -65,27 +65,21 @@ it('舊存檔：天賦點全退回並送免費重置，取消的強化退星塵�
   S.tal.ash = [6]; sv.save(); vi.resetModules(); await import('../src/save.js'); expect(S.dust).toBe(378); expect(S.tal.ash).toEqual([6]);
   localStorage.clear();
 });
-describe('英雄印記沿路徑放', () => {
-  it('沒點亮不能放；路上缺的星一起算；退點或拿掉中間的星，後面跟著退', () => {
-    const at = hk => N.find(n => n.hk === hk && n.hr === 0 && !n.hb).id, [a, b, c, f] = ['a', 'b', 'c', 'f'].map(at);
-    S.hxp.ash = 1490; S.tal.ash = [a, b, c]; expect(impPath('ash', f)).toBeNull(); S.tal.ash.push(f);
-    expect(impPath('ash', f)).toEqual([a, b, c, f]); S.imp.ash = { [a]: 1, [b]: 1 }; expect(impPath('ash', f)).toEqual([c, f]); expect(impPath('ash', b)).toEqual([b]);
-    S.imp.ash = { [a]: 1, [b]: 1, [c]: 2, [f]: 3 }; trimImp('ash'); expect(impUsed('ash')).toBe(7);
-    delete S.imp.ash[b]; trimImp('ash'); expect(S.imp.ash).toEqual({ [a]: 1 });
-    S.imp.ash = { [a]: 1, [b]: 1, [c]: 2, [f]: 3 }; S.dust = 1e6; refund(b); expect(S.imp.ash).toEqual({ [a]: 1 });
+describe('英雄印記直接放', () => {
+  const at = hk => N.find(n => n.hk === hk && n.hr === 0 && !n.hb).id, [a, b, c, f] = ['a', 'b', 'c', 'f'].map(at);
+  it('點亮的節點都能直接放，不用沿路鋪；沒點亮、點數不夠、一般點滿 3 個不能放', () => {
+    S.hxp.ash = 1490; S.mc = {}; S.imp.ash = {}; S.tal.ash = [a, b, c]; expect(impOk('ash', f)).toBe(false); S.tal.ash.push(f); expect(impOk('ash', f)).toBe(true);
+    S.imp.ash = { [f]: 3 }; expect(impOk('ash', f)).toBe(true);
+    const n = N.find(x => x.t === 'note').id; S.tal.ash.push(n); S.imp.ash = { [n]: 2 }; expect(impOk('ash', n)).toBe(true); S.imp.ash[n] = 3; expect(impOk('ash', n)).toBe(false);
+    S.hxp.ash = 0; S.imp.ash = {}; expect(impOk('ash', a)).toBe(false);
   });
-});
-describe('印記點數不夠走完整條路', () => {
-  it('先加靠核心的前幾顆，不會超過點數', () => {
-    const at = hk => N.find(n => n.hk === hk && n.hr === 0 && !n.hb).id, [a, b, c, f] = ['a', 'b', 'c', 'f'].map(at);
-    S.imp.ash = {}; S.mc = {}; S.tal.ash = [a, b, c, f];
-    S.hxp.ash = 140; const cap = impCap('ash'); expect(cap).toBe(4); expect(impStep('ash', f)).toEqual([a, b, c, f]);
-    S.imp.ash = { [a]: cap - 2 }; expect(cap - impUsed('ash')).toBe(2); expect(impStep('ash', f)).toEqual([b, c]);
-    S.hxp.ash = 0; S.imp.ash = {}; expect(impStep('ash', f)).toEqual([]); expect(impStep('ash', a)).toEqual([]);
+  it('退掉天賦只退那些節點上的印記，其他的留著', () => {
+    S.hxp.ash = 1490; S.tal.ash = [a, b, c, f]; S.imp.ash = { [a]: 1, [f]: 3 }; trimImp('ash'); expect(S.imp.ash).toEqual({ [a]: 1, [f]: 3 });
+    S.dust = 1e6; refund(f); expect(S.imp.ash).toEqual({ [a]: 1 });
   });
 });
 describe('自動印記', () => {
-  it('不超過點數，而且全部接得上', () => {
+  it('不超過點數，而且都放在點亮的節點', () => {
     S.hxp.ash = 1490; S.mc = { ash: [0, 10, 10, 10, 10, 10] }; S.tal.ash = recommend('ash', talPts('ash')); autoImp('ash');
     const o = { ...S.imp.ash }; expect(impUsed('ash')).toBe(impCap('ash')); trimImp('ash'); expect(S.imp.ash).toEqual(o);
   });

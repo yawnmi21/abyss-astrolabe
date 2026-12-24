@@ -10,7 +10,7 @@ import { storyAdd } from './story.js';
 import { recordRun } from './feats.js';
 import { sfx } from './sfx.js';
 import { EL, ST, XN, flv } from './text.js';
-import { impPath, talPts } from './talent.js';
+import { impOk, talPts } from './talent.js';
 import { FIMP, dimp } from './domain.js';
 import { COPY, RESO, STARF, copies, resoLv, resoN, starOf, topOf } from './reso.js';
 import { CL, INTS, N, NOAURA, blocked, clOf, hst, lumOf, lumSel, kOf, MUT, optsOf, resPct } from './tree.js';
@@ -539,13 +539,12 @@ export function starters(hero){
  const tg=SK[HE[hero].sig].tags,D=new Map([[0,0]]),q=[0];for(const x of q)for(const y of N[x].adj)if(!D.has(y)){D.set(y,D.get(x)+1);q.push(y)}
  const c=N.filter(n=>n.t==='note'&&n.r<=2&&D.get(n.id)<=8).map(n=>[n,3*nval(n.st,tg)+nval(CL[n.cl].st,tg)-D.get(n.id)+(n.s===HE[hero].sec?2:0)]).sort((a,b)=>b[1]-a[1]||a[0].id-b[0].id),k={};
  return c.filter(([n])=>(k[n.s]=(k[n.s]||0)+1)<=2).slice(0,6).map(([n])=>n.id)}
-// 推薦印記：沿著已點亮的路徑，每次挑「效果 ÷ 花費」最高的一顆星
+// 推薦印記：已點亮的節點裡，每次挑效果最高的
 export function autoImp(hero){
- const o=S.imp[hero]={},V={m:[2,3,1.5],n:[1,1,1.2],k:[.6,.6,.6],s:[.15,.15,.15]};let left=impCap(hero);
- for(;;){let b=null,bs=0;
-  for(const id of lit(hero)){const n=N[id],it=IMPT[n.t],st=o[id]||0,p=n.hk?null:V[it]&&st<3?impPath(hero,id):null;if(!p||p.length>left)continue;
-   const v=(V[it][st]+.15*(p.length-1))/p.length;if(v>bs){bs=v;b=p}}
-  if(!b)return o;for(const id of b)o[id]=(o[id]||0)+1;left-=b.length}
+ const o=S.imp[hero]={},V={m:[2,3,1.5],n:[1,1,1.2],k:[.6,.6,.6],s:[.15,.15,.15]};
+ for(;;){let b=0,bs=0;
+  for(const id of lit(hero)){const n=N[id],v=n.hk?0:V[IMPT[n.t]]?.[o[id]||0]||0;if(v>bs&&impOk(hero,id)){bs=v;b=id}}
+  if(!b)return o;o[b]=(o[b]||0)+1}
 }
 // 推薦共鳴孔：通用的輔助優先（所有技能都吃得到）
 export const RES_PRI=['boss','blood','abyss','exec','lethal','haste','crit','near','over','brutal','elem','wide','burst'];

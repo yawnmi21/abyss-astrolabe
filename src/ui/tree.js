@@ -8,7 +8,7 @@ import { starters } from '../game.js';
 import { FORMT, ROLE } from '../notes.js';
 import { GOAL_MAX, solve } from '../route.js';
 import { DOMAIN, FIMP, dimp } from '../domain.js';
-import { canImp, freePts, impPath, impStep, keepValid, lightTo, lightUp, optCost, refund, refundOf, resetAll, resetCost, swap, swapOf, syncRun, talPts, trimImp } from '../talent.js';
+import { canImp, freePts, impFull, impOk, keepValid, lightTo, lightUp, optCost, refund, refundOf, resetAll, resetCost, swap, swapOf, syncRun, talPts, trimImp } from '../talent.js';
 import { SEC, W8, secAng } from '../sectors.js';
 import { descStat, flv, fx } from '../text.js';
 import { BAND, CL, CORE, EDGES, HKN, MUT, N, ORB, RING_WHY, TR, TYN, abMax, bfsPath, blockWhy, closed, kAlt, kOf, ndesc, nmOf, optLock, optsOf, clOf, lumOf, lumSel, resPct, tagOf } from '../tree.js';
@@ -182,13 +182,11 @@ export function tInfo(){
  if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(unl);
   extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助 · 效果 ${resPct()}%</div><div class="bt">${own.map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
  // 英雄印記
- const it=canImp(n)?IMPT[n.t]:0,ip=it&&impPath(h,n.id);if(it){const cap=impCap(h),left=cap-impUsed(h),all=ip?ip.length-1+impCost(ist+1):0,part=all>left&&left>0&&ip&&ip.length>1,cost=part?left:all;
+ const it=canImp(n)?IMPT[n.t]:0;if(it){const on=lit(h).includes(n.id),left=impCap(h)-impUsed(h),cap=impCap(h),cost=impCost(ist+1);
   const nxt={s:['','效果 ×2','效果 ×3','效果 ×4'],n:['','效果 ×2','效果 ×3','效果 ×4・附加小效果'],k:['','代價 −25%','代價 −50%','好處 +25%'],m:['','開放第 5 個選項','同時選 2 個','選的效果 ×1.5']}[it];
-  const next=n.hk?n.hk==='f'?`傷害與生命 ×${(FIMP**(ist+1)).toFixed(2)}`:`效果 ×${dimp(ist+1)}`:ist<3?nxt[ist+1]:null;
-  // 收回最後一個時，後面接不上的會一起退
-  const idn=ist===1?(()=>{const o=imp(h),b=impUsed(h);S.imp[h]={...o};delete S.imp[h][n.id];trimImp(h);const r=b-impUsed(h);S.imp[h]=o;return r})():impCost(ist);
-  const sub=!next?'已滿':!ip?'點亮後可強化':[`強化後：${next}`,ip.length>1&&`含沿路 ${ip.length-1} 處`,all>left&&`還差 ${all-left}`].filter(Boolean).join(' · ');
-  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">印記 ${n.hk?ist:`${ist}/3`} · 可用 ${left}/${cap}<br><span style="color:#c7c7cc">${sub}</span></div><div class="bt">${next&&ip?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>${part?'強化沿路':'強化'} · 印記 −${cost}</button>`:''}${ist?`<button class="btn s" id="idn">收回 · 印記 +${idn}</button>`:''}</div>`}
+  const next=n.hk?n.hk==='f'?`傷害與生命 ×${(FIMP**(ist+1)).toFixed(2)}`:`效果 ×${dimp(ist+1)}`:impFull(n,ist)?null:nxt[ist+1];
+  const sub=!next?'已滿':!on?'點亮後可強化':`強化後：${next}${cost>left?` · 還差 ${cost-left}`:''}`;
+  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">印記 ${n.hk?ist:`${ist}/3`} · 可用 ${left}/${cap}<br><span style="color:#c7c7cc">${sub}</span></div><div class="bt">${next&&on?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>強化 · 印記 −${cost}</button>`:''}${ist?`<button class="btn s" id="idn">收回 · 印記 +${impCost(ist)}</button>`:''}</div>`}
  // 星核孔：插入星核
  if(n.t==='glyph'){const gs=S.gsock[h]||{},own=Object.keys(S.glyphs).filter(g=>S.glyphs[g]>0);
   extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${glyphText(g,lv)}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">尚無星核 · 於星核頁鑄造</div>`}
@@ -203,8 +201,8 @@ export function tInfo(){
  el.querySelectorAll('[data-ka]').forEach(b=>b.onclick=()=>{const o=(S.kalt||(S.kalt={}))[h]||(S.kalt[h]={});if(b.dataset.ka==='1')o[n.id]=1;else delete o[n.id];live()});
  el.querySelectorAll('[data-mu]').forEach(b=>b.onclick=()=>{const ms=S.msock[h]||(S.msock[h]={});if(b.dataset.mu)ms[n.id]=b.dataset.mu;else delete ms[n.id];live()});
  el.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const rk=S.rsock[h]||(S.rsock[h]={});if(b.dataset.rs)rk[n.id]=b.dataset.rs;else delete rk[n.id];live()});
- if($('iup'))$('iup').onclick=()=>{const o=imp(h);for(const i of impStep(h,n.id))o[i]=(o[i]||0)+1;live()};
- if($('idn'))$('idn').onclick=()=>{const o=imp(h);if(o[n.id]<=1){delete o[n.id];trimImp(h)}else o[n.id]--;live()};
+ if($('iup'))$('iup').onclick=()=>{if(!impOk(h,n.id))return;const o=imp(h);o[n.id]=(o[n.id]||0)+1;live()};
+ if($('idn'))$('idn').onclick=()=>{const o=imp(h);if(o[n.id]<=1)delete o[n.id];else o[n.id]--;live()};
  el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{const gs=S.gsock[h]||(S.gsock[h]={});if(b.dataset.gl)gs[n.id]=b.dataset.gl;else delete gs[n.id];live()});
  if($('tlit'))$('tlit').onclick=act(()=>lightTo(n.id));
  if($('trf'))$('trf').onclick=act(()=>refund(n.id));

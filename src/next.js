@@ -4,13 +4,13 @@ import { DLV } from './domain.js';
 import { HE, META, PT_LV } from './skills.js';
 import { MAPS, mapDone } from './maps.js';
 import { ML, hlv, hown, impCap, impUsed, lit } from './save.js';
-import { freePts, impStep } from './talent.js';
+import { freePts, impOk } from './talent.js';
 
 // ================= 下一步提示 =================
 // 回傳最多兩行 [文字, 要去的分頁]：現在就能做的、下一個目標
 const STEP={a:'起',b:'承',c:'合',f:'宿命'};
 export function nextSteps(h){
- const out=[],L=hlv(h),lockd=Object.keys(HE).filter(k=>!hown(k)),pts=freePts(h),left=impCap(h)-impUsed(h),imps=left>0&&lit(h).some(i=>impStep(h,i).length)?left:0;
+ const out=[],L=hlv(h),lockd=Object.keys(HE).filter(k=>!hown(k)),pts=freePts(h),left=impCap(h)-impUsed(h),imps=left>0&&lit(h).some(i=>impOk(h,i))?left:0;
  const buy=lockd.find(k=>mapDone(HE[k].un[0])&&S.shards>=HE[k].un[1]),up=META.find(m=>ML(m.id)<m.max&&S.dust>=m.c(ML(m.id)));
  if(pts)out.push([`可點天賦 ${pts}`,'tree']);
  else if(buy)out.push([`可帶回${HE[buy].nm}`,'hero']);
