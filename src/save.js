@@ -41,8 +41,14 @@ if(S.gemV!==1){for(const id of[...BASE_SK,...BASE_SU])if(!S.unl.includes(id))S.u
  const rc={pts:l=>Math.round(12+14*Math.pow(l,1.5)),pity:l=>20+20*l*l};for(const k in rc){for(let i=0;i<(S.meta[k]||0);i++)S.dust+=rc[k](i);delete S.meta[k]}
  for(const h in S.decks)for(const d of S.decks[h])for(const k of['sk','su'])if(d[k].length>DECK_MAX[k])d[k]=[...d[k]].sort((a,b)=>S.fav.includes(b)-S.fav.includes(a)).slice(0,DECK_MAX[k]);
  S.gemV=1}
-// 英雄要解鎖：以前就在玩的存檔保留原本三位，提燈人直接給
-if(!S.hown){S.hown=S.runs?['lamp','ash','twin','blood']:['lamp'];for(const h of S.hown)if(HE[h].un)S.story.push('h_'+h)}
+// 英雄一律照條件解鎖：舊存檔以前直接送的三位收回，等級、天賦、印記歸零；地圖通關、碎片、星核、星塵不動
+// 送的存檔開頭固定是這個順序，照條件帶回的不會動。改之前先留一份原檔
+if(S.hownV!==1){const gift=['ash','twin','blood'];
+ if(S.hown?S.hown.slice(1,4).join()===gift.join():S.runs){
+  try{localStorage.setItem(SAVE+'-h1',localStorage.getItem(SAVE))}catch(e){}
+  for(const h of gift)for(const k of['hxp','tal','imp','gsock','msock','rsock','mast','frs','hq','mk'])if(S[k])delete S[k][h];
+  const no=x=>!gift.includes(x.slice(2));S.story=S.story.filter(no);S.sq=S.sq.filter(no);S.hown=S.hown?S.hown.filter(h=>!gift.includes(h)):['lamp'];}
+ S.hown=S.hown||['lamp'];S.hownV=1}
 if(!S.hown.includes(S.hero))S.hero='lamp';
 delete S.kit;delete S.lvl;
 storyAdd('i');

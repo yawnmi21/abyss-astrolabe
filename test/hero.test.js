@@ -34,11 +34,18 @@ describe('解鎖英雄', () => {
     S.hown = ['lamp', 'ash']; expect(chase('lamp')).toBe(1); expect(chase('ash')).toBe(1.5); S.hxp.ash = 278; expect(chase('ash')).toBe(1);
     S.hxp.ash = 0; S.hero = 'ash'; G = null; startRun(1); G.t = 60; endRun(); expect(S.hxp.ash).toBeCloseTo(1.1 * 1.5);
   });
-  it('舊存檔保留原本三位和正在用的英雄；新帳號只有提燈人', async () => {
-    const load = async o => { localStorage.setItem('abyss-astro-p1', JSON.stringify(o)); vi.resetModules(); await import('../src/save.js'); return S; }, keep = S, kp = P;
-    let s = await load({ hero: 'blood', runs: 12, story: [] }); expect(s.hown).toEqual(['lamp', 'ash', 'twin', 'blood']); expect(s.hero).toBe('blood'); expect(s.story).toContain('h_twin');
+  it('舊存檔送的三位收回並歸零，只做一次；其他進度不動；照條件帶回的不受影響', async () => {
+    const load = async o => { localStorage.clear(); localStorage.setItem('abyss-astro-p1', JSON.stringify(o)); vi.resetModules(); await import('../src/save.js'); return S; }, keep = S, kp = P;
+    const prog = { runs: 12, treeV: 9, impV: 2, shards: 777, dust: 55, glyphs: { a: 2 }, mc: { blood: [0, 3, 1, 0, -1, -1] }, hxp: { lamp: 9, ash: 5, twin: 6, blood: 900, sleep: 7 }, tal: { lamp: [1], blood: [1, 2] }, imp: { blood: { 3: 1 } } };
+    for (const old of [{ ...prog, hero: 'blood', story: [] }, { ...prog, hero: 'blood', hown: ['lamp', 'ash', 'twin', 'blood', 'sleep'], story: ['h_ash', 'h_twin', 'h_blood', 'i', 'h_sleep'] }]) {
+      const raw = JSON.stringify(old), s = await load(old), paid = old.hown ? ['sleep'] : [];
+      expect(s.hown).toEqual(['lamp', ...paid]); expect(s.hero).toBe('lamp'); expect(s.hxp).toEqual({ lamp: 9, sleep: 7 }); expect(s.tal).toEqual({ lamp: [1] }); expect(s.imp).toEqual({});
+      expect([s.shards, s.dust, s.glyphs, s.mc.blood]).toEqual([777, 55, { a: 2 }, [0, 3, 1, 0, -1, -1]]); expect(s.story.filter(x => x.startsWith('h_'))).toEqual(paid.map(x => 'h_' + x)); expect(localStorage.getItem('abyss-astro-p1-h1')).toBe(raw);
+      const again = await load({ ...s, hown: ['lamp', 'ash', 'twin', 'blood'], hxp: { ash: 50 } }); expect(again.hown.length).toBe(4); expect(again.hxp.ash).toBe(50);
+    }
+    let s = await load({ runs: 30, hero: 'ash', hown: ['lamp', 'ash', 'blood', 'twin'], hxp: { ash: 50 }, story: ['h_ash'] }); expect(s.hown.length).toBe(4); expect(s.hero).toBe('ash'); expect(s.hxp.ash).toBe(50); expect(s.story).toContain('h_ash');
     s = await load({}); expect(s.hown).toEqual(['lamp']); expect(s.hero).toBe('lamp'); expect(s.sq).toEqual(['i']);
-    s = await load({ hero: 'ash', runs: 0 }); expect(s.hero).toBe('lamp'); localStorage.clear(); S = keep; P = kp;
+    localStorage.clear(); S = keep; P = kp;
   });
 });
 describe('沉眠者', () => {
