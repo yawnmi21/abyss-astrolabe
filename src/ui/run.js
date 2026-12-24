@@ -302,6 +302,8 @@ $('b-spd').onclick=()=>{const l=spdList();S.spd=l[(l.indexOf(S.spd)+1)%l.length]
 $('b-auto').onclick=()=>{S.autoP=!S.autoP;save();if(S.autoP)flushOffers()};
 if(!spdList().includes(S.spd))S.spd=1;syncBtns();
 
+// 從別頁回到選關畫面時重畫，做完的提示才會消失；戰鬥中、結算與星誌不動
+hooks.restage=()=>{if(ovMode==='stage'&&$('v-run').classList.contains('ovon'))showOv('stage')};
 hooks.showOv=()=>{if(!afterBoss(showOv))showOv()};
 // 選寶石：每張卡寫清楚效果與會放到哪裡
 // 這張卡會改變的共鳴：會升階的亮色，其他灰色

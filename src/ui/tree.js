@@ -136,12 +136,13 @@ const act=f=>()=>{f();save();syncRun();if(G&&!G.dead)recalc();treeDirty=true;tIn
 function rAct(){
  const el=$('tact'),h=S.hero,rt=route(),a=lit(h),ls=new Set(a),free=freePts(h),sw=swapOf();let t='',b='';
  if(TV.sel>=0){el.style.display='none';return}
+ if(goals().length&&goals().every(i=>plan().has(i)))setGoals([]);// 目標都排進藍圖就收起來
  const gs=goals();
- if(gs.length)t=TV.pv.length?`${gs.length} 個目標 · 最少 ${TV.pv.length} 點`:'目標已在藍圖上',b=`<button class="btn s" data-a="nog">清除</button>${TV.pv.length?'<button class="btn s p" data-a="plan">排入藍圖</button>':''}`;
+ if(gs.length)t=TV.pv.length?`${gs.length} 個目標 · 最少 ${TV.pv.length} 點`:'目標還到不了',b=`<button class="btn s" data-a="nog">清除</button>${TV.pv.length?'<button class="btn s p" data-a="plan">排入藍圖</button>':''}`;
  else if(TV.tag){let p=0,g=0;for(const n of N)if(!lockedN(n)){const k=tagOf(n,TV.tag);p+=k&1;g+=k>>1}t=FORMT[TV.tag]?`${TV.tag} <b style="color:#ff9f0a">${g} 處</b>`:`${TV.tag} · <b style="color:#30d158">產生 ${p}</b> · <b style="color:#ff9f0a">收益 ${g}</b>`;b='<button class="btn s" data-a="notag">清除</button>'}
  else if(!rt.length)t=a.length?'這張藍圖是空的':'藍圈是適合起步的天賦',b=a.length?'<button class="btn s p" data-a="copy">複製已點亮</button>':'';
  else if(sw.n)t=`換成這張藍圖：退 ${sw.n} 點`,b=`<button class="btn s p" data-a="swap" ${S.dust<sw.cost?'disabled':''}>更換 · ${sw.cost?sw.cost+' 星塵':'免費'}</button>`;
- else{const left=rt.filter(i=>!ls.has(i)).length;t=left?`藍圖還有 ${left} 點沒點亮`:'藍圖已全部點亮';if(left)b=`<button class="btn s" data-a="unplan">清空規劃</button>`+(free?`<button class="btn s p" data-a="lit">點亮 ${Math.min(left,free)} 點</button>`:'')}
+ else{const left=rt.filter(i=>!ls.has(i)).length;if(!left){el.style.display='none';return}t=`藍圖還有 ${left} 點沒點亮`;b=`<button class="btn s" data-a="unplan">清空規劃</button>`+(free?`<button class="btn s p" data-a="lit">點亮 ${Math.min(left,free)} 點</button>`:'')}
  el.style.display='flex';el.innerHTML=`<span>${t}</span>${b}`;
  const F={copy:()=>setRoute([...a]),lit:lightUp,swap,nog:()=>setGoals([]),notag:()=>pickTag(''),unplan:()=>setRoute([...a]),
   // 有些節點要先點夠數量（星門），排不進去的留在目標裡
@@ -157,9 +158,10 @@ export function tInfo(){
  const h=S.hero,rt=route(),qi=rt.indexOf(n.id),al=curAlloc(),ps=new Set([...al,...rt]);
  // 點亮：從已點亮的地方接過去；排入藍圖：只規劃，不花點
  const free=freePts(h),lp=!al.has(n.id)&&(inPlan()||!rt.length)?bfsPath(al,n.id):null,pl=plan(),pp=qi<0&&!al.has(n.id)?bfsPath(pl,n.id):null,rf=al.has(n.id)&&n.id?refundOf(n.id):null;
- let st=al.has(n.id)?'已點亮':qi>=0?'在藍圖上':'',acts='';
+ const why=lp||al.has(n.id)?'':rt.length&&!inPlan()?'先更換藍圖才能點亮':blockWhy(al,n.id)||'前面的節點還沒開放';
+ let st=al.has(n.id)?'已點亮':qi>=0?'在藍圖上'+(why&&' · '+why):'',acts='';
  if(rf)acts=`<button class="btn s" id="trf" ${S.dust<rf.cost?'disabled':''}>退回 ${rf.n} 點 · ${rf.cost} 星塵</button>`;
- else if(n.id){if(!st)st=lp?`差 ${lp.length} 點`:pp?`離藍圖 ${pp.length} 點`:blockWhy(ps,n.id)||'無法到達';
+ else if(n.id){if(!st)st=lp?`需要 ${lp.length} 點${free<lp.length?` · 剩 ${free} 點`:''}`:pp?`離藍圖 ${pp.length} 點 · ${why}`:blockWhy(ps,n.id)||'無法到達';
   if(lp)acts=`<button class="btn s p" id="tlit" ${free<lp.length?'disabled':''}>點亮 · ${lp.length} 點</button>`;if(goals().includes(n.id))acts+='<button class="btn s" id="tadd">取消目標</button>';else if(pp||n.t==='gate'&&qi<0)acts+=`<button class="btn s" id="tadd" ${TV.goals.length>=GOAL_MAX?'disabled':''}>${TV.goals.length>=GOAL_MAX?`目標最多 ${GOAL_MAX} 個`:'設為目標'}</button>`;if(qi>=0)acts+='<button class="btn s" id="trm">移出藍圖</button>'}
  const col=n.s<0?'#fff':n.t==='key'?'#ffd60a':SEC[n.s].c;
  let extra='';
@@ -181,7 +183,8 @@ export function tInfo(){
   const next=n.hk?n.hk==='f'?`傷害與生命 ×${(FIMP**(ist+1)).toFixed(2)}`:`效果 ×${dimp(ist+1)}`:ist<3?nxt[ist+1]:null;
   // 拿掉最後一星時，後面接不上的會一起退
   const idn=ist===1?(()=>{const o=imp(h),b=impUsed(h);S.imp[h]={...o};delete S.imp[h][n.id];trimImp(h);const r=b-impUsed(h);S.imp[h]=o;return r})():1;
-  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">英雄印記 ${n.hk?`${ist} 星`:'★'.repeat(ist)+'☆'.repeat(3-ist)} · 剩 ${left}/${cap} 點${next?`<br><span style="color:#c7c7cc">${ip?`下一星：${next}${ip.length>1?` · 路上還差 ${ip.length-1} 星`:''}`:'先點亮這個天賦'}</span>`:''}${next&&ip&&all>left?`<br><span style="color:#c7c7cc">還差 ${all-left} 點・每 5 級、無光通關、提高光譜各給 1 點</span>`:''}</div><div class="bt">${next&&ip?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>${part?'先往這裡加星':ip.length>1?'一路加星':'加一星'} · ${cost} 點</button>`:''}${ist?`<button class="btn s" id="idn">減一星${idn>1?` · 連後面共退 ${idn} 點`:''}</button>`:''}</div>`}
+  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">英雄印記 ${n.hk?`${ist} 星`:'★'.repeat(ist)+'☆'.repeat(3-ist)} · 剩 ${left}/${cap} 點${!next?'<br><span style="color:#c7c7cc">這裡已滿星</span>':''}${next?`<br><span style="color:#c7c7cc">${ip?`下一星：${next}${ip.length>1?` · 路上還差 ${ip.length-1} 星`:''}`:'先點亮這個天賦'}</span>`:''}${next&&ip&&all>left?`<br><span style="color:#c7c7cc">還差 ${all-left} 點・每 5 級、無光通關、提高光譜各給 1 點</span>`:''}</div><div class="bt">${next&&ip?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>${part?'先往這裡加星':ip.length>1?'一路加星':'加一星'} · ${cost} 點</button>`:''}${ist?`<button class="btn s" id="idn">減一星${idn>1?` · 連後面共退 ${idn} 點`:''}</button>`:''}</div>`}
+ else if(al.has(n.id))extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">英雄印記 · 這裡不用放星，直接往外加</div>`;
  // 星核孔：插入星核
  if(n.t==='glyph'){const gs=S.gsock[h]||{},own=Object.keys(S.glyphs).filter(g=>S.glyphs[g]>0);
   extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${glyphText(g,lv)}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">還沒有星核 · 到「星核」頁鑄造</div>`}
@@ -217,7 +220,10 @@ export function glyphText(g,lv){const G1=GLYPH[g];if(G1.hole)return`半徑 ${gly
   else if(pts.size===2){moved=99;const[a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);TV.z=Math.max(0.06,Math.min(3,pz*d/pd));treeDirty=true}});
  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
   if(moved<8&&pts.size===0){const r=tc.getBoundingClientRect();const wx=TV.x+(e.clientX-r.left-r.width/2)/TV.z,wy=TV.y+(e.clientY-r.top-r.height/2)/TV.z;
-   let best=-1,bd=Math.max(24,18/TV.z)**2;for(const n of N){const d=(n.x-wx)**2+(n.y-wy)**2;if(d<bd){bd=d;best=n.id}}TV.sel=best;treeDirty=true;tInfo()}};
+   let best=-1,bd=Math.max(24,18/TV.z)**2;for(const n of N){const d=(n.x-wx)**2+(n.y-wy)**2;if(d<bd){bd=d;best=n.id}}
+   // 總覽時核心的星門與本命星域擠在一起，先放大讓人看清楚再選
+   if(best>=0&&TV.z<domZ()*.8&&Math.hypot(N[best].x,N[best].y)<200){$('tdom').onclick();return}
+   TV.sel=best;treeDirty=true;tInfo()}};
  tc.addEventListener('pointerup',up);tc.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
  tc.addEventListener('wheel',e=>{e.preventDefault();const r=tc.getBoundingClientRect();const mx=e.clientX-r.left-r.width/2,my=e.clientY-r.top-r.height/2;const wx=TV.x+mx/TV.z,wy=TV.y+my/TV.z;TV.z=Math.max(0.06,Math.min(3,TV.z*Math.exp(-e.deltaY*0.0015)));TV.x=wx-mx/TV.z;TV.y=wy-my/TV.z;treeDirty=true},{passive:false});
 })();
@@ -229,7 +235,8 @@ $('tch').onclick=e=>{const b=e.target.closest('[data-tg]');if(!b)return;const x=
 $('tq').oninput=e=>{TV.q=e.target.value.trim();treeDirty=true};
 $('tcen').onclick=()=>{TV.x=0;TV.y=0;TV.z=0.2;treeDirty=true};
 // 放大到核心旁的本命星域
-$('tdom').onclick=()=>{const[w,h]=fit(tc);TV.x=TV.y=0;TV.z=Math.min(w,h)/620;TV.sel=-1;treeDirty=true;tInfo()};
+function domZ(){return Math.min(...fit(tc))/620}
+$('tdom').onclick=()=>{TV.x=TV.y=0;TV.z=domZ();TV.sel=-1;treeDirty=true;tInfo()};
 $('tclr').onclick=()=>{const h=S.hero,n=lit(h).length,c=resetCost(h,n);if(!n&&!route().length){ask('還沒有點天賦');return}
  if(S.dust<c){ask(`重置需要 ${c} 星塵`);return}
  ask(n?`退回全部 ${n} 點，並清空這張藍圖。\n費用：${c?c+' 星塵':'第一次免費'}`:'清空這張藍圖？','重置',act(()=>{resetAll();setRoute([])}))};

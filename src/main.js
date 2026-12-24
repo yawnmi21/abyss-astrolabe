@@ -22,8 +22,8 @@ import { rTop } from './ui/top.js';
 
 // ================= 分頁與主迴圈 =================
 VIEW='run';
-export function go(v){VIEW=v;$('app').classList.toggle('run',v==='run');document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
- if(v==='tree'){treeDirty=true;tInfo()}if(v==='skill'){closeSheet();rSkill()}if(v==='hero')rHero();if(v==='meta')rMeta();if(v==='help')rHelp()}
+export function go(v){const back=v==='run'&&VIEW!=='run';VIEW=v;$('app').classList.toggle('run',v==='run');document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+ if(v==='tree'){treeDirty=true;tInfo()}if(v==='skill'){closeSheet();rSkill()}if(v==='hero')rHero();if(v==='meta')rMeta();if(v==='help')rHelp();if(back)hooks.restage()}
 hooks.go=go;$('top').onclick=e=>{if(e.target.closest('#t-he'))go('hero')};
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));$('app').classList.add('run');
 $('slots').onclick=$('b-pz').onclick=openPause;
