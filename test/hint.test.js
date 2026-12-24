@@ -41,6 +41,16 @@ describe('還沒開放的本命節點', () => {
     fill(); open(6); expect($('iup').textContent).toBe('強化 · 印記 −1'); $('iup').click(); expect(box()).toContain('印記 1 · 可用 '); expect($('idn').textContent).toBe('收回 · 印記 +1'); expect(box()).not.toMatch(/[★☆]|加星|一星/);
   });
 });
+describe('印記扣除', () => {
+  it('每顆節點：按鈕寫多少就扣多少，等於這次強化的個數；收回也一樣', () => {
+    fill(); const num = b => +b.textContent.match(/[−+](\d+)$/)[1], used = () => impUsed('lamp'); let part = 0, path = 0;
+    for (const lv of [278, 100, 26]) { S.hxp.lamp = lv; for (const i of lit('lamp')) { S.imp.lamp = {}; open(i); let b = $('iup'); if (!b || b.disabled) continue;
+      const n = num(b), p = b.textContent.includes('沿路'); b.click(); expect(used(), 'node ' + i).toBe(n); expect(Object.keys(S.imp.lamp).length).toBe(n); if (p) { part++; expect(used()).toBe(impCap('lamp')); } else { if (n > 1) path++; expect(S.imp.lamp[i]).toBe(1); }
+      open(i); b = $('idn'); if (b) { const u = used(), m = num(b); b.click(); expect(u - used(), 'back ' + i).toBe(m); } } }
+    expect(part).toBeGreaterThan(0); expect(path).toBeGreaterThan(0);
+    S.hxp.lamp = 278; S.imp.lamp = {}; for (;;) { open(6); const b = $('iup'); if (b.disabled) break; const n = num(b), u = used(); b.click(); expect(used() - u).toBe(n); }
+  });
+});
 describe('提示做完就消失', () => {
   it('點完天賦、放完印記，回到戰鬥頁提示就換掉', () => {
     const txt = () => [...document.querySelectorAll('.nxt')].map(b => b.textContent).join(); go('run'); showOv('stage'); expect(txt()).toMatch(/可點天賦/);
