@@ -1,15 +1,15 @@
-// 技能平衡量測（調整用）：ZS 主技能、ZU 輔助、ZR 真實整局；值是分片，例如 ZS=0/8 OUT=結果.json npx vitest run test/bal.tune.test.js
+// 技能平衡量測（調整用，平常跳過）：ZT 單一技能、ZK 試算倍率、ZB 整套流派、ZW 真實整局、ZU 輔助；用法見 技能平衡架構.md
 import { it } from 'vitest';
 import fs from 'fs';
 import { hooks, newSlot, recalc, spawn, startRun, step } from '../src/game.js';
 import { SK, SKK, SUK } from '../src/skills.js';
 hooks.showOv = () => {};
 const REF = ['homing', 'chain', 'nova', 'orb'], ENV = process.env;
-export function run(id, { hero, L, boss, sec = 40, lv = 10, sup = [] }) {
-  S.hero = hero; S.meta = {}; S.routes = {}; S.unl = [...SKK, ...SUK]; for (const k of ['tal', 'imp', 'mast', 'gsock', 'rsock', 'glyphs', 'refine', 'hxp', 'mc']) S[k] = {};
+export function run(id, { hero, L, boss, sec = 40, lv = 10, sup = [], noRef = null }) {
+  hero = stand(hero); S.hero = hero; S.meta = {}; S.routes = {}; S.unl = [...SKK, ...SUK]; for (const k of ['tal', 'imp', 'mast', 'gsock', 'rsock', 'glyphs', 'refine', 'hxp', 'mc']) S[k] = {};
   G = null; startRun(0); G.silent = G.defer = true;
   const mk = x => Object.assign(newSlot(x), { lv, sup: [] });
-  G.slots = REF.map(mk); let t = null; if (id) { t = Object.assign(mk(id), { sup }); G.slots.push(t); }
+  G.slots = REF.filter(k => k !== noRef).map(mk); let t = null; if (id) { t = Object.assign(mk(id), { sup }); G.slots.push(t); }
   // 測的技能剛好是參考技能時：分開記帳
   G.slotN = G.slots.length; G.L = L; recalc();
   const dup = REF.includes(id); let b;
@@ -39,7 +39,9 @@ it.skipIf(!ENV.ZS)('skills', () => {
     fs.writeFileSync(ENV.OUT, JSON.stringify(out)); }
 }, 1800000);
 import { player, sim } from './sim.js';
-import { SU } from '../src/skills.js';
+import { HE, SU } from '../src/skills.js';
+// 站位只看英雄專屬技能是不是近戰；都用提燈人、只換站位，排除英雄自帶的加成
+const stand = h => { HE.lamp.sig = h === 'near' ? 'slash' : 'homing'; return h === 'near' || h === 'away' ? 'lamp' : h; };
 it.skipIf(!ENV.ZU)('supports', () => {
   const [i, n] = ENV.ZU.split('/').map(Number), ids = SKK.filter((_, j) => j % n === i), out = {};
   for (const id of ids) { if (id === 'mirror') continue; const o = out[id] = { b: {}, s: {} };
@@ -56,4 +58,65 @@ it.skipIf(!ENV.ZR)('real', () => {
   for (let r = 0; r < +k; r++) { let last = {}, f = 0; const p = player(0);
     const hand = () => { p(); if (++f % 300) return; const n = G.slots.length; if (n > 2) { const d = {}; let tot = 0; for (const s of G.slots) { d[s.id] = (G.ds[s.id] || 0) - (last[s.id] || 0); tot += d[s.id]; } if (tot > 0) for (const s of G.slots) { const a = acc[s.id] || (acc[s.id] = [0, 0, 0]); a[0]++; a[1] += d[s.id] / tot * n; a[2] += s.lv; } } last = { ...G.ds }; };
     const q = sim(h, 1200, { ...HIGH, map: 5, tier: 10, hand, fate: r % 3 }); wins.push((q.win ? 'W' : 'x') + q.layer); fs.writeFileSync(ENV.OUT, JSON.stringify({ acc, wins })); }
+}, 3000000);
+// 流派：同類型的主技能隨機組 5 個，從歸墟之下第 1 層打到死。SU._t_技能 是試算用的倍率
+export const TYPE = {
+  melee: ['orb', 'nova', 'slash', 'whirl', 'quake', 'frostcleave', 'thunderstomp', 'flamespin', 'reaper', 'dash', 'bladestorm', 'frostorb', 'ballorb', 'voidmoon', 'fireaura', 'frostaura', 'trail'],
+  far: ['shot', 'boomer', 'homing', 'icelance', 'fireball', 'venom', 'spear', 'barrage', 'shadowknife', 'rift', 'chain', 'searbeam', 'frostchain', 'vine', 'prism', 'hook'],
+  minion: ['skel', 'totem', 'turret', 'ballista', 'fireelem', 'golem', 'wisps', 'wolves', 'spider'],
+  ground: ['rain', 'poison', 'meteor', 'spike', 'cloud', 'blackhole', 'beam', 'stormaura', 'rot'],
+};
+const tuned = f => { if (!f) return; const t = JSON.parse(fs.readFileSync(f, 'utf8')); for (const k in t) SU['_t_' + k] = { nm: k, r: 'c', m: { more: t[k][0], boss: t[k][1], vuln: TYPE.melee.includes(k) ? +(ENV.VUL || 0) : 0 } }; };
+export function build(ids, hero) {
+  hero = stand(hero); S.hero = hero; S.meta = { dmg: 20, hp: 20 }; S.routes = {}; S.unl = [...SKK, ...SUK]; for (const k of ['tal', 'imp', 'mast', 'gsock', 'rsock', 'glyphs', 'refine', 'hxp', 'mc']) S[k] = {};
+  G = null; startRun(0); G.silent = G.defer = true; G.slots = ids.map(x => Object.assign(newSlot(x), { lv: 3, sup: SU['_t_' + x] ? ['_t_' + x] : [] })); G.slotN = 5; recalc();
+  let lv = 1, di = 0, hurt = 0, n = 0; const by = {};
+  for (let i = 0; i < 1500 * 60 && !G.dead; i++) { const L = G.L; step(1 / 60); if (G.dead) break; if (G.lv !== lv) { lv = G.lv; for (const s of G.slots) s.lv = 3 + Math.floor(lv / 3); recalc(); } n++; di += G.dmgIn / G.mhp; hurt += G.dmgIn > 0; by[L] = (by[L] || 0) + G.dmgIn / G.mhp; }
+  const r = { L: G.L, t: G.t, dps: di / n * 3600, hurt: hurt / n, kills: G.kills, by, src: { ...G.di } }; G = null; return r;
+}
+it.skipIf(!ENV.ZB)('builds', () => {
+  tuned(ENV.TUNED); const [ty, hero, k] = ENV.ZB.split(':'), out = []; let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < +k; i++) { const p = [...TYPE[ty.split('+')[0]]], q = ty.includes('+') ? [...TYPE[ty.split('+')[1]]] : p, ids = []; while (ids.length < 5) { const a = ids.length % 2 ? q : p; ids.push(a.splice(Math.floor(rnd() * a.length), 1)[0]); } out.push({ ids, ...build(ids, hero) }); fs.writeFileSync(ENV.OUT, JSON.stringify(out)); }
+}, 3000000);
+
+// 主技能逐一量：近戰站位 near、遠程站位 away；跟參考技能同名時，參考技能先拿掉，避免記在一起
+const EV = { few: { L: 5 }, mid: { L: 7 }, many: { L: 8 }, boss: { L: 5, boss: 1 } };
+it.skipIf(!ENV.ZT)('solo', () => {
+  tuned(ENV.TUNED); const [i, n] = ENV.ZT.split('/').map(Number), out = {}, base = {};
+  for (const h of ['near', 'away']) for (const e in EV) for (const nr of [null, ...REF]) { const rs = [0, 1, 2, 3].map(() => run(null, { hero: h, sec: 60, noRef: nr, ...EV[e] })); base[h + e + nr] = rs.reduce((a, r) => a + r.refs, 0) / 4; if (!nr) out[h + '_' + e] = { di: rs.reduce((a, r) => a + r.di, 0) / 4 }; }
+  for (const id of SKK.filter((_, j) => j % n === i)) { const o = out[id] = {}, nr = REF.includes(id) ? id : null, sup = SU['_t_' + id] ? ['_t_' + id] : [];
+    for (const h of ['near', 'away']) for (const e in EV) { let me = 0, refs = 0, di = 0, N = 5; for (let s = 0; s < N; s++) { const r = run(id, { hero: h, sec: 60, sup, noRef: nr, ...EV[e] }); me += r.me / N; refs += r.refs / N; di += r.di / N; }
+      // 以四個參考技能的總和當 1；首領戰沒有搶怪，參考技能多出來的傷害算給它（增傷、感電）
+      const b = base[h + e + nr], full = base[h + e + 'null']; o[h + '_' + e] = e === 'boss' ? (me + Math.max(0, refs - b)) / full : me / refs * b / full; o[h + '_' + e + '_di'] = di; }
+    fs.writeFileSync(ENV.OUT, JSON.stringify(out)); }
+}, 3000000);
+it.skipIf(!ENV.ZH)('heroes hurt', () => {
+  const HIGH = { meta: { dmg: 20, hp: 20, xp: 5, tsm: 10, tcl: 10, res: 10 }, glyphs: { blaze: 8, hole: 8, gale: 8, umbra: 8, prism: 8, abyss: 8 }, full: true };
+  HE.lamp.sig = 'homing'; let d = 0, r = 0, n = 0; const p = player(0), hand = () => { p(); d += G.dmgIn ? G.dmgIn / G.mhp : 0; n++; };
+  const w = []; for (let i = 0; i < 4; i++) { const q = sim(ENV.ZH, 1200, { ...HIGH, map: 5, tier: 10, hand, fate: i % 3 }); w.push((q.win ? 'W' : 'x') + q.cause); }
+  fs.writeFileSync(ENV.OUT, `${ENV.ZH} ${(d / n * 3600 * 100).toFixed(0)}% 生命/分 ${w}`);
+}, 3000000);
+// 試算：每個技能要乘多少，才會到「類型 × 稀有度」的目標。KT 例如 melee:1.2,far:0.9,minion:1,ground:1；VUL 是每個近戰技能多受的傷害 %
+const W = { few: 0.15, mid: 0.3, many: 0.2 }, KR = { c: 1, r: 1.15, l: 1.35 }, NOBOSS = ['deathburst', 'critbolt'];
+it.skipIf(!ENV.ZK)('solve', () => {
+  const [i, n] = ENV.ZK.split('/').map(Number), KT = Object.fromEntries(ENV.KT.split(',').map(x => x.split(':')).map(([a, b]) => [a, +b])), M = JSON.parse(fs.readFileSync(ENV.MED, 'utf8')), out = {}, base = {};
+  const ty = id => Object.keys(TYPE).find(t => TYPE[t].includes(id)) || 'ground', all = [...Object.values(TYPE).flat(), ...NOBOSS];
+  const B = (h, e, nr) => base[h + e + nr] ||= [0, 1, 2, 3].reduce((a) => a + run(null, { hero: h, sec: 60, noRef: nr, ...EV[e] }).refs, 0) / 4;
+  for (const id of all.filter((_, j) => j % n === i)) {
+    const t = ty(id), h = t === 'melee' ? 'near' : 'away', nr = REF.includes(id) ? id : null, T = KT[t] * KR[SK[id].r], nb = NOBOSS.includes(id); let mo = 1, bo = 1, first = null;
+    const ev = N => { SU._t = { r: 'c', m: { more: mo, boss: bo } }; const v = {}; for (const e in EV) { let me = 0, refs = 0; for (let s = 0; s < N; s++) { const r = run(id, { hero: h, sec: 60, sup: ['_t'], noRef: nr, ...EV[e] }); me += r.me / N; refs += r.refs / N; }
+      const b = B(h, e, nr), f = B(h, e, null); v[e] = Math.max(0.03, (e === 'boss' ? (me + Math.max(0, refs - b)) / f : me / refs * b / f) / M[e]); }
+      // 怪少時敵人走不到近戰身邊，近戰不看這一項
+      const w = t === 'melee' ? { mid: 0.4, many: 0.25 } : W, c = Object.keys(w).reduce((a, e) => a * v[e] ** (w[e] / 0.65), 1); return { c, b: v.boss, s: nb ? c : c ** 0.65 * v.boss ** 0.35 }; };
+    for (let k = 0; k < 4; k++) { const q = ev(4); first ||= q; const br = nb ? 1 : Math.min(2, Math.max(0.5, q.b / q.c)), dc = nb ? T : T / br ** 0.35, db = T * br ** 0.65, cl = (x, a, b) => Math.min(b, Math.max(a, x));
+      const f = cl((dc / q.c) ** 1.1, 0.4, 3); mo = cl(mo * f, 0.3, 4); if (!nb) bo = cl(bo * cl(db / q.b / f, 0.3, 3), 0.3, 8); }
+    out[id] = { t, T, m: [mo, nb ? 1 : bo], was: first, now: ev(5) }; fs.writeFileSync(ENV.OUT, JSON.stringify(out));
+  }
+}, 3000000);
+// 真實整局：TUNED 有給就把傷害倍率乘進主技能（專屬技能不動，首領倍率不含在內）
+it.skipIf(!ENV.ZW)('real win', () => {
+  if (ENV.TUNED) { const t = JSON.parse(fs.readFileSync(ENV.TUNED, 'utf8')), own = Object.values(HE).map(h => h.sig); for (const k in t) if (!own.includes(k)) SK[k].base *= t[k][0]; }
+  const HIGH = { meta: { dmg: 20, hp: 20, xp: 5, tsm: 10, tcl: 10, res: 10 }, glyphs: { blaze: 8, hole: 8, gale: 8, umbra: 8, prism: 8, abyss: 8 }, full: true }, o = [];
+  for (let i = 0; i < +(ENV.N || 12); i++) { const p = player(0), q = sim(ENV.ZW, 1200, { ...HIGH, map: 5, tier: 10, hand: p, fate: i % 3 }); o.push(q.win ? 1 : 0); }
+  fs.writeFileSync(ENV.OUT, `${ENV.ZW} ${o.reduce((a, b) => a + b, 0)}/${o.length}`);
 }, 3000000);
