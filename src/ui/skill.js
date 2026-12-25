@@ -3,7 +3,7 @@ import '../state.js';
 import { whereUnl } from '../maps.js';
 import { moveTo, recalc, sockets, supTxt } from '../game.js';
 import { RESO, RT, hits, resoLv, resoN, starOf } from '../reso.js';
-import { deck, decks, fav, isSig, save, unl } from '../save.js';
+import { deckFull, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
 import { DECK_MAX, DECK_N, DECK_XP, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, fits, needCast, refCost, supTags } from '../skills.js';
 import { EVO, EVO_LV, EVO_MAX, evoWant, skn } from '../evo.js';
@@ -12,7 +12,7 @@ import { $, ask, bulk, fmt, ico, showOn } from '../util.js';
 
 // ================= 技能畫面 =================
 const EVK=u=>Object.keys(EVO).filter(k=>EVO[k].su===u);
-export const SKV={tab:'main',tag:'all',onlyF:false,onlyH:false,onlyD:false,dsub:'sk',mv:''};
+export const SKV={tab:'main',tag:'all',onlyF:false,onlyH:false,onlyD:false,dsub:'sk',dv:null,mv:''};
 export function supIcon(id){return ico('supports',id,20,'display:inline-block;vertical-align:middle')}
 export function card(id,isMain){
  const s=isMain?SK[id]:SU[id],u=unl(id);
@@ -47,18 +47,19 @@ const MTAGS=['all','fire','cold','light','phys','chaos','orbit','proj','area','r
 const STAGS=['all','dmg','spd','crit','trig','surv','grow','fire','cold','light','phys','chaos','proj','chain','area','orbit','ring','minion','aura','curse'];
 const inTag=id=>SKV.tag==='all'||(SK[id]?SK[id].tags:supTags(id)).includes(SKV.tag);
 const tagBar=l=>l.map(t=>`<button data-tag="${t}" class="${SKV.tag===t?'on':''}">${TN[t]}</button>`).join('');
+// 正在看哪一副：沒選過就看使用中的
+const viewD=()=>SKV.dv??Math.max(0,S.dk[S.hero]??-1);
 export function rSkill(){
  let h=`<div class="seg">${[['deck','星譜'],['main','主技能'],['sup','輔助'],['seal','刻印']].map(([k,n])=>`<button data-tab="${k}" class="${SKV.tab===k?'on':''}">${n}</button>`).join('')}</div>`;
  if(SKV.tab==='deck'){
-  // 星譜：選這局會掉哪些技能
-  const H=S.hero,di=S.dk[H]??-1;
-  h+=`<div class="chips">${[-1,...Array.from({length:DECK_N},(_,i)=>i)].map(i=>`<button data-dk="${i}" class="${di===i?'on':''}">${i<0?'不使用':`星譜 ${i+1} · Lv ${deckLv(decks(H)[i])}`}</button>`).join('')}</div>`;
-  if(di<0)h+=`<div class="box"><div class="li"><div class="m">不使用星譜<small>出現率不變</small></div></div></div>`;
-  else{const d=decks(H)[di],lv=deckLv(d),nx=DECK_XP[lv],k=SKV.dsub,isM=k==='sk';
-   h+=`<div class="box"><h3>星譜 ${di+1} · Lv ${lv}</h3><div class="li"><div class="m">收錄的寶石出現率 ×${deckMul(d).toFixed(2)}<div class="dbar"><i style="width:${nx!=null?Math.min(100,d.xp/nx*100):100}%"></i></div><small>${nx!=null?`經驗 ${d.xp}/${nx}`:'已滿級'}</small></div>${d[k].length?`<button class="btn s" data-dall="0">清空${isM?'主技能':'輔助'}</button>`:''}</div></div>`;
+  // 星譜：上排選要看哪一副，兩類都收滿才能使用
+  const H=S.hero,use=S.dk[H]??-1,di=viewD();
+  h+=`<div class="chips">${decks(H).map((d,i)=>`<button data-dk="${i}" class="${di===i?'on':''}">星譜 ${i+1}${use===i&&deckFull(d)?' · 使用中':''}</button>`).join('')}</div>`;
+  {const d=decks(H)[di],lv=deckLv(d),nx=DECK_XP[lv],k=SKV.dsub,isM=k==='sk';
+   h+=`<div class="box"><h3>星譜 ${di+1} · Lv ${lv}</h3><div class="li"><div class="m">收錄的寶石出現率 ×${deckMul(d).toFixed(2)}<div class="dbar"><i style="width:${nx!=null?Math.min(100,d.xp/nx*100):100}%"></i></div><small>${nx!=null?`經驗 ${d.xp}/${nx}`:'已滿級'}</small></div>${use===di&&deckFull(d)?'<button class="btn s" data-du="-1">停用</button>':`<button class="btn s p" data-du="${di}" ${deckFull(d)?'':'disabled'}>使用</button>`}</div></div>`;
    const pool=(isM?SKK:SUK).filter(id=>unl(id)&&!(isM&&isSig(id))&&(!SKV.onlyD||d[k].includes(id))&&inTag(id)),sel=new Set(d[k]);
    h+=`<div class="seg">${[['sk','主技能'],['su','輔助']].map(([x,nm])=>`<button data-ds="${x}" class="${k===x?'on':''}">${nm} ${d[x].length}/${DECK_MAX[x]}</button>`).join('')}</div>
-    <div class="chips"><button data-tg="d" class="${SKV.onlyD?'on':''}">已收錄</button>${tagBar(isM?MTAGS:STAGS)}</div>
+    <div class="chips"><button data-tg="d" class="${SKV.onlyD?'on':''}">已收錄</button>${tagBar(isM?MTAGS:STAGS)}</div>${SKV.onlyD&&d[k].length?`<button class="btn s" data-dall="0" style="margin-bottom:10px">清空${isM?'主技能':'輔助'}</button>`:''}
     <div class="grid">${pool.map(id=>{const s=isM?SK[id]:SU[id],on=sel.has(id);return`<div class="cd r${s.r} ${on?'din':'dout'}" data-dt="${id}" role="button" tabindex="0" aria-pressed="${on}">${on?'<span class="ck">✓</span>':''}<button class="ci" data-inf="${id}" aria-label="${s.nm}說明">i</button>${ico(isM?'skills':'supports',id,46)}<div class="nm">${s.nm}</div><div class="sub">${s.tags?s.tags.slice(0,2).map(t=>TAGN[t]).join('・'):'通用'}</div></div>`}).join('')||'<div class="sub">沒有符合的技能</div>'}</div>`}
  } else if(SKV.tab==='main'||SKV.tab==='sup'){
   const isM=SKV.tab==='main',pool=isM?SKK:SUK;
@@ -96,7 +97,7 @@ export function closeSheet(){$('sheet').style.display=$('sheetBg').style.display
 $('sheetBg').onclick=closeSheet;
 $('sk').addEventListener('click',e=>{
  const inf=e.target.closest('[data-inf]');if(inf){openSheet(inf.dataset.inf);return}
- const dt=e.target.closest('[data-dt]');if(dt){const d=deck(S.hero),k=SKV.dsub,id=dt.dataset.dt;if(!d[k].includes(id)&&d[k].length>=DECK_MAX[k]){ask(`最多收錄 ${DECK_MAX[k]} 個`);return}d[k]=d[k].includes(id)?d[k].filter(x=>x!==id):[...d[k],id];save();rSkill();return}
+ const dt=e.target.closest('[data-dt]');if(dt){const d=decks(S.hero)[viewD()],k=SKV.dsub,id=dt.dataset.dt;if(!d[k].includes(id)&&d[k].length>=DECK_MAX[k]){ask(`最多收錄 ${DECK_MAX[k]} 個`);return}d[k]=d[k].includes(id)?d[k].filter(x=>x!==id):[...d[k],id];save();rSkill();return}
  const c=e.target.closest('.cd');if(c){openSheet(c.dataset.id);return}
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tab){SKV.tab=b.dataset.tab;SKV.tag='all'}
@@ -104,9 +105,10 @@ $('sk').addEventListener('click',e=>{
  else if(b.dataset.tg==='f')SKV.onlyF=!SKV.onlyF;
  else if(b.dataset.tg==='h')SKV.onlyH=!SKV.onlyH;
  else if(b.dataset.tg==='d')SKV.onlyD=!SKV.onlyD;
- else if(b.dataset.dk!=null){S.dk[S.hero]=+b.dataset.dk}
+ else if(b.dataset.dk!=null)SKV.dv=+b.dataset.dk;
+ else if(b.dataset.du!=null)S.dk[S.hero]=+b.dataset.du;
  else if(b.dataset.ds){SKV.dsub=b.dataset.ds;SKV.tag='all'}
- else if(b.dataset.dall!=null){deck(S.hero)[SKV.dsub]=[]}
+ else if(b.dataset.dall!=null){decks(S.hero)[viewD()][SKV.dsub]=[]}
  save();rSkill()});
 $('sk').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.dt){e.preventDefault();e.target.click()}});
 $('sk').addEventListener('change',e=>{const t=e.target;if(t.dataset.ld!=null)S.load[+t.dataset.ld].id=t.value;if(t.dataset.ls!=null)S.load[+t.dataset.ls].slot=+t.value;save()});

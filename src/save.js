@@ -9,12 +9,13 @@ export const SAVE='abyss-astro-p1';
 S=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}})()||{};
 S=Object.assign({hero:'lamp',route:{},unl:[],fav:[],shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},mk:{},set:{},hxp:{},startD:{},runs:0,spd:1,dust:0,meta:{},pact:[],refine:{},mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0,tal:{},frs:{},ct:{},cx:{},hq:{},fg:[],run:null,autoP:false},S);
 export const ML=id=>S.meta[id]||0;
-// 星譜：deck(h) 目前選的那副（沒選回傳 null）；收錄的寶石出現率提高，最多收錄 DECK_MAX 個
+// 星譜：deck(h) 使用中的那副（沒有回傳 null）；主技能與輔助都收滿 DECK_MAX 才會生效
 export const decks=h=>S.decks[h]||(S.decks[h]=Array.from({length:DECK_N},()=>({sk:[],su:[],xp:0})));
 export const deck=h=>{const i=S.dk[h];return i>=0&&i<DECK_N?decks(h)[i]:null};
 // 第 4 張地圖起，英雄的本命技能本來就是那張地圖的首通獎勵，不能一開始就送
 export const isSig=id=>Object.values(HE).some(h=>h.sig===id&&!(h.un&&h.un[0]>=4));
-export const deckPool=h=>{const d=deck(h);if(!d)return null;const ids=[...d.sk.slice(0,DECK_MAX.sk),...d.su.slice(0,DECK_MAX.su)].filter(unl);return ids.length?{ids:new Set(ids),mul:deckMul(d)}:null};
+export const deckFull=d=>['sk','su'].every(k=>d[k].filter(unl).length>=DECK_MAX[k]);
+export const deckPool=h=>{const d=deck(h);if(!d||!deckFull(d))return null;const ids=[...d.sk.slice(0,DECK_MAX.sk),...d.su.slice(0,DECK_MAX.su)].filter(unl);return ids.length?{ids:new Set(ids),mul:deckMul(d)}:null};
 // 天賦樹改版：舊路線、精通、星核孔與輔星孔的選擇失效
 // 天賦點全部退回，每位英雄送一次免費重置；星辰親和取消，退還星塵
 if(S.treeV!==9){S.routes={};S.mast={};S.gsock={};S.rsock={};S.msock={};S.imp={};S.kalt={};S.tal={};S.frs={};delete S.route;
@@ -68,10 +69,10 @@ export const loadSave=j=>{save();swapSave(j)};
 export const hasBak=()=>!!localStorage.getItem(BAK);
 export const undoLoad=()=>{const b=localStorage.getItem(BAK);if(b)loadSave(b)};
 export const save=()=>{if(wiped)return;try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
-// 把一局用過的寶石加進星譜：選中的那副，沒選就用第一副空的。回傳星譜編號，沒地方放是 -1
-export const deckSlot=h=>{const i=S.dk[h]??-1;return i>=0?i:decks(h).findIndex(d=>!d.sk.length&&!d.su.length)};
+// 把一局用過的寶石加進星譜：使用中的那副優先，再來是第一副還沒收滿的。回傳星譜編號，沒地方放是 -1
+export const deckSlot=h=>{const l=decks(h),i=S.dk[h]??-1;return i>=0&&!deckFull(l[i])?i:l.findIndex(d=>!deckFull(d))};
 export function deckAdd(h,sk,su){const i=deckSlot(h);if(i<0)return -1;const d=decks(h)[i],put=(k,l)=>{for(const x of l)if(!d[k].includes(x)&&d[k].length<DECK_MAX[k])d[k].push(x)};
- put('sk',sk.filter(x=>unl(x)&&!isSig(x)));put('su',su.filter(unl));S.dk[h]=i;save();return i}
+ put('sk',sk.filter(x=>unl(x)&&!isSig(x)));put('su',su.filter(unl));save();return i}
 // 每位英雄可以存 3 條路線
 export const routes=h=>S.routes[h]||(S.routes[h]=[[],[],[]]);
 export const route=()=>routes(S.hero)[S.rsel[S.hero]||0];

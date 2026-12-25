@@ -1,7 +1,7 @@
 // 星譜（技能牌組）、星譜等級、三選一、天賦路線加權
 import { describe, it, expect, beforeEach } from 'vitest';
 import { SK, SKK, SU, SUK, DECK_MAX, GEM_LV, SLOT_LV, deckLv, deckMul, supTags } from '../src/skills.js';
-import { deck, deckAdd, deckPool, decks, isSig, unl } from '../src/save.js';
+import { deck, deckAdd, deckFull, deckPool, decks, isSig, unl } from '../src/save.js';
 import { advice } from '../src/ui/run.js';
 import { banSk, endRun, hooks, levelUp, makeCards, offerGem, pickMod, pickSk, rerollSk, startRun, supSlot, tagW, waiting } from '../src/game.js';
 hooks.showOv = () => {};
@@ -11,7 +11,9 @@ describe('星譜（技能牌組）', () => {
   it('只加權、不限制寶石池；等級越高出現率越高，最多 ×2', () => {
     expect(deckMul({ xp: 0 })).toBe(1.5); expect(deckMul({ xp: 999 })).toBeCloseTo(2);
     S.dk.ash = 0; const d = deck('ash'); expect(deckPool('ash')).toBe(null);
-    d.xp = 999; d.su = SUK.filter(k => SU[k].r === 'c').slice(0, 20); startRun(1, 0);
+    const mains = ALL.filter(k => !isSig(k)); d.xp = 999; d.su = SUK.slice(0, DECK_MAX.su); d.sk = mains.slice(0, DECK_MAX.sk - 1);
+    expect(deckFull(d)).toBe(false); expect(deckPool('ash')).toBe(null);// 少一個就不生效
+    d.sk = mains.slice(0, DECK_MAX.sk); expect(deckFull(d)).toBe(true); startRun(1, 0);
     let hit = 0, all = 0; for (let i = 0; i < 600; i++) for (const c of makeCards('lv')) if (c.k === 'su') { all++; if (d.su.includes(c.id)) hit++; }
     S.dk.ash = -1; startRun(1, 0); let h0 = 0, a0 = 0; for (let i = 0; i < 600; i++) for (const c of makeCards('lv')) if (c.k === 'su') { a0++; if (d.su.includes(c.id)) h0++; }
     expect(hit / all).toBeGreaterThan(h0 / a0 * 1.3); expect(hit).toBeLessThan(all); expect(DECK_MAX.su).toBe(35);
@@ -46,11 +48,11 @@ describe('星譜（技能牌組）', () => {
     delete hooks.drawSk;
   });
 });
-it('這局的寶石加進星譜：選中的那副，沒選就用空的，不重複、不超過上限', () => {
+it('這局的寶石加進星譜：先放沒收滿的那副，不會自動改成使用中，不重複、不超過上限', () => {
   S.hero = 'lamp'; S.unl = [...SKK, ...SUK]; S.decks = {}; S.dk = {}; const free = SKK.filter(k => !isSig(k));
-  expect(deckAdd('lamp', free.slice(0, 2), SUK.slice(0, 3))).toBe(0); expect(deck('lamp').sk).toEqual(free.slice(0, 2));
-  expect(deckAdd('lamp', free, SUK)).toBe(0); expect(deck('lamp').sk.length).toBe(Math.min(free.length, DECK_MAX.sk)); expect(new Set(deck('lamp').su).size).toBe(DECK_MAX.su);
-  S.dk = {}; expect(deckAdd('lamp', free.slice(0, 1), [])).toBe(1); decks('lamp')[2].sk.push(free[0]); S.dk = {}; expect(deckAdd('lamp', free, SUK)).toBe(-1);
+  expect(deckAdd('lamp', free.slice(0, 2), SUK.slice(0, 3))).toBe(0); expect(S.dk.lamp).toBe(undefined); expect(decks('lamp')[0].sk).toEqual(free.slice(0, 2));
+  expect(deckAdd('lamp', free, SUK)).toBe(0); expect(decks('lamp')[0].sk.length).toBe(Math.min(free.length, DECK_MAX.sk)); expect(new Set(decks('lamp')[0].su).size).toBe(DECK_MAX.su);
+  expect(deckAdd('lamp', free.slice(0, 1), [])).toBe(1); for (const d of decks('lamp').slice(1)) { d.sk = free.slice(0, DECK_MAX.sk); d.su = SUK.slice(0, DECK_MAX.su); } expect(deckAdd('lamp', free, SUK)).toBe(-1);
 });
 it('結算建議：只列針對最大傷害來源、這局沒帶的輔助；通關時不說', () => {
   S.unl = [...SUK]; const L = { di: { ranged: 80, contact: 20 }, su: [] }; expect(advice({ ...L, win: 1 })).toBe('');
