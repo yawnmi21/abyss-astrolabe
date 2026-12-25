@@ -1,6 +1,6 @@
 // 技能平衡的規則：輔助插不插得上、冷卻懲罰、裂口上限、保底觸發、鏡像
 import { beforeEach, describe, expect, it } from 'vitest';
-import { hooks, newSlot, recalc, spawn, startRun, step, supSlot } from '../src/game.js';
+import { eff, hit, hooks, newSlot, recalc, spawn, startRun, step, supSlot } from '../src/game.js';
 import { EVO } from '../src/evo.js';
 import { SK, SKK, SU, SUK, fits } from '../src/skills.js';
 hooks.showOv = () => {};
@@ -46,6 +46,20 @@ describe('技能平衡規則', () => {
   it('生存類：減傷、受傷加成、致命傷復活', () => {
     setup(['homing'], ['guard', 'glass']); expect([G.sdr, G.vul]).toEqual([6, 30]);
     setup(['homing'], ['undying']); G.hp = -1; step(1 / 60); expect(G.dead).toBe(false); expect(G.hp).toBeGreaterThan(G.mhp * 0.4);
+  });
+  it('多顆疊加：附屬性都算、定時施放次數相加、轉換取加成最高的屬性', () => {
+    const ef = (id, sup) => { setup([id], sup); return G.slots[0].ef; };
+    expect(ef('homing', ['addfire', 'addcold']).addel).toEqual(['fire', 'cold']);
+    expect(ef('nova', ['ttime', 'pulse2']).ttime).toBeCloseTo(1); expect(ef('nova', ['pulse2']).ttime).toBeCloseTo(1.5);
+    for (const sup of [['frost', 'scorch'], ['scorch', 'frost']]) { setup(['homing'], sup); P.dmg_cold = 90; P.dmg_fire = 10; expect(eff(G.slots[0]).cvt).toBe('cold'); }
+  });
+  it('互斥：穩定不配暴擊類；孤高只進空技能，其他輔助優先放別的技能', () => {
+    setup(['homing', 'nova'], ['steady']); expect(supSlot('crit').id).toBe('nova'); G.slots[1].sup = ['amp']; expect(supSlot('lone')).toBeUndefined();
+    setup(['homing', 'nova'], ['lone']); G.slots[1].sup = ['amp']; G.slots.forEach(s => { s.lv = 20; }); expect(supSlot('cool').id).toBe('nova');
+  });
+  it('狀態擴散不會被別的技能蓋掉', () => {
+    setup(['homing', 'chain'], ['wildfire']); const b = spawn('n', 60, 0), [A, B] = G.slots; b.hp = b.mhp = 1e12; A.ef.ign = B.ef.ign = 100;
+    hit(b, 1, A, A.ef); hit(b, 1, B, B.ef); expect(b.igE).toBe(A.ef);
   });
   it('帶近戰技能不會多受傷', () => { setup(['slash', 'orb', 'nova']); expect(G.vul).toBe(0); });
 });

@@ -10,7 +10,7 @@ const ENV = process.env, rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let 
 // 正面效果放大，才分得出「有作用」與「誤差」
 const BIG = { more: 2, spd: 100, area: 120, proj: 6, pierce: 6, chain: 6, orb: 4, minion: 4, cd: 0.4, ign: 100, chill: 100, shock: 100, psn: 100, bld: 100, crit: 80, critm: 300, leech: 5, explode: 100, cast: 1, near: 3, far: 3, exec: 3, boss: 3, lmore: 20, mv: 3, stl: 3, kcast: 100, tcrit: 100, tlink: 100, ttime: 1, kcd: 1, bspd: 100, lspd: 100, thunder: 100, frz: 50, psz: 20, prng: 2, abd: 20, grow: 50, cdur: 100, cfx: 3, retrig: 100, lv: 8, xpk: 200, shk: 100, lowm: 3, nihil: 100, feast: 1, igm: 4, psm: 4, bdm: 4 };
 const NEED = { igm: { ign: 60 }, igsp: { ign: 60 }, shsp: { shock: 60 }, psm: { psn: 60 }, pssp: { psn: 60 }, bdm: { bld: 60 }, frsh: { frz: 60 } };
-export function run(id, sup, mode, seed) {
+export function run(id, sup, mode, seed, sec = 20) {
   globalThis.__r = rng(seed); const r2 = rng(seed + 99);
   S.hero = 'lamp'; S.unl = [...SKK, ...SUK]; for (const k of ['tal', 'imp', 'mast', 'gsock', 'rsock', 'glyphs', 'refine', 'hxp', 'mc', 'meta', 'routes']) S[k] = {};
   G = null; startRun(0); G.silent = G.defer = true; G.L = 20; G.T = 0;
@@ -20,7 +20,7 @@ export function run(id, sup, mode, seed) {
   G.slots[0].kc = 500;
   const sp = mode === 'B', acc = { raw: 0, heal: 0, st: 0, hits: 0 }, sig = []; const sl = G.slots[0]; let b = null;
   hooks.hitFx = (e, v, cr, s) => { if (s === sl || s.as === id) { acc.raw += v; acc.hits++; } };
-  for (let i = 0; i < 60 * 20; i++) {
+  for (let i = 0; i < 60 * sec; i++) {
     if (i === 200) { G.bossUp = 0; G.lt = 61; } else { G.lt = 0; G.bossUp = 1; } G.bossN = 99; G.d = 19; acc.xp = (acc.xp || 0) + G.xp; G.xp = 0; G.spawnAcc = -99; G.eliteT = 99; G.still = i % 240 < 90; if (G.still) G.mvg = 0;
     if (!b || b.hp <= 0) { b = spawn('boss'); b.x = 150; b.y = 60; b.lb = 0; } b.hp = b.mhp = 1e12; b.enr = 1; b.sum = -1e9; b.dmg = 0;
     G.E = G.E.filter(e => e === b || Math.hypot(e.x, e.y) < 420);
@@ -42,4 +42,19 @@ it.skipIf(!ENV.LK)('link', () => {
       o[kk] = { u: keys[kk], same: r.every((x, j) => x.sig === bs[j].sig), ...Object.fromEntries(r.flatMap((x, j) => ['raw', 'heal', 'st', 'hits', 'kills', 'tot', 'sh', 'xp'].map(m => ['KB'[j] + m, +(x[m] / (bs[j][m] || 1)).toFixed(3)]))) }; }
     delete SU._t; o._b = base.map(({ sig, ...x }) => x); fs.writeFileSync(ENV.OUT, JSON.stringify(out));
   }
+}, 3000000);
+
+// 兩顆一起插：可能互相抵銷、撞上限、互相觸發的輔助兩兩配對。LP=0/12 OUT=檔案；one＝加了第二顆結果完全沒變，r＝對單插較強那顆的倍率，e＝兩顆相乘的預期達成率
+const PAIR = 'steady,crit,lethal,tcrit,ttime,pulse2,kcast,tlink,hcast,pain,dcast,echo,twincast,echoproj,reap,frost,scorch,galv,melt,void,addfire,addcold,addphys,linger,scorchearth,pulse,grav,pierce,chainp,forkp,ret,spiral,home,allshot,multi,bigshot,longshot,near,snipe,moving,charge,grow,thrive,stack,elite,legion,over,store,quick,narrow,wideplus,lone,thunder,burst,cull,leech,feast,freeze,icecrack,ignmax,ignite,wildfire,reson,orbs,tboss,hunt'.split(',');
+const PSK = ['homing', 'shot', 'slash', 'nova', 'chain', 'orb', 'turret', 'skel', 'mark', 'counter', 'mirror', 'fireaura', 'poison', 'icelance'];
+it.skipIf(!ENV.LP)('pair', () => {
+  const [i, n] = ENV.LP.split('/').map(Number), out = {}; let c = 0;
+  for (const id of PSK) {
+    const L = PAIR.filter(u => fits(u, id)), jobs = []; for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) if (c++ % n === i) jobs.push([L[a], L[b]]);
+    const memo = {}, go = sup => memo[sup.join('+')] ||= ['K', 'B'].map(m => { try { return run(id, sup, m, 1009, 10); } catch (e) { return { err: String(e.message).slice(0, 60), sig: 'x', raw: 0, kills: 0 }; } });
+    const z = go([]);
+    for (const [a, b] of jobs) { const A = go([a]), B = go([b]), X = go([a, b]); const same = Y => X.every((x, j) => x.sig === Y[j].sig);
+      out[`${id} ${a}+${b}`] = { err: X.find(x => x.err)?.err, one: same(A) && !same(z) ? b : same(B) ? a : 0, r: X.map((x, j) => +(x.raw / Math.max(A[j].raw, B[j].raw, z[j].raw, 1)).toFixed(2)), e: X.map((x, j) => +(x.raw * z[j].raw / (A[j].raw * B[j].raw || 1)).toFixed(2)) }; }
+  }
+  fs.writeFileSync(ENV.OUT, JSON.stringify(out));
 }, 3000000);

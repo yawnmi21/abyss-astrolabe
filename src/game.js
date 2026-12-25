@@ -4,7 +4,7 @@ import { ML, bestL, chase, deckPool, decks, fav, hlv, hown, imp, impCap, lit, op
 import { SEC } from './sectors.js';
 import { BMV, WEAK, actOf, bossAct, dodge, stagger, stepTl } from './boss.js';
 import { EVO, evoReady, evoWant, skn } from './evo.js';
-import { ABU, AFX, BAN, FREE_RR, GEM_LV, HE, MODS, NOCAST, PACT, PERM, PLACED, REF_MAX, RR_COST, SK, SKK, SLOT_LV, SU, SUK, TOWER, deckLv, fits } from './skills.js';
+import { ABU, AFX, BAN, FREE_RR, GEM_LV, HE, MODS, NOCAST, PACT, PERM, PLACED, REF_MAX, RR_COST, SK, SKK, SLOT_LV, SU, SUK, TOWER, clash, deckLv, fits } from './skills.js';
 import { MAPN, MAPS, MARK, TIERS, TMAX, abBest, cellOpen, claim, mapDone, mc, tierName, topTier } from './maps.js';
 import { storyAdd } from './story.js';
 import { recordRun } from './feats.js';
@@ -114,8 +114,12 @@ export function eff(sl,ex){
  const amp=1+P.supamp/100;
  // f：插在技能上是 1，共鳴孔是 60% 起；負面效果不吃增幅，精通可以減半
  const app=(id,f,star=1,any)=>{const u=SU[id];if(!any&&u.tags&&!u.tags.some(t=>sk.tags.includes(t)))return;const sx=1+(P['sx_'+id]||0)/100,np=P['np_'+id]>0;
-  for(const k in u.m){if(k==='cvt'||k==='addel'){e[k]=u.m[k];continue}const mk=MULK.has(k);let d=mk?u.m[k]-1:u.m[k];const bad=k==='cd'||k==='hpPen'?d>0:d<0;
-   d*=(bad?(np?0.5:1):amp*sx*(k==='ttime'?1:star))*f;if(INTK.has(k))d=Math.round(d);if(k==='cast')d=Math.floor(d);
+  for(const k in u.m){
+   if(k==='cvt'){const v=u.m[k];if(!e.cvt||(P['dmg_'+v]||0)>(P['dmg_'+e.cvt]||0))e.cvt=v;continue} // 多顆轉換：用加成最高的屬性
+   if(k==='addel'){e.addel=[...(e.addel||[]),u.m[k]];continue}
+   if(k==='ttime'){e.ttime=1/((e.ttime?1/e.ttime:0)+f/u.m[k]);continue} // 多顆定時：次數相加，不是秒數相加
+   const mk=MULK.has(k);let d=mk?u.m[k]-1:u.m[k];const bad=k==='cd'||k==='hpPen'?d>0:d<0;
+   d*=(bad?(np?0.5:1):amp*sx*star)*f;if(INTK.has(k))d=Math.round(d);if(k==='cast')d=Math.floor(d);
    if(mk)e[k]*=1+d;else e[k]=(e[k]||0)+d}};
  for(const id of sl.sup)app(id,1,STARF[starOf(sl,id)]);
  if(P.re_fork&&sk.tags.includes('proj'))e.fork=1;if(P.re_wave&&(sk.tags.includes('area')||sk.tags.includes('ring')))e.pulse=1;
@@ -286,7 +290,9 @@ export function around(x,y,r,f){const x0=Math.floor((x-r-30)/GS),x1=Math.floor((
 export function nearest(x,y,range,skip){let b=null,bd=range*range;for(const e of G.E){if(e.hp<=0||(skip&&skip.has(e)))continue;const d=(e.x-x)**2+(e.y-y)**2;if(d<bd){bd=d;b=e}}return b}
 
 // 中毒：疊層，最多 10 層，每層每秒造成擊中傷害的 20%
-function psn(e,v,ef){const live=e.psT>G.t;e.psN=Math.min(10+P.ps_cap,(live?e.psN:0)+1);e.psd=Math.max(live?e.psd:0,v*0.2*(1+P.dot/100)*ef.psm);e.psT=G.t+4*(1+P.dur/100);e.psE=ef}
+// 狀態擴散：身上的狀態已經帶擴散，就不被沒有擴散的技能蓋掉
+const own=(old,live,ef,k)=>live&&old&&old[k]?old:ef;
+function psn(e,v,ef){const live=e.psT>G.t;e.psN=Math.min(10+P.ps_cap,(live?e.psN:0)+1);e.psd=Math.max(live?e.psd:0,v*0.2*(1+P.dot/100)*ef.psm);e.psT=G.t+4*(1+P.dur/100);e.psE=own(e.psE,live,ef,'pssp')}
 // 天賦的條件傷害，全部加算
 function tinc(e,sl,ef,sk,fm,d){
  let v=0;const b=e.k>0;
@@ -334,7 +340,7 @@ const nr=P.nr_wide?200:130;
  if(e.cuT>G.t)m*=(e.cuE||1.3)*(P.f_wsp?1.5:1);if(e.mkT>G.t)m*=1+0.6*(1+P.curse_eff/100);
  if(ef.abd&&G.m===0)m*=1+ef.abd/100*Math.max(0,G.L-MARK);
  // 第二批輔助：附加屬性、對狀態敵人、低血、站立、成長
- if(ef.addel){inc+=P['dmg_'+ef.addel]||0;m*=1.15}
+ if(ef.addel)for(const k of ef.addel){inc+=P['dmg_'+k]||0;m*=1.15}
  const live=e.ch>0||e.ig>0||e.sh>0||e.psT>G.t||e.bdT>G.t||e.frz>G.t;
  m*=(e.ch>0?ef.vs_ch:1)*(e.ig>0?ef.vs_ig:1)*(e.sh>0?ef.vs_sh:1)*(e.psT>G.t?ef.vs_ps:1)*(e.frz>G.t?ef.vs_frz:1)*(e.cuT>G.t||e.mkT>G.t?ef.vs_cu:1)*(e.bdT>G.t?ef.vs_bd:1)*(live?ef.vs_any:1)*(e.hp>=e.mhp?ef.vs_full:1)*(G.hp<G.mhp*0.5?ef.lowm:1)*(G.mvg?1:ef.stl);
  if(ef.grow)m*=1+Math.min(0.5,ef.grow*0.01*Math.floor((sl.kc||0)/100));
@@ -352,18 +358,18 @@ const nr=P.nr_wide?200:130;
  if(P.cull&&e.k!==2&&e.hp-v<e.mhp*Math.min(20,P.cull)/100)v=Math.max(v,e.hp+(e.shd||0));
  G.hc++;let hv=v;if(e.shd>0&&!vd){const a=Math.min(e.shd,hv);e.shd-=a;hv-=a}
  G.ds[sl.as||sl.id]=(G.ds[sl.as||sl.id]||0)+Math.min(hv,e.hp);e.hp-=hv;e.fl=0.08;if(hooks.hitFx)hooks.hitFx(e,v,cr,sl);
- const ae=ef.addel,ac=k=>ae===k?15:0;
- if(R()*100<P.ignite+ef.ign+ac('fire')+(P.ks_venom?20:0)){e.ig=3;e.igE=ef;e.igd=Math.max(e.igd,v*0.4/3*(1+(P.dot+P.ig_dmg)/100)*(P.ks_venom?2.5:1)*ef.igm);if(P.ig_ps&&R()*100<P.ig_ps)psn(e,v,ef)}
- if(sl.id==='nova'||R()*100<P.chill+ef.chill+ac('cold')){if(P.re_frz&&!e.fz1&&e.k!==2){e.fz1=1;e.frz=G.t+1;e.frE=ef}e.ch=2*(1+P.dur/100)}
- if(R()*100<P.shock+ef.shock+ac('light')){e.sh=3*(1+P.dur/100);e.shE=ef}
- if(ef.frz&&e.k!==2&&R()*100<ef.frz){e.frz=G.t+1;e.frE=ef}
+ const ae=ef.addel,ac=k=>ae&&ae.includes(k)?15:0;
+ if(R()*100<P.ignite+ef.ign+ac('fire')+(P.ks_venom?20:0)){e.igE=own(e.igE,e.ig>0,ef,'igsp');e.ig=3;e.igd=Math.max(e.igd,v*0.4/3*(1+(P.dot+P.ig_dmg)/100)*(P.ks_venom?2.5:1)*ef.igm);if(P.ig_ps&&R()*100<P.ig_ps)psn(e,v,ef)}
+ if(sl.id==='nova'||R()*100<P.chill+ef.chill+ac('cold')){if(P.re_frz&&!e.fz1&&e.k!==2){e.fz1=1;e.frE=own(e.frE,e.frz>G.t,ef,'frsh');e.frz=G.t+1}e.ch=2*(1+P.dur/100)}
+ if(R()*100<P.shock+ef.shock+ac('light')){e.shE=own(e.shE,e.sh>0,ef,'shsp');e.sh=3*(1+P.dur/100)}
+ if(ef.frz&&e.k!==2&&R()*100<ef.frz){e.frE=own(e.frE,e.frz>G.t,ef,'frsh');e.frz=G.t+1}
  if(S.hero==='sleep'&&canDoze(e)&&R()*100<8+P.slp_ch)doze(e,2+P.slp_dur);
  if(S.hero==='walk'&&R()*100<15+P.wsp_ch)whisper(e);
  const mn=fm==='minion';if(R()*100<(ef.bld||0)+ac('phys')+P.bld+(fm==='ring'?P.bld_ring:0)+(mn?P.mn_bld:0)){const lv=e.bdT>G.t;e.bdd=Math.max(lv?e.bdd:0,v*0.3*ef.bdm*(1+P.dot/100));e.bdN=P.re_bld?Math.min(5,(lv?e.bdN||1:0)+1):1;e.bdT=G.t+3*(1+P.dur/100)}
  if(R()*100<(ef.psn||0)+ac('chaos')+P.psn+(mn?P.mn_psn:0))psn(e,v,ef);
  // 第二批技能自帶的狀態
  const sid=sl.id;
- if(sid==='icelance'||sid==='frostcleave'){if(sid==='icelance'&&e.ch>0&&e.k!==2){e.frz=G.t+0.8;e.frE=ef}e.ch=2*(1+P.dur/100)}
+ if(sid==='icelance'||sid==='frostcleave'){if(sid==='icelance'&&e.ch>0&&e.k!==2){e.frE=own(e.frE,e.frz>G.t,ef,'frsh');e.frz=G.t+0.8}e.ch=2*(1+P.dur/100)}
  else if(sid==='thunderstomp'||sid==='spear'||sid==='ballorb'||sid==='turret')e.sh=3*(1+P.dur/100);
  else if(sid==='frostchain'||sid==='frostorb')e.ch=2*(1+P.dur/100);
  else if(sid==='venom'||sid==='spider')psn(e,v,ef);
@@ -444,11 +450,11 @@ const gemW=(id,boss)=>{const r=(SK[id]||SU[id]).r;return RW[r]*(boss?RB[r]:1)*ta
 export function rollW(pool,boss){let tot=0;const w=pool.map(id=>{const x=gemW(id,boss);tot+=x;return x});let x=R()*tot;for(let i=0;i<pool.length;i++){x-=w[i];if(x<=0)return pool[i]}return pool[pool.length-1]}
 const freeHole=s=>s.sup.length<sockets(s);
 // 輔助會插到哪一格：進化缺的那格優先；再來是標籤相符、有空孔、沒插過；偏好的技能優先，再來是孔最空的
-export const supSlot=id=>{const w=evoWant(freeHole).find(s=>EVO[s.id].su===id);if(w)return w;const ok=G.slots.filter(s=>s.sup.length<sockets(s)&&!s.sup.includes(id)&&fits(id,s.id));return ok.sort((a,b)=>(fav(b.id)-fav(a.id))||(a.sup.length-b.sup.length))[0]};
+export const supSlot=id=>{const w=evoWant(freeHole).find(s=>EVO[s.id].su===id);if(w)return w;const ok=G.slots.filter(s=>s.sup.length<sockets(s)&&!s.sup.includes(id)&&fits(id,s.id)&&!clash(id,s.sup));const lone=s=>s.sup.length===1&&s.sup[0]==='lone';return ok.sort((a,b)=>(lone(a)-lone(b))||(fav(b.id)-fav(a.id))||(a.sup.length-b.sup.length))[0]};
 // 拿到這顆輔助會放到哪：已經有的先升星，不然插進空孔
 export const supTo=id=>{const s=G.slots.filter(s=>s.sup.includes(id)&&copies(s,id)<COPY).sort((a,b)=>copies(b,id)-copies(a,id))[0];return s?{s,up:1}:(s=>s?{s,up:0}:null)(supSlot(id))};
 // 寶石盤：把輔助移到另一個插得下的主技能，星數跟著走
-export const moveTo=(from,id)=>G.slots.filter(s=>s!==from&&!s.sup.includes(id)&&s.sup.length<sockets(s)&&fits(id,s.id));
+export const moveTo=(from,id)=>G.slots.filter(s=>s!==from&&!s.sup.includes(id)&&s.sup.length<sockets(s)&&fits(id,s.id)&&!clash(id,s.sup));
 export function moveSup(from,id,to){if(!from.sup.includes(id)||!moveTo(from,id).includes(to))return false;from.sup=from.sup.filter(u=>u!==id);to.sup.push(id);const n=copies(from,id);if(from.cp)delete from.cp[id];(to.cp||(to.cp={}))[id]=n;recalc();return true}
 const addCopy=(s,id)=>{(s.cp||(s.cp={}))[id]=Math.min(COPY,copies(s,id)+1)};
 // 槽滿時新的主技能取代誰：不換本命與偏好，挑等級最低的
@@ -616,7 +622,7 @@ export function cast(sl,i){
 // 範圍爆發後：重力把敵人拉向中心、殘留地面、脈衝再爆一次
 function afterBlast(x,y,r,b,sl,pz){const ef=sl.ef;
  if(ef.pull)around(x,y,r*1.4,e=>{if(e.k!==2){e.x+=(x-e.x)*0.35;e.y+=(y-e.y)*0.35}});
- if(ef.linger)G.Gr.push({x,y,r,t:1.5,tk:0,b:b*0.3,sl,c:1});
+ if(ef.linger)G.Gr.push({x,y,r,t:1.5,tk:0,b:b*0.3*ef.linger,sl,c:1});
  if(ef.pulse&&!pz)G.Del.push({x,y,r,t:0.4,b:b*0.5,sl,c:'#64d2ff',pz:1,nf:1})}
 // 投射物：分岔、回返、螺旋、追蹤都看 p.sl.ef
 const proj=(sl,a,sp,l,o)=>G.Pj.push(Object.assign({x:0,y:0,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:l*sl.ef.prng,pr:3+P.pierce+sl.ef.pierce,cn:P.chain+sl.ef.chain,sl,hit:new Set(),sw:R()<0.5?1:-1},o));
@@ -880,7 +886,7 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}
   if(m.cd<=0){m.cd=wolf?cdOf(sl):0.5;const tg=m.tg,b=SK[wolf?'wolves':'spider'].base*(m.bm||1);hit(tg,b,sl,ef);if(wolf)around(tg.x,tg.y,36,e=>{if(e!==tg)hit(e,b*0.5,sl,ef)})}}
  g.Mn=g.Mn.filter(m=>m.l==null||m.l>0);
  g.inKq=1;for(const sl of g.kq.splice(0)){const j=g.slots.indexOf(sl);if(j<0||NOCAST(sl.id)||SK[sl.id].pas)continue;if((sl.kqT||0)>g.t)g.kq.push(sl);else{sl.kqT=g.t+0.1;cast(sl,j)}}g.inKq=0;
- if(taken>0){g.slots.forEach((sl,j)=>{if(sl.ef.hcast&&(sl.hct||0)<g.t){sl.hct=g.t+1;cast(sl,j)}});if(g.tg.hurt)trig('hurt',0,0,null,taken)}
+ if(taken>0){g.slots.forEach((sl,j)=>{if(sl.ef.hcast&&(sl.hct||0)<g.t){sl.hct=g.t+1/sl.ef.hcast;cast(sl,j)}});if(g.tg.hurt)trig('hurt',0,0,null,taken)}
  for(const p of g.Pj){const pe=p.sl.ef;
   if(pe.spiral){p.ph=(p.ph||0)+dt;const w=7*Math.cos(p.ph*9)*(p.sw||1)*dt,c=Math.cos(w),s=Math.sin(w),vx=p.vx;p.vx=vx*c-p.vy*s;p.vy=vx*s+p.vy*c}
   if((pe.home||p.hm)&&!p.bk){const nt=nearest(p.x,p.y,p.hm?300:180,p.hit);if(nt){const sp=Math.hypot(p.vx,p.vy),a=Math.atan2(p.vy,p.vx),b=Math.atan2(nt.y-p.y,nt.x-p.x);let d=b-a;d=Math.atan2(Math.sin(d),Math.cos(d));const na=a+Math.max(-4*dt,Math.min(4*dt,d));p.vx=Math.cos(na)*sp;p.vy=Math.sin(na)*sp}}

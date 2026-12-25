@@ -277,6 +277,9 @@ export const TOWER=new Set(['turret','ballista','spider','totem']);
 const CHL=['nova','icelance','frostorb','golem','frostchain','frostcleave','frostaura'],SHK=['ballorb','spear','turret','thunderstomp'],THRU=['boomer','icelance','spear'],GND=['trail','blackhole','poison'];
 const NOFIT={pierce:THRU,pierceall:THRU,chainp:THRU,ret:['boomer','fireball'],home:['homing'],grav:['trail','blackhole'],linger:GND,scorchearth:GND,pulse:[...GND,'dash'],chill:CHL,deepcold:CHL,aurachill:CHL,shock:SHK,overvolt:SHK,dcast:['dash'],cursedeep:['mark','rot'],over:['critbolt','deathburst'],store:['critbolt','deathburst','combo'],retal:['critbolt','deathburst','combo'],
  legion:['mirror'],ward:['mirror'],swarm:['mirror'],army:['mirror'],elite:['mirror','turret','ballista','spider','totem','golem','fireelem']};
+// 跟技能上已插的輔助互斥：穩定無法暴擊，暴擊類就白插；孤高要獨自一顆
+const CRITS=['crit','lethal','hawk','assassin','claw','tcrit'];
+export const clash=(u,sup)=>u==='lone'?sup.length>0:u==='steady'?sup.some(k=>CRITS.includes(k)):CRITS.includes(u)&&sup.includes('steady');
 // 打不到遠處（260 以外）的技能，不給狙擊
 const SHORT=id=>['ring','orbit','aura'].includes(SK[id].tags[0])||['nova','trail','counter','frostarmor','vengeance','weak','rot','golem','fireelem'].includes(id);
 export const fits=(u,id)=>{const s=SU[u];return(!s.tags||s.tags.some(t=>SK[id].tags.includes(t)))&&!(NOFIT[u]&&NOFIT[u].includes(id))&&!(u==='snipe'&&SHORT(id))&&!((NOCAST(id)||TOWER.has(id)||SK[id].pas)&&needCast(u))};
