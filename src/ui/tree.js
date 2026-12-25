@@ -24,8 +24,7 @@ export const curAlloc=()=>new Set([0,...lit(S.hero)]);
 // 藍圖的範圍：核心＋藍圖上的節點；已點亮的都在藍圖裡時，點亮就不用先換藍圖
 const plan=()=>new Set([0,...route()]),inPlan=()=>{const p=plan();return lit(S.hero).every(i=>p.has(i))};
 // 目標：連到全部目標最省點的走法，算好放在 TV.pv；換英雄或換藍圖就清掉
-const base0=()=>route().length?plan():curAlloc();
-function setGoals(g){TV.goals=g;TV.gk=S.hero+(S.rsel[S.hero]||0);TV.pv=g.length?solve(base0(),g)||[]:[];treeDirty=true}
+function setGoals(g){TV.goals=g;TV.gk=S.hero+(S.rsel[S.hero]||0);TV.pv=g.length?solve(plan(),g)||[]:[];treeDirty=true}
 const goals=()=>{if(TV.goals.length&&TV.gk!==S.hero+(S.rsel[S.hero]||0))setGoals([]);return TV.goals};
 const START_N=8;// 點亮不到 8 點時，圈出適合的起步天賦
 export function star(ctx,x,y,r,n,inner){ctx.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,rr=i%2?r*inner:r;i?ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):ctx.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath()}
@@ -49,7 +48,8 @@ export function drawTree(){
  // 每個扇區一團色雲（外圈大而淡、內圈小而亮），再撒上浮游光點
  SEC.forEach((s,i)=>{const a=secAng(i);for(const[d,R,al]of[[1150,1150,'16'],[900,520,'12']]){const x=Math.cos(a)*d,y=Math.sin(a)*d,g=tx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,s.c+al);g.addColorStop(1,s.c+'00');tx.fillStyle=g;tx.beginPath();tx.arc(x,y,R,0,7);tx.fill()}});
  for(const[x,y,r,a]of DUST){tx.fillStyle=`rgba(159,255,250,${a})`;tx.beginPath();tx.arc(x,y,Math.max(r,0.8/z),0,7);tx.fill()}
- const al=curAlloc(),rt=route(),gls=new Set(goals()),qs=new Set([...rt,...TV.pv]),sts=new Set(al.size<=START_N&&!TV.tag&&!TV.q&&!gls.size?starters(S.hero):[]),ps=new Set([...al,...rt]);
+ // 只畫這張藍圖：已點亮但不在這張藍圖上的，留一條淡線
+ const lt=curAlloc(),rt=route(),pl=plan(),al=new Set([...lt].filter(i=>pl.has(i))),gls=new Set(goals()),qs=new Set([...rt,...TV.pv]),sts=new Set(al.size<=START_N&&!TV.tag&&!TV.q&&!gls.size?starters(S.hero):[]),ps=new Set([...al,...rt]);
  const minx=TV.x-w/2/z-40,maxx=TV.x+w/2/z+40,miny=TV.y-h/2/z-40,maxy=TV.y+h/2/z+40;
  const vis=n=>n.x>minx&&n.x<maxx&&n.y>miny&&n.y<maxy;
  const pass=(f,c,lw)=>{tx.strokeStyle=c;tx.lineWidth=lw;tx.beginPath();for(const[a,b]of EDGES){const A=N[a],B=N[b];if(A.t==='worm'&&B.t==='worm')continue;if(!vis(A)&&!vis(B))continue;if(!f(a,b))continue;tx.moveTo(A.x,A.y);if(A.rk!=null&&A.rk===B.rk){const p=Math.atan2(A.y,A.x),q=Math.atan2(B.y,B.x);tx.arc(0,0,TR[A.rk],p,q,Math.sin(q-p)<0)}else tx.lineTo(B.x,B.y)}tx.stroke()};
@@ -58,6 +58,7 @@ export function drawTree(){
  const ec=(a,b)=>{const B=N[b].s>=0?N[b]:N[a];return B.s<0?'#c8fffb':SEC[B.s].c};
  const cols=[...SEC.map(s=>s.c),'#c8fffb'];
  tx.setLineDash([8/z,6/z]);for(const c of cols)pass((a,b)=>ec(a,b)===c&&(qs.has(a)||al.has(a))&&(qs.has(b)||al.has(b))&&!(al.has(a)&&al.has(b)),c+'99',Math.max(2.2,1.6/z));tx.setLineDash([]);
+ if(lt.size>al.size)for(const c of cols)pass((a,b)=>ec(a,b)===c&&lt.has(a)&&lt.has(b)&&!(al.has(a)&&al.has(b)),c+'55',Math.max(1.6,1.2/z));
  for(const c of cols)pass((a,b)=>ec(a,b)===c&&al.has(a)&&al.has(b),c+'33',Math.max(9,6/z));
  for(const c of cols)pass((a,b)=>ec(a,b)===c&&al.has(a)&&al.has(b),c,Math.max(2.6,1.8/z));
  // 蟲洞：選取或已點時才畫出遠方連線
@@ -130,8 +131,8 @@ export function drawTree(){
   tx.fillStyle=n.t==='key'||n.hk==='f'?'#ffd60a':'#c7c7cc';tx.fillText(nm,n.x,n.y+LBY(n))}
  if(z<0.2){tx.font=`bold ${22/z}px sans-serif`;SEC.forEach((s,i)=>{const a=secAng(i),r=2150+CORE;tx.fillStyle=s.c+'cc';tx.fillText(s.n,Math.cos(a)*r,Math.sin(a)*r)})}
  tx.textAlign='left';tx.textBaseline='alphabetic';
- const lum=lumOf(rt.length?new Set(rt):al,S.hero);
- $('tpts').innerHTML=`${AFF.map((A,i)=>`<b style="color:${A.c}">${A.n} ${lum[i]}</b>`).join(' ')} <br>天賦 <b style="color:${freePts(S.hero)?'#ffd60a':'#fff'}">${al.size-1}/${talPts(S.hero)}</b> · 印記 ${impUsed(S.hero)}/${impCap(S.hero)}`;
+ const lum=lumOf(pl,S.hero);
+ $('tpts').innerHTML=`${AFF.map((A,i)=>`<b style="color:${A.c}">${A.n} ${lum[i]}</b>`).join(' ')} <br>天賦 <b style="color:${freePts(S.hero)?'#ffd60a':'#fff'}">${lt.size-1}/${talPts(S.hero)}</b> · 印記 ${impUsed(S.hero)}/${impCap(S.hero)}`;
  rAct();
 }
 // 沒選節點時，底部顯示這張藍圖現在能做的事
@@ -143,13 +144,13 @@ function rAct(){
  const gs=goals();
  if(gs.length)t=TV.pv.length?`${gs.length} 個目標 · 最少 ${TV.pv.length} 點`:'目標無法到達',b=`<button class="btn s" data-a="nog">清除</button>${TV.pv.length?'<button class="btn s p" data-a="plan">排入藍圖</button>':''}`;
  else if(TV.tag){let p=0,g=0;for(const n of N)if(!lockedN(n)){const k=tagOf(n,TV.tag);p+=k&1;g+=k>>1}t=FORMT[TV.tag]?`${TV.tag} <b style="color:#ff9f0a">${g} 處</b>`:`${TV.tag} · <b style="color:#30d158">產生 ${p}</b> · <b style="color:#ff9f0a">收益 ${g}</b>`;b='<button class="btn s" data-a="notag">清除</button>'}
- else if(!rt.length)t=a.length?'藍圖未規劃':'藍圈：建議起點',b=a.length?'<button class="btn s p" data-a="copy">複製已點亮</button>':'';
+ else if(!rt.length)t=a.length?`藍圖 ${(S.rsel[h]||0)+1} · 未規劃`:'藍圈：建議起點',b=a.length?'<button class="btn s p" data-a="copy">複製已點亮</button>':'';
  else if(sw.n)t=`更換藍圖 · 退 ${sw.n} 點`,b=`<button class="btn s p" data-a="swap" ${S.dust<sw.cost?'disabled':''}>更換 · ${sw.cost?sw.cost+' 星塵':'免費'}</button>`;
  else{const left=rt.filter(i=>!ls.has(i)).length;if(!left){el.style.display='none';return}t=`藍圖剩 ${left} 點`;b=`<button class="btn s" data-a="unplan">清空規劃</button>`+(free?`<button class="btn s p" data-a="lit">點亮 ${Math.min(left,free)} 點</button>`:'')}
  el.style.display='flex';el.innerHTML=`<span>${t}</span>${b}`;
  const F={copy:()=>setRoute([...a]),lit:lightUp,swap,nog:()=>setGoals([]),notag:()=>pickTag(''),unplan:()=>setRoute([...a]),
   // 有些節點要先點夠數量（星門），排不進去的留在目標裡
-  plan:()=>{const r=keepValid([...(rt.length?rt:a),...TV.pv]),s=new Set(r),miss=gs.filter(i=>!s.has(i));setRoute(r);setGoals([]);if(miss.length)ask('無法排入：'+miss.map(i=>`${nmOf(N[i])}（${blockWhy(new Set([0,...r]),i)||'前置節點未開放'}）`).join('、'))}};
+  plan:()=>{const r=keepValid([...rt,...TV.pv]),s=new Set(r),miss=gs.filter(i=>!s.has(i));setRoute(r);setGoals([]);if(miss.length)ask('無法排入：'+miss.map(i=>`${nmOf(N[i])}（${blockWhy(new Set([0,...r]),i)||'前置節點未開放'}）`).join('、'))}};
  el.querySelectorAll('button').forEach(x=>x.onclick=act(F[x.dataset.a]));
 }
 // 外環（需星圖擴展）與蟲洞（需星圖擴展 3 級）未開放前看不到內容
@@ -159,13 +160,13 @@ export function tInfo(){
  const close=()=>{TV.sel=-1;treeDirty=true;tInfo()};
  const shut=closed(n)&&!curAlloc().has(n.id)&&!route().includes(n.id);
  if(lockedN(n)||shut){el.style.display='block';el.innerHTML=`<h4 style="color:#8e8e93">未開放</h4><div class="ty">${shut?blockWhy(new Set([0]),n.id):n.t==='worm'&&n.r<=ringCap()?RING_WHY.worm:RING_WHY[n.r]}</div><div class="bt"><button class="btn s" id="tx">關閉</button></div>`;$('tx').onclick=close;return}
- const h=S.hero,rt=route(),qi=rt.indexOf(n.id),al=curAlloc(),ps=new Set([...al,...rt]);
+ const h=S.hero,rt=route(),qi=rt.indexOf(n.id),al=curAlloc();
  // 點亮：從已點亮的地方接過去；排入藍圖：只規劃，不花點
- const free=freePts(h),lp=!al.has(n.id)&&(inPlan()||!rt.length)?bfsPath(al,n.id):null,pl=plan(),pp=qi<0&&!al.has(n.id)?bfsPath(pl,n.id):null,rf=al.has(n.id)&&n.id?refundOf(n.id):null;
- const why=lp||al.has(n.id)?'':rt.length&&!inPlan()?'需更換藍圖':blockWhy(al,n.id)||'前置節點未開放';
+ const free=freePts(h),lp=!al.has(n.id)&&inPlan()?bfsPath(al,n.id):null,pl=plan(),pp=qi<0&&!al.has(n.id)?bfsPath(pl,n.id):null,rf=al.has(n.id)&&n.id?refundOf(n.id):null;
+ const why=lp||al.has(n.id)?'':!inPlan()?'需更換藍圖':blockWhy(al,n.id)||'前置節點未開放';
  let st=al.has(n.id)?'已點亮':qi>=0?'已排入藍圖'+(why&&' · '+why):'',acts='';
  if(rf)acts=`<button class="btn s" id="trf" ${S.dust<rf.cost?'disabled':''}>退回 ${rf.n} 點 · ${rf.cost} 星塵</button>`;
- else if(n.id){if(!st)st=lp?`需要 ${lp.length} 點${free<lp.length?` · 剩 ${free} 點`:''}`:pp?`離藍圖 ${pp.length} 點 · ${why}`:blockWhy(ps,n.id)||'無法到達';
+ else if(n.id){if(!st)st=lp?`需要 ${lp.length} 點${free<lp.length?` · 剩 ${free} 點`:''}`:pp?`離藍圖 ${pp.length} 點 · ${why}`:blockWhy(pl,n.id)||'無法到達';
   if(lp)acts=`<button class="btn s p" id="tlit" ${free<lp.length?'disabled':''}>點亮 · ${lp.length} 點</button>`;if(goals().includes(n.id))acts+='<button class="btn s" id="tadd">取消目標</button>';else if(pp||n.t==='gate'&&qi<0)acts+=`<button class="btn s" id="tadd" ${TV.goals.length>=GOAL_MAX?'disabled':''}>${TV.goals.length>=GOAL_MAX?`目標最多 ${GOAL_MAX} 個`:'設為目標'}</button>`;if(qi>=0)acts+='<button class="btn s" id="trm">移出藍圖</button>'}
  const col=n.s<0?'#fff':n.t==='key'?'#ffd60a':SEC[n.s].c;
  let extra='';
@@ -243,5 +244,5 @@ $('tclr').onclick=()=>{const h=S.hero,n=lit(h).length,c=resetCost(h,n);if(!n&&!r
  if(S.dust<c){ask(`重置需要 ${c} 星塵`);return}
  ask(n?`退回全部 ${n} 點，並清空藍圖？\n費用：${c?c+' 星塵':'第一次免費'}`:'清空這張藍圖？','重置',act(()=>{resetAll();setRoute([])}))};
 // 三張藍圖切換
-export function rRoutes(){const i=S.rsel[S.hero]||0;$('trs').innerHTML=[0,1,2].map(k=>`<button class="btn s${k===i?' p':''}" data-rt="${k}" aria-label="藍圖 ${k+1}">${k+1}</button>`).join('')}
-$('trs').onclick=e=>{const b=e.target.closest('[data-rt]');if(!b)return;S.rsel[S.hero]=+b.dataset.rt;act(rRoutes)()};
+export function rRoutes(){const i=S.rsel[S.hero]||0;$('trs').innerHTML='<span>藍圖</span>'+[0,1,2].map(k=>`<button class="btn s${k===i?' p':''}" data-rt="${k}" aria-label="藍圖 ${k+1}">${k+1}</button>`).join('')}
+$('trs').onclick=e=>{const b=e.target.closest('[data-rt]');if(!b)return;S.rsel[S.hero]=+b.dataset.rt;TV.sel=-1;act(rRoutes)()};

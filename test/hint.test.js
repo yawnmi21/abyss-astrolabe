@@ -32,6 +32,17 @@ describe('點核心', () => {
     fill(); TV.x = TV.y = 0; TV.z = 0.2; tap(1); expect(TV.sel).toBe(-1); expect(TV.z).toBeGreaterThan(0.4); tap(6); expect(TV.sel).toBe(6); expect($('iup').disabled).toBe(false); tap(1); expect(TV.sel).toBe(1); expect($('iup')).toBeNull();
   });
 });
+describe('三張藍圖', () => {
+  const pick = k => { document.querySelector(`[data-rt="${k}"]`).click(); drawTree(); };
+  it('空藍圖從核心重新規劃，不會接在已點亮的天賦上；換過去才退點', () => {
+    fill(); drawTree(); const a = [...lit('lamp')], far = N.find(n => n.t === 'note' && n.r === 1 && !a.includes(n.id) && !a.some(i => N[i].s === n.s)); expect($('trs').textContent).toBe('藍圖123');
+    open(a[0]); pick(1); expect(TV.sel).toBe(-1); expect($('tact').textContent).toMatch(/藍圖 2 · 未規劃/);
+    open(far.id); expect($('tlit')).toBeNull(); expect(box()).toContain('需更換藍圖'); $('tadd').click(); drawTree(); [...$('tact').querySelectorAll('button')].find(b => b.dataset.a === 'plan').click(); drawTree();
+    const r = S.routes.lamp[1]; expect(r).toContain(far.id); expect(r.length).toBeLessThan(a.length); expect(lit('lamp')).toEqual(a); expect($('tact').textContent).toMatch(/更換藍圖/);
+    [...$('tact').querySelectorAll('button')].find(b => b.dataset.a === 'swap').click(); expect([...lit('lamp')].sort()).toEqual([...r].sort());
+    pick(0); expect(S.routes.lamp[0]).toEqual(expect.arrayContaining(a)); S.rsel = {};
+  });
+});
 describe('還沒開放的本命節點', () => {
   it('等級不到：只寫開放條件，不寫名字與效果；到了就正常顯示', () => {
     S.hxp.lamp = 0; const a = N.find(n => n.hk === 'a'), w = N.find(n => n.hk === 'w'); open(a.id); expect(box()).toBe('未開放英雄 Lv 5 開放關閉'); open(w.id); expect(box()).toBe('未開放歸墟第 25 層開放關閉');
