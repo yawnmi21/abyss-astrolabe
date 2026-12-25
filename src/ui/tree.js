@@ -19,7 +19,7 @@ import { $, artImg, ask, showOn } from '../util.js';
 
 // ================= 天賦樹畫面 =================
 export const tc=$('tc'),tx=tc.getContext('2d');
-export const TV={x:0,y:0,z:0.2,sel:-1,q:'',tag:'',goals:[],pv:[],gk:'',rt:'all'};treeDirty=true;
+export const TV={x:0,y:0,z:0.2,sel:-1,q:'',tag:'',goals:[],pv:[],gk:'',rt:'all',hp:null};treeDirty=true;
 export const curAlloc=()=>new Set([0,...lit(S.hero)]);
 // 藍圖的範圍：核心＋藍圖上的節點；已點亮的都在藍圖裡時，點亮就不用先換藍圖
 const plan=()=>new Set([0,...route()]),inPlan=()=>{const p=plan();return lit(S.hero).every(i=>p.has(i))};
@@ -155,6 +155,9 @@ function rAct(){
 }
 // 外環（需星圖擴展）與蟲洞（需星圖擴展 3 級）未開放前看不到內容
 export const lockedN=n=>n.r>ringCap()||(n.t==='worm'&&!mapDone(4));
+// 孔裡目前的效果；選了別顆就並排列出換上後的效果
+const sel=id=>TV.hp&&TV.hp[0]===id?TV.hp[1]:'';
+const swapBox=(id,c,t)=>{const k=sel(id),row=(l,x)=>`<div class="ty" style="margin-top:8px">${l}<b>${t(x)[0]}</b>　${t(x)[1]}</div>`;return!c?'':!k?row('',c):`${row('目前　',c)}<div style="color:#fff">${row('換上　',k)}</div><div class="bt"><button class="btn s p" id="hin">換上</button></div>`};
 export function tInfo(){
  const el=$('tinfo');const n=N[TV.sel];if(!n){el.style.display='none';return}
  const close=()=>{TV.sel=-1;treeDirty=true;tInfo()};
@@ -181,7 +184,7 @@ export function tInfo(){
   extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入質變</div><div class="bt">${own.map(k=>{const on=ms[n.id]===k,else1=!on&&Object.values(ms).includes(k);return`<button class="btn s${on?' p':''}" data-mu="${k}" ${else1?'disabled':''}>${MUT[k][0]}</button>`}).join('')}${ms[n.id]?'<button class="btn s" data-mu="">拔除</button>':''}</div>`}
  // 輔星孔：插一個已解鎖的輔助
  if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(u=>unl(u)&&holeOk(n.s,u)),tg=['all',...HOLE[n.s].filter(t=>own.some(u=>supTags(u).includes(t)))],cur=tg.includes(TV.rt)?TV.rt:'all';
-  extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助 · 效果 ${resPct()}%</div><div class="chips" style="margin-top:8px;padding-bottom:2px">${tg.map(t=>`<button data-rt="${t}" class="${cur===t?'on':''}">${TN[t]}</button>`).join('')}</div><div class="bt">${own.filter(u=>cur==='all'||supTags(u).includes(cur)).map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`;const u=rk[n.id];if(u)extra+=`<div class="ty" style="margin-top:8px">${SU[u].nm}：${fx(supTxt(u,1,resPct()/100))}</div>`}
+  extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助 · 效果 ${resPct()}%</div>${swapBox(n.id,rk[n.id],u=>[SU[u].nm,fx(supTxt(u,1,resPct()/100))])}<div class="chips" style="margin-top:8px;padding-bottom:2px">${tg.map(t=>`<button data-rt="${t}" class="${cur===t?'on':''}">${TN[t]}</button>`).join('')}</div><div class="bt">${own.filter(u=>cur==='all'||supTags(u).includes(cur)).map(u=>{const on=(sel(n.id)||rk[n.id])===u,else1=!on&&rk[n.id]!==u&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`;}
  // 英雄印記
  if(canImp(n,h)||ist){const on=lit(h).includes(n.id),left=impCap(h)-impUsed(h),cap=impCap(h),cost=impCost(ist+1);
   // 下一星會變的數值；整數的要累積幾星才會變，就寫到會變的那一星
@@ -192,22 +195,25 @@ export function tInfo(){
   extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">印記 ${n.hk?ist:`${ist}/${impMax(n,h)}`} · 可用 ${left}/${cap}<br><span style="color:#c7c7cc">${sub}</span></div><div class="bt">${next&&on?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>強化 · 印記 −${cost}</button>`:''}${ist?`<button class="btn s" id="idn">收回 · 印記 +${impCost(ist)}</button>`:''}</div>`}
  // 星核孔：插入星核
  if(n.t==='glyph'){const gs=S.gsock[h]||{},own=Object.keys(S.glyphs).filter(g=>S.glyphs[g]>0);
-  extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核</div><div class="bt">${own.map(g=>{const on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''}>${GLYPH[g].nm} Lv ${S.glyphs[g]}</button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>${gs[n.id]?`<div class="ty" style="margin-top:8px">${nb(glyphText(gs[n.id],S.glyphs[gs[n.id]]))}</div>`:''}`:`<div class="ty" style="margin-top:8px">尚無星核 · 於星核頁鑄造</div>`}
+  extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核</div>${swapBox(n.id,gs[n.id],g=>[GLYPH[g].nm,nb(glyphText(g,S.glyphs[g]))])}<div class="bt">${own.map(g=>{const on=(sel(n.id)||gs[n.id])===g,else1=!on&&gs[n.id]!==g&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''}>${GLYPH[g].nm} Lv ${S.glyphs[g]}</button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">尚無星核 · 於星核頁鑄造</div>`}
  // 星輝階：這一色目前到哪一階
  if(n.t==='small'||n.t==='root'){const c=n.t==='small'?lumSel(n,h):SECAFF[n.s],v=lumOf(al,h)[c];extra+=`<div class="ty" style="margin-top:8px"><span style="color:${AFF[c].c}">${AFF[c].n}星輝 ${v}</span></div>`+LUMT.map((t,j)=>`<div class="ty" style="${v>=t?'color:#fff':''}">${t} 點：${LUMB[c][j].map(([k,x])=>descStat(k,x)).join('・')}</div>`).join('')}
  el.style.display='block';
  el.innerHTML=`<h4 style="color:${kAlt(n,h)?'#bf5af2':col}">${nmOf(n,h)}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+' · 第 '+n.r+' 環':n.hr!=null?` · ${DOMAIN[h][n.hr].nm} · ${HKN[n.hk]}`:''} · ${st}</div>${n.t==='key'||n.hk==='f'||n.hk==='w'?flv(nmOf(n,h)):''}${n.t==='small'?'':`<ul>${ndesc(n,h).map(s=>`<li>${fx(s)}</li>`).join('')||'<li>起點</li>'}</ul>`}${n.cl!=null?(()=>{const c=CL[n.cl],k=c.m.filter(i=>al.has(i)).length,f=clOf(c,al);return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${f===1?' · 已完成':f?' · 一半效果':''}</div><div class="ty">點滿：${c.st.map(([a,b])=>descStat(a,b*clMul(a),b)).join('・')}・${AFF[c.af].n}星輝 +${c.av}</div>`})():''}${extra}<div class="bt">${acts}<button class="btn s" id="tx">關閉</button></div>`;
  const live=act(()=>{});
+ // 孔：先選，看過差異再插入；沒插東西時直接插
+ const pickIn=(all,k)=>{const o=all[h]||(all[h]={}),c=o[n.id];TV.hp=null;if(!k)delete o[n.id];else if(!c)o[n.id]=k;else if(c!==k){TV.hp=[n.id,k];tInfo();return}live()};
  el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{const m=S.mast[h]||(S.mast[h]={}),i=+b.dataset.op,v0=JSON.stringify(optsOf(n,h)),old=m[n.id],oc=optCost(h,n.id);
   if(n.t==='mast'&&ist>=2){let v=optsOf(n,h).map(o=>n.opts.indexOf(o));v=v.includes(i)?v.filter(x=>x!==i):[...v,i].slice(-2);m[n.id]=v.length?v:[i]}else m[n.id]=i;
   if(JSON.stringify(optsOf(n,h))!==v0){if(S.dust<oc){m[n.id]=old;return}S.dust-=oc}live()});
  el.querySelectorAll('[data-ka]').forEach(b=>b.onclick=()=>{const o=(S.kalt||(S.kalt={}))[h]||(S.kalt[h]={});if(b.dataset.ka==='1')o[n.id]=1;else delete o[n.id];live()});
  el.querySelectorAll('[data-mu]').forEach(b=>b.onclick=()=>{const ms=S.msock[h]||(S.msock[h]={});if(b.dataset.mu)ms[n.id]=b.dataset.mu;else delete ms[n.id];live()});
  showOn(el);el.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{TV.rt=b.dataset.rt;tInfo()});
- el.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const rk=S.rsock[h]||(S.rsock[h]={});if(b.dataset.rs)rk[n.id]=b.dataset.rs;else delete rk[n.id];live()});
+ el.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>pickIn(S.rsock,b.dataset.rs));
  if($('iup'))$('iup').onclick=()=>{if(!impOk(h,n.id))return;const o=imp(h);o[n.id]=(o[n.id]||0)+1;live()};
  if($('idn'))$('idn').onclick=()=>{const o=imp(h);if(o[n.id]<=1)delete o[n.id];else o[n.id]--;live()};
- el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{const gs=S.gsock[h]||(S.gsock[h]={});if(b.dataset.gl)gs[n.id]=b.dataset.gl;else delete gs[n.id];live()});
+ el.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>pickIn(S.gsock,b.dataset.gl));
+ if($('hin'))$('hin').onclick=()=>{const o=n.t==='res'?S.rsock:S.gsock;(o[h]||(o[h]={}))[n.id]=TV.hp[1];TV.hp=null;live()};
  if($('tlit'))$('tlit').onclick=act(()=>lightTo(n.id));
  if($('trf'))$('trf').onclick=act(()=>refund(n.id));
  if($('tadd'))$('tadd').onclick=()=>{const g=goals();setGoals(g.includes(n.id)?g.filter(i=>i!==n.id):[...g,n.id]);close()};
@@ -216,8 +222,8 @@ export function tInfo(){
  $('tx').onclick=close;
 }
 // 升級後會變的部分
-export function glyphNext(g,lv){const G1=GLYPH[g],r=glyphR(lv+1),b=G1.base;
- return[b&&descStat(b[0],b[1]+b[2]*lv,b[1]),G1.hole&&`一般天賦效果 ×${holeMul(lv+1).toFixed(2)}`,r>glyphR(lv)&&`半徑 ${r}`].filter(Boolean).join('・')}
+export function glyphNext(g,lv,n=1){const G1=GLYPH[g],r=glyphR(lv+n),b=G1.base;
+ return[b&&descStat(b[0],b[1]+b[2]*(lv+n-1),b[1]),G1.hole&&`一般天賦效果 ×${holeMul(lv+n).toFixed(2)}`,r>glyphR(lv)&&`半徑 ${r}`].filter(Boolean).join('・')}
 export function glyphText(g,lv){const G1=GLYPH[g];if(G1.hole)return`半徑 ${glyphR(lv)} 內：一般天賦效果 ×${holeMul(lv).toFixed(2)}${plus(num(holeMul(lv)),num(holeMul(1)))}`;
  const cn=G1.c<0?'':AFF[G1.c].n;
  return[G1.base&&descStat(G1.base[0],G1.base[1]+G1.base[2]*(lv-1),G1.base[1]),G1.per&&`半徑 ${glyphR(lv)} 每顆${cn}星：${descStat(G1.per[0],G1.per[1])}`,G1.thr&&`滿 ${G1.thr[0]} 點：${G1.thr[1].map(([k,v])=>descStat(k,v)).join('・')}`].filter(Boolean).join('・')}

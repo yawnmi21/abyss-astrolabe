@@ -18,7 +18,7 @@ describe('平衡', () => {
     // 鏡像分身只會複製別的技能，單獨測沒有意義（d4.test 會搭冰環測）
     // 不單獨比的：鏡像分身只複製別的技能；觸發技能要有別的技能或受傷才會出手；衰弱詛咒、凋零印記是削弱型（d6.test 搭配測）
     const solo = ['mirror', 'deathburst', 'critbolt', 'combo', 'weak', 'mark'], hurt = ['counter', 'frostarmor', 'vengeance'];
-    const r = Object.keys(SK).filter(id => !solo.includes(id)).map(id => Object.assign(skillTest(id), { id }));
+    const r = Object.keys(SK).filter(id => !solo.includes(id)).map(id => { const l = [0, 1, 2].map(() => skillTest(id)), m = k => l.reduce((a, x) => a + x[k], 0) / 3; return { id, clear: m('clear'), boss: m('boss') }; }); // 單次誤差約 ±10%，取三次平均
     const c = r.map(x => x.clear);
     expect(Math.max(...c) / Math.min(...c)).toBeLessThan(3);
     expect(Math.max(...r.filter(x => !hurt.includes(x.id)).map(x => x.boss))).toBeLessThan(35);

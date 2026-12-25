@@ -8,7 +8,7 @@ import { talPts } from '../talent.js';
 import { HE, PT_LV, SK } from '../skills.js';
 import { TAGN, fx } from '../text.js';
 import { showOv } from './run.js';
-import { QDUST, QUEST, qDone, qv } from '../feats.js';
+import { QDEEP, QDEEP_DUST, QDUST, QUEST, qDone, qv } from '../feats.js';
 import { $, ask, ico } from '../util.js';
 
 // ================= 英雄畫面 =================
@@ -23,7 +23,7 @@ function stats(k){const li=lvInfo(k),tt=topTier(k),n=mc(k).slice(1).filter(x=>x>
 // 三條星路與各自的宿命；宿命開放前不寫名字，已經點了的那條亮起來
 const paths=k=>{const op=hlv(k)>=DLV.f,f=lit(k).map(i=>N[i]).find(n=>n.hk==='f');return`<div class="hpa"><small>宿命 · ${op?'':`Lv ${DLV.f} 開放 · `}三選一</small>${DOMAIN[k].map((r,i)=>`<div class="${f&&f.hr===i?'on':''}"><i></i>${r.nm}${op?`<b>${r.f[0]}</b>`:''}</div>`).join('')}</div>`};
 // 任務：全部做完開放這位英雄的星誌
-const quests=k=>`<div class="box hinf hq" style="--hc:${HE[k].c}"><h3>任務 ${qDone(k)}/${QUEST[k].length}<span>每項星塵 ${QDUST} · 全部完成開放星誌</span></h3>${QUEST[k].map(([d,key,n])=>{const v=Math.min(qv(k,key),n);return`<div class="qr ${v>=n?'ok':''}"><span>${d}</span><b>${v>=n?'完成':`${v}/${n}`}</b></div>`}).join('')}</div>`;
+const quests=k=>{const all=qDone(k)===QUEST[k].length,L=all?QDEEP:QUEST[k];return`<div class="box hinf hq" style="--hc:${HE[k].c}"><h3>任務${all?' · 深處':''} ${L.filter(q=>qv(k,q[1])>=q[2]).length}/${L.length}<span>每項星塵 ${all?QDEEP_DUST:`${QDUST} · 全部完成開放星誌`}</span></h3>${L.map(([d,key,n])=>{const v=Math.min(qv(k,key),n);return`<div class="qr ${v>=n?'ok':''}"><span>${d}</span><b>${v>=n?'完成':`${v}/${n}`}</b></div>`}).join('')}</div>`};
 export function rHero(){
  const k=see||S.hero,h=HE[k],own=hown(k),[m,cost]=h.un||[],ok=own||mapDone(m),pay=ok&&S.shards>=cost;
  const go=own?`<button class="btn go" data-hero="${k}" ${S.hero===k?'disabled':''}>${S.hero===k?'使用中':'選擇'}</button>`:`<button class="btn go" data-buy="${k}" ${pay?'':'disabled'}>${ok?`帶回 · ${cost.toLocaleString()} 碎片`:`先通關${MAPS[m].nm}`}</button>`;

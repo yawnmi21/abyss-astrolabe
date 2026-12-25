@@ -40,6 +40,7 @@ it.skipIf(!ENV.ZS)('skills', () => {
 }, 1800000);
 import { player, sim } from './sim.js';
 import { HE, SU, fits } from '../src/skills.js';
+import { STARF } from '../src/reso.js';
 // 站位只看英雄專屬技能是不是近戰；都用提燈人、只換站位，排除英雄自帶的加成
 const stand = h => { HE.lamp.sig = h === 'near' ? 'slash' : 'homing'; return h === 'near' || h === 'away' ? 'lamp' : h; };
 it.skipIf(!ENV.ZU)('supports', () => {
@@ -66,6 +67,8 @@ export const TYPE = {
   minion: ['skel', 'totem', 'turret', 'ballista', 'fireelem', 'golem', 'wisps', 'wolves', 'spider'],
   ground: ['rain', 'poison', 'meteor', 'spike', 'cloud', 'blackhole', 'beam', 'stormaura', 'rot'],
 };
+// 新技能還沒列進來的，照標籤歸類
+for (const k of SKK) if (!Object.values(TYPE).flat().includes(k) && !SK[k].pas && !['deathburst', 'critbolt', 'combo', 'mirror', 'mark', 'weak'].includes(k)) { const t = SK[k].tags, has = (...x) => x.some(y => t.includes(y)); TYPE[has('ring', 'orbit', 'aura') ? 'melee' : has('minion') ? 'minion' : has('proj', 'chain') ? 'far' : 'ground'].push(k); }
 // 倍率檔：{技能:[傷害, 首領]}
 const B0 = Object.fromEntries(SKK.map(k => [k, SK[k].base])), K0 = Object.fromEntries(SKK.map(k => [k, SK[k].bk || 1]));
 const setM = (k, m, b) => { SK[k].base = B0[k] * m; SK[k].bk = K0[k] * b; };
@@ -102,7 +105,8 @@ it.skipIf(!ENV.ZH)('heroes hurt', () => {
 // 試算：每個技能要乘多少，才會到「類型 × 稀有度」的目標。KT 例如 melee:1.2,far:0.9,minion:1,ground:1；VUL 是每個近戰技能多受的傷害 %
 const W = { few: 0.25, mid: 0.25, many: 0.15 }, KR = { c: 1, r: 1.15, l: 1.35 }, NOBOSS = [], TRG = ['deathburst', 'critbolt', 'combo', 'mirror'];
 it.skipIf(!ENV.ZK)('solve', () => {
-  const [i, n] = ENV.ZK.split('/').map(Number), KT = Object.fromEntries(ENV.KT.split(',').map(x => x.split(':')).map(([a, b]) => [a, +b])), M = JSON.parse(fs.readFileSync(ENV.MED, 'utf8')), out = {}, base = {};
+  const [i, n] = ENV.ZK.split('/').map(Number), KT = Object.fromEntries(ENV.KT.split(',').map(x => x.split(':')).map(([a, b]) => [a, +b])), M = ENV.MED ? JSON.parse(fs.readFileSync(ENV.MED, 'utf8')) : { few: 0.093, mid: 0.269, many: 0.278, boss: 0.356 }, // 沒給就用 2026-12-24 的中位數當 1
+     out = {}, base = {};
   const ty = id => Object.keys(TYPE).find(t => TYPE[t].includes(id)) || 'ground', all = [...Object.values(TYPE).flat(), ...TRG, 'mark', 'weak'];
   const B = (h, e, nr) => base[h + e + nr] ||= [0, 1, 2, 3].reduce((a) => a + run(null, { hero: h, sec: 60, noRef: nr, ...EV[e] }).refs, 0) / 4;
   for (const id of all.filter((_, j) => j % n === i)) {
@@ -122,4 +126,25 @@ it.skipIf(!ENV.ZW)('real win', () => {
   const HIGH = { meta: { dmg: 20, hp: 20, xp: 5, tsm: 10, tcl: 10, res: 10 }, glyphs: { blaze: 8, hole: 8, gale: 8, umbra: 8, prism: 8, abyss: 8 }, full: true }, o = [];
   for (let i = 0; i < +(ENV.N || 12); i++) { const p = player(0), q = sim(ENV.ZW, 1200, { ...HIGH, map: 5, tier: 10, hand: p, fate: i % 3 }); o.push(q.win ? 1 : 0); }
   fs.writeFileSync(ENV.OUT, `${ENV.ZW} ${[0, 1, 2].map(f => o.filter((_, i) => i % 3 === f).reduce((a, b) => a + b, 0)).join(' ')} ${o.length / 3}`);
+}, 3000000);
+// ---- 以下由 test/bal.mjs（npm run bal）呼叫 ----
+// 輔助：各挑 4 個能插的主技能，量 1 星與 3 星的傷害倍率
+it.skipIf(!ENV.CS)('check supports', () => {
+  const [i, n] = ENV.CS.split('/').map(Number), out = {}, base = {}, skip = [...REF, 'mirror', 'deathburst', 'critbolt', 'combo'], E2 = { mid: { L: 7 }, boss: { L: 5, boss: 1 } };
+  const go = (id, sup, c) => { const v = [0, 0]; for (let k = 0; k < c; k++) Object.values(E2).forEach((e, j) => { const r = run(id, { hero: 'lamp', sec: 45, sup, ...e }); v[j] += r.me / r.refs / c; }); return v; };
+  for (const u of SUK.filter((_, j) => j % n === i)) { const F = SKK.filter(k => fits(u, k) && !SK[k].pas && !skip.includes(k)), ids = [...new Set([0, 1, 2, 3].map(k => F[Math.floor((k + 0.5) * F.length / 4)]))].filter(Boolean); if (!ids.length) continue;
+    const gm = [1, 2].map(f => { let p = 0; for (const id of ids) { const b = base[id] ||= go(id, [], 3); STARF[1] = f; const r = go(id, [u], 1); STARF[1] = 1; p += 0.65 * Math.log(Math.max(1e-3, r[0] / b[0])) + 0.35 * Math.log(Math.max(1e-3, r[1] / Math.max(1e-6, b[1]))); } return Math.exp(p / ids.length); });
+    out[u] = gm; }
+  fs.writeFileSync(ENV.OUT, JSON.stringify(out));
+}, 3000000);
+// 整局：通關率約一半的養成。每位英雄走遍八個扇區，輪流換宿命、換層選項；一半只湊共鳴，一半挑配合扇區的寶石
+const FIT = ['ring', 'proj', 'area', 'curse', 'minion', 'aura', 'area', 'crit'];
+it.skipIf(!ENV.CG)('check games', () => {
+  const [i, n, N] = ENV.CG.split('/').map(Number), out = {}, home = Object.fromEntries(Object.keys(HE).map(h => [h, HE[h].sec])), jobs = [];
+  for (let k = 0; k < N; k++) for (let s = 0; s < 8; s++) for (const h in HE) jobs.push([h, s, k]);
+  for (let q = 0; q < 97 * i; q++) Math.random();
+  for (const [h, s, k] of jobs.filter((_, j) => j % n === i)) { HE[h].sec = s; const f = (s + k) % 3;
+    const r = sim(h, 1200, { meta: { dmg: 10, hp: 10, xp: 5, tsm: 10, tcl: 10, res: 10 }, glyphs: { blaze: 1, hole: 1, gale: 1, umbra: 1, prism: 1, abyss: 1 }, full: true, map: 5, tier: 10, hand: player(f, k % 2 ? FIT[s] : 'reso'), fate: f });
+    const o = out[h + s] ||= [0, 0]; o[0] += r.win ? 1 : 0; o[1]++; HE[h].sec = home[h]; }
+  fs.writeFileSync(ENV.OUT, JSON.stringify(out));
 }, 3000000);

@@ -7,7 +7,7 @@ import { storyAdd } from './story.js';
 // ================= 存檔 =================
 export const SAVE='abyss-astro-p1';
 S=(()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}})()||{};
-S=Object.assign({hero:'lamp',route:{},unl:[],fav:[],shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},mk:{},set:{},hxp:{},startD:{},runs:0,spd:1,dust:0,meta:{},pact:[],refine:{},mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0,tal:{},frs:{},ct:{},cx:{},hq:{},fg:[],autoP:false},S);
+S=Object.assign({hero:'lamp',route:{},unl:[],fav:[],shards:0,seal:{},load:[{id:'',slot:2},{id:'',slot:3}],best:{},mk:{},set:{},hxp:{},startD:{},runs:0,spd:1,dust:0,meta:{},pact:[],refine:{},mast:{},gsock:{},glyphs:{},mc:{},fc:{},pick:{},story:[],sq:[],routes:{},rsel:{},imp:{},rsock:{},gmat:0,tal:{},frs:{},ct:{},cx:{},hq:{},fg:[],run:null,autoP:false},S);
 export const ML=id=>S.meta[id]||0;
 // 星譜：deck(h) 目前選的那副（沒選回傳 null）；收錄的寶石出現率提高，最多收錄 DECK_MAX 個
 export const decks=h=>S.decks[h]||(S.decks[h]=Array.from({length:DECK_N},()=>({sk:[],su:[],xp:0})));
@@ -68,6 +68,10 @@ export const loadSave=j=>{save();swapSave(j)};
 export const hasBak=()=>!!localStorage.getItem(BAK);
 export const undoLoad=()=>{const b=localStorage.getItem(BAK);if(b)loadSave(b)};
 export const save=()=>{if(wiped)return;try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
+// 把一局用過的寶石加進星譜：選中的那副，沒選就用第一副空的。回傳星譜編號，沒地方放是 -1
+export const deckSlot=h=>{const i=S.dk[h]??-1;return i>=0?i:decks(h).findIndex(d=>!d.sk.length&&!d.su.length)};
+export function deckAdd(h,sk,su){const i=deckSlot(h);if(i<0)return -1;const d=decks(h)[i],put=(k,l)=>{for(const x of l)if(!d[k].includes(x)&&d[k].length<DECK_MAX[k])d[k].push(x)};
+ put('sk',sk.filter(x=>unl(x)&&!isSig(x)));put('su',su.filter(unl));S.dk[h]=i;save();return i}
 // 每位英雄可以存 3 條路線
 export const routes=h=>S.routes[h]||(S.routes[h]=[[],[],[]]);
 export const route=()=>routes(S.hero)[S.rsel[S.hero]||0];

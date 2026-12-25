@@ -93,7 +93,7 @@ export function calcP(){
 }
 // 標籤星座的加成：技能每個標籤各算一次
 const tagB=(sl,pre)=>SK[sl.id].tags.reduce((a,t)=>a+(P[pre+t]||0),0);
-export const sockets=sl=>Math.min(6,2+P.socket+(sl?tagB(sl,'tsk_'):0));
+export const sockets=sl=>Math.max(1,Math.min(6,2+P.socket+(sl?tagB(sl,'tsk_'):0))-(G&&G.p_sock?1:0));
 // 第二批輔助：vs_* 是對有某狀態的敵人更多傷害；igm／psm／bdm 是持續傷害倍率
 const VSK=['vs_ch','vs_ig','vs_sh','vs_ps','vs_frz','vs_cu','vs_bd','vs_any','vs_full','igm','psm','bdm','prng','lowm','stl','cfx'];
 const MULK=new Set(['more','cd','near','far','exec','boss','mv',...VSK]),INTK=new Set(['proj','pierce','chain','orb','minion','lv']);
@@ -221,7 +221,7 @@ export function startRun(m,t,mk){
  G.gem=0;G.pn=0;if(!m)for(const i of G.pact=K?K.pact:[...S.pact||[]]){const c=PACT[i];if(!c)continue;G.pn++;if(c[1]in G.mv)G.mv[c[1]]+=c[2];else G['p_'+c[1]]=1;G.rw+=0.25;G.shB=(G.shB||0)+0.25}
  G.slots.push(newSlot(h.sig));
  recalc();
- if(K)useMark(K);
+ if(K)useMark(K);G.mk0=K?mk:0;G.rnW=1;S.run=null;
  G.lvAt[D]=G.lv;
  recalc();G.hp=G.mhp;S.runs++;S.pick[S.hero]=m?{m,t}:{m:6,t:0};save();
  $('ov').style.display='none';$('v-run').classList.remove('ovon');
@@ -234,14 +234,17 @@ export const BIOME=[['歸墟外環','#0a0614'],['沉星之海','#060a18'],['碎�
 export const biome=L=>BIOME[Math.max(0,L-1)%BIOME.length];
 // 目前場地的名稱與背景色：地圖模式用地圖，無盡模式每層換地貌
 export const zone=()=>G&&G.m?[MAPS[G.m].nm,MAPS[G.m].bg]:biome(G?G.L:1);
+// 第三個選項每次換層輪替：聽潮、熄燈（沒有詞綴，本局星塵 −15%）、添油（詞綴 ×2，全部主技能 +1 級）
+export const ALT3=[['聽潮',m=>m,'遇見一場奇遇'],['熄燈',()=>'沒有詞綴','本局星塵 −15%'],['添油',m=>m+' ×2','全部主技能 +1 級']];
 // 換層時三選一：守燈（詞綴 ×1，星屑 +5）、逐暗（詞綴 ×2，本局星塵 +30%、碎片 +20%）、聽潮（詞綴 ×1，遇見一場奇遇）；選之前戰鬥暫停
-export function offerMod(){G.offer={i:Math.floor(R()*MODS.length)};if(handsOff())pickMod(false);else drawOffer()}
+export function offerMod(){G.offer={i:Math.floor(R()*MODS.length),a:Math.floor(R()*3)};if(handsOff())pickMod(false);else drawOffer()}
 // 不用手選：模擬測試，或已通關的關卡開了自動選擇
 export const autoOK=()=>!!G&&(G.m?mc(S.hero)[G.m]>=G.T:G.L<abBest(S.hero));
 export const handsOff=()=>G.silent||!hooks.drawSk||S.autoP&&autoOK();
 // 有選項要選時暫停
 export const waiting=()=>!!G&&!!(G.sko||G.offer||G.enc||G.pz);
-export function pickMod(k){const o=G.offer;if(!o)return;k=+k;G.offer=null;const t=addMod(o.i,k===1?2:1);if(k===1){G.rw+=0.3;G.shB+=0.2}else if(!k)G.xs+=5;tick(`詞綴 ${t}`,k===1?'#ff9f0a':'#ff6482');recalc();if(k===2)meet();drawOffer()}
+export function pickMod(k){const o=G.offer;if(!o)return;k=+k;G.offer=null;if(k===2&&o.a===1){G.rw=Math.max(0.4,G.rw-0.15);tick('熄燈','#5ac8fa');recalc();drawOffer();return}
+ const t=addMod(o.i,k===1||k===2&&o.a===2?2:1);if(k===2&&o.a===2)for(const s of G.slots)s.lv=Math.min(40,s.lv+1);if(k===1){G.rw+=0.3;G.shB+=0.2}else if(!k)G.xs+=5;tick(`詞綴 ${t}`,k===1?'#ff9f0a':'#ff6482');recalc();if(k===2&&!o.a)meet();drawOffer()}
 // ---- 奇遇 ----
 export const ENC={
  ship:['沉船商人','用星屑買寶石'],
@@ -258,8 +261,8 @@ export function buyGem(i){const e=G.enc,c=e&&e.o&&e.o[i];if(!c)return false;cons
  e.o=e.o.filter(x=>x.k==='su'?supTo(x.id):G.slots.length<G.slotN||G.slots.some(s=>s.id===x.id)||swapSlot());if(!e.o.length)leaveEnc();else if(hooks.drawSk)hooks.drawSk();return true}
 export function bleed(j){const t=G.enc&&G.enc.k==='altar'&&starable()[j];if(!t)return false;const[s,u]=t,a=starOf(s,u);while(starOf(s,u)===a)addCopy(s,u);G.alt=(G.alt||1)*0.85;recalc();tick(`${SU[u].nm} ${'★'.repeat(starOf(s,u))}`,'#ffd60a');leaveEnc();return true}
 export function openBox(){if(!G.enc||G.enc.k!=='box')return false;G.box=4;for(let j=0;j<4;j++)spawn('elite').bx=1;leaveEnc();return true}
-export function drawOffer(){const el=$('offer');const o=G&&G.offer;if(!o||G.silent||G.sko||G.enc){el.style.display='none';return}const m=MODS[o.i];
- el.style.display='block';el.innerHTML=`<div class="oh"><b>深淵詞綴</b></div><div class="oc"><button data-k="0"><b>守燈</b>${flv('守燈')}${m[0]}<small>星屑 +5</small></button><button data-k="1" class="rk"><b>逐暗</b>${flv('逐暗')}${m[0]} ×2<small>星塵 +30% · 碎片 +20%</small></button><button data-k="2" class="td"><b>聽潮</b>${flv('聽潮')}${m[0]}<small>遇見一場奇遇</small></button></div>`;
+export function drawOffer(){const el=$('offer');const o=G&&G.offer;if(!o||G.silent||G.sko||G.enc){el.style.display='none';return}const m=MODS[o.i],x=ALT3[o.a||0];
+ el.style.display='block';el.innerHTML=`<div class="oh"><b>深淵詞綴</b></div><div class="oc"><button data-k="0"><b>守燈</b>${flv('守燈')}${m[0]}<small>星屑 +5</small></button><button data-k="1" class="rk"><b>逐暗</b>${flv('逐暗')}${m[0]} ×2<small>星塵 +30% · 碎片 +20%</small></button><button data-k="2" class="td"><b>${x[0]}</b>${flv(x[0])}${x[1](m[0])}<small>${x[2]}</small></button></div>`;
  el.querySelectorAll('button').forEach(b=>b.onclick=()=>pickMod(b.dataset.k))}
 export const TQ=[];
 export function toast(s,c,small){if(G&&G.silent)return;TQ.push([s,c,small]);if(TQ.length>4)TQ.splice(0,TQ.length-4)}
@@ -450,7 +453,7 @@ export function nextLayer(){
  const g=G;g.L++;g.lt=0;g.bossUp=0;if(g.m===0){if(g.L>=30)for(const k of ABU)unlock(k,(SK[k]||SU[k]).nm);if(g.L%5===0&&g.L>=20&&g.L<=40)storyAdd('a'+g.L)}if(P.ksa5||g.p_noheal){g.hp=g.mhp;g.hpRef=1}g.lvAt[g.L]=g.lv;if(!g.m&&(g.L-1)%MARK===0){saveMark();g.mkW=1;g.mkd=g.L-1}g.dice=R()*1.5;g.dtg=Math.floor(R()*60);
  g.dust+=Math.round((2+g.L)*g.rw*(g.m?1+0.6*(g.m-1):1));
  if(g.offer)pickMod(false);g.trans=1.4;
- toast(g.m?`${MAPS[g.m].nm} ${g.L-MAPS[g.m].L0+1}/${MAPS[g.m].n}`:`歸墟之下 · 第 ${g.L} 層 · ${biome(g.L)[0]}`,'#bf5af2');offerMod();recalc();if(P.dice_tag)tick('本層加成 → '+SK[g.slots[g.dtg%g.slots.length].id].nm,'#ffa95c');
+ toast(g.m?`${MAPS[g.m].nm} ${g.L-MAPS[g.m].L0+1}/${MAPS[g.m].n}`:`歸墟之下 · 第 ${g.L} 層 · ${biome(g.L)[0]}`,'#bf5af2');offerMod();recalc();saveRun();g.rnW=1;if(P.dice_tag)tick('本層加成 → '+SK[g.slots[g.dtg%g.slots.length].id].nm,'#ffa95c');
 }
 export function burst(x,y,c,n){if(G.silent||n<=5&&!opt('fx'))return;if(G.Pt.length>350)n=Math.min(n,1);for(let i=0;i<n;i++){const a=R()*6.28,s=40+R()*120;G.Pt.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,l:0.4+R()*0.3,c})}}
 
@@ -529,12 +532,23 @@ function saveMark(){const o={};for(const k of KEEP)if(G[k]!==undefined)o[k]=G[k]
 function useMark(K){const c=JSON.parse(JSON.stringify(K));Object.assign(G,c.g);G.ban=new Set(c.ban);G.t0=c.t;
  G.slots=c.sl.filter(s=>SK[s.id]).map(s=>({...newSlot(s.id),...s,evo:s.evo&&EVO[s.id]?1:0,sup:s.sup.filter(u=>SU[u])}));G.ev=G.slots.filter(s=>s.evo).map(s=>s.id);
  recalc();for(const s of G.slots)s.sup.length=Math.min(s.sup.length,sockets(s));for(let j=0;j<(G.box||0);j++)spawn('elite').bx=1}
+// ---- 中途存檔：每層開始記下整局（含獎勵），關掉頁面後可以從這一層的開頭繼續；結束時清掉，不會重複領 ----
+const RUNK=[...KEEP,'L','kills','shards','dust','gmat','bossKill','newUnl','ds','di','bks','cz','lvAt','d0','dl','hp','met','nBurn','mBst','nMare','mkd','vk','cheated','otp','oic'];
+function saveRun(){if(G.silent)return;const g=G,o={};for(const k of RUNK)if(g[k]!==undefined)o[k]=g[k];
+ S.run=JSON.parse(JSON.stringify({h:S.hero,m:g.m,T:g.T,mk:g.mk0,dk:g.dki,pact:g.pact||[],rt:g.t,t:g.t0||0,of:g.offer,oq:[...g.sko?[g.sko.src]:[],...g.oq],g:o,ban:[...g.ban],
+  sl:g.slots.map(s=>({id:s.id,lv:s.lv,evo:s.evo,sup:s.sup,cp:s.cp,kc:s.kc}))}));save()}
+export function resumeRun(quit){const r=S.run;if(!r)return;S.hero=r.h;
+ // 契約與星譜用出發當時的，開局後還原成現在的選擇
+ const pk=S.pact,dk=S.dk[r.h];S.pact=r.pact;S.dk[r.h]=r.dk;startRun(r.m,r.T,r.mk);S.pact=pk;S.dk[r.h]=dk;S.runs--;
+ useMark(r);G.t=r.rt;G.hp=Math.min(G.mhp,r.g.hp);
+ if(quit){G.quit=1;endRun();return}
+ G.oq=r.oq;S.run=r;save();nextOffer();if(r.of){G.offer=r.of;if(handsOff())pickMod(false);else drawOffer()}}
 export function nextOffer(){while(!G.sko&&!G.enc&&G.oq.length){const src=G.oq.shift(),o=makeCards(src);if(o.length)G.sko={o,src}}if(hooks.drawSk)hooks.drawSk();drawOffer()}
 export function pickSk(i){const s=G.sko;if(!s||!s.o[i])return;G.sko=null;sfx('pick');takeCard(s.o[i]);nextOffer()}
 // 重抽：每局免費 2 次，之後花星屑；封掉：這局不再出現，換一張新的
 export const freeRR=()=>FREE_RR+P.free_rr;
 export const rrCost=()=>G.rr<freeRR()?0:RR_COST[Math.min(G.rr-freeRR(),RR_COST.length-1)];
-export function rerollSk(){const s=G.sko,c=rrCost();if(!s||G.xs<c)return;G.xs-=c;G.rr++;s.o=makeCards(s.src);hooks.drawSk()}
+export function rerollSk(){const s=G.sko,c=rrCost();if(!s||G.p_norr||G.xs<c)return;G.xs-=c;G.rr++;s.o=makeCards(s.src);hooks.drawSk()}
 export function banSk(i){const s=G.sko,c=s&&s.o[i];if(!c||c.k==='up'||c.k==='ev'||G.xs<BAN)return;G.xs-=BAN;G.ban.add(c.id);const cur=new Set(s.o.map(o=>o.k+o.id)),n=makeCards(s.src).find(o=>!cur.has(o.k+o.id));if(n)s.o[i]=n;else s.o.splice(i,1);if(!s.o.length){G.sko=null;nextOffer()}else hooks.drawSk()}
 // 把等著選的寶石一次自動選完；開了自動選擇時連詞綴一起
 export function flushOffers(){if(!G||G.dead)return;if(G.sko){const c=G.sko.o;G.sko=null;takeCard(bestCard(c))}while(G.oq.length){const c=makeCards(G.oq.shift());if(c.length)takeCard(bestCard(c))}if(G.offer&&handsOff())pickMod(false);else drawOffer();if(hooks.drawSk)hooks.drawSk()}
@@ -653,7 +667,8 @@ function cast0(sl,i){
  if(sk.pas){const t=nearest(0,0,300);return fireTrig(sl,t?t.x:0,t?t.y:0,t)}
  switch(sl.id){
  // 光環：每次施放就是一次跳動
- case 'fireaura':case 'frostaura':{const r=sk.rad*am*(1+P.aura_r/100);sl.ar=r;let n=0;around(0,0,r,e=>{if(sl.id==='frostaura')e.ch=Math.max(e.ch,0.8);if(sl.id==='fireaura'&&P.mu_fireaura){e.ig=3;e.igd=Math.max(e.igd||0,sk.base*sl.lvm*0.6)}hit(e,sk.base,sl,ef);n++});sanct(ef,n);return n>0}
+ case 'fireaura':case 'frostaura':{const r=sk.rad*am*(1+P.aura_r/100);sl.ar=r;let n=0;around(0,0,r,e=>{if(sl.id==='frostaura')e.ch=Math.max(e.ch,0.8);if(sl.id==='fireaura'&&P.mu_fireaura){e.ig=3;e.igd=Math.max(e.igd||0,sk.base*sl.lvm*0.6)}hit(e,sk.base,sl,ef);if(sl.evo&&sl.id==='frostaura'&&(sl.nc||0)%6===5&&e.k!==2)e.frz=Math.max(e.frz||0,G.t+0.8);n++});
+  if(n&&sl.evo&&(sl.nc||0)%6===5)G.Del.push({x:0,y:0,r:r*1.2,t:0.1,b:sk.base*4,sl,c:sl.id==='frostaura'?'#9fe8ff':'#ff7a45',pz:1});sanct(ef,n);return n>0}
  case 'stormaura':{const r=sk.rad*am*(1+P.aura_r/100);sl.ar=r;const c=[];around(0,0,r,e=>c.push(e));if(!c.length)return false;const n=Math.min(c.length,sk.n0+ef.chain+Math.floor(ef.proj/2));
   for(let j=0;j<n;j++){const e=c.splice(c.reduce((b,o,k)=>o.hp<c[b].hp?k:b,0),1)[0];hit(e,sk.base,sl,ef);if(!G.silent)G.Fx.push({k:'line',pts:[[0,0],[e.x*0.5+(R()-.5)*30,e.y*0.5+(R()-.5)*30],[e.x,e.y]],c:'#ffd60a',t:0,l:0.15})}sanct(ef,n);return true}
  // 詛咒
@@ -676,10 +691,11 @@ function cast0(sl,i){
  case 'meteor':{const e=nearest(0,0,420);if(!e)return false;G.Del.push({x:e.x,y:e.y,r:sk.rad*am,t:0.8,b:sk.base,sl,c:'#ff453a'});
   if(P.mu_meteor)for(let j=0;j<4;j++){const o=G.E[Math.floor(R()*G.E.length)];G.Del.push({x:o.x,y:o.y,r:sk.rad*am*0.6,t:0.8+R()*0.4,b:sk.base*0.35,sl,c:'#ff453a'})}return true}
  case 'boomer':{const t=nearest(0,0,420);if(!t)return false;const n=sk.n0+P.proj+ef.proj,a0=Math.atan2(t.y,t.x),spr=ef.all?6.283*(n-1)/n:Math.min(1.2,0.2*(n-1));
-  for(let j=0;j<n;j++)proj(sl,a0+(n>1?-spr/2+spr*j/(n-1):0),380,0.85,{pr:999,rt:1,bo:1});return true}
+  for(let k=sl.evo?3:1;k--;)for(let j=0;j<n;j++)proj(sl,a0+k*2.094+(n>1?-spr/2+spr*j/(n-1):0),380,0.85,{pr:999,rt:1,bo:1,bm:k?0.6:1});return true}
  case 'spike':{const t=nearest(0,0,380);if(!t)return false;const n=sk.n0+P.proj+ef.proj,d=Math.hypot(t.x,t.y)||1,ux=t.x/d,uy=t.y/d,r=sk.rad*am;
-  for(let j=0;j<n;j++){const s=40+j*r*1.5;G.Del.push({x:ux*s,y:uy*s,r:r*(0.8+0.4*j/n),t:0.08+0.07*j,b:sk.base,sl,c:'#d1d1d6',sp:1})}return true}
+  for(let j=0;j<n;j++){const s=40+j*r*1.5;G.Del.push({x:ux*s,y:uy*s,r:r*(0.8+0.4*j/n),t:0.08+0.07*j,b:sk.base,sl,c:'#d1d1d6',sp:1});if(sl.evo)for(const q of[-0.6,0.6]){const c=Math.cos(q),i=Math.sin(q);G.Del.push({x:(ux*c-uy*i)*s,y:(ux*i+uy*c)*s,r:r*(0.8+0.4*j/n),t:0.08+0.07*j,b:sk.base*0.6,sl,c:'#d1d1d6',sp:1})}}return true}
  case 'cloud':{const r=sk.rad*am;const c=[];around(0,0,280,e=>c.push(e));if(!c.length)return false;const e=c[Math.floor(R()*c.length)];
+  if(sl.evo)G.Del.push({x:e.x,y:e.y,r:r*1.8,t:0.25,b:sk.base*0.5,sl,c:'#ffd60a',pz:1});
   around(e.x,e.y,r,o=>hit(o,sk.base,sl,ef));if(!G.silent){G.Fx.push({k:'line',pts:[[e.x+(R()-.5)*40,e.y-190],[e.x+(R()-.5)*16,e.y-90],[e.x,e.y]],c:'#ffd60a',t:0,l:0.2});G.Fx.push({k:'ring',x:e.x,y:e.y,r,c:'#ffd60a',t:0,l:0.25,f:1})}
   afterBlast(e.x,e.y,r,sk.base,sl);return true}
  // 站著不動時，腳下那塊火會慢慢擴大到 3.5 倍
@@ -741,13 +757,13 @@ function cast0(sl,i){
  return false;
 }
 
-export function step(dt){if(G.mkW){G.mkW=0;saveMark()}
+export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun()}
  const g=G;g.t+=dt;g.lt+=dt;const hp0=g.hp;
  // 歸墟基石：蝕命每秒扣 1% 生命；時之裂隙每 20 秒把生命拉回 5 秒前
  if(P.ksa3)g.hp-=g.mhp*0.01*dt;
  if(P.ksa6){g.hh=g.hh||[];if((g.hhT=(g.hhT||0)+dt)>=1){g.hhT=0;g.hh.push(g.hp/g.mhp);if(g.hh.length>5)g.hh.shift()}if((g.rift=(g.rift||0)+dt)>=20){g.rift=0;const v=g.hh[0]*g.mhp;if(v>g.hp){g.hp=v;if(!g.silent)g.Fx.push({k:'portal',x:0,y:0,r:60,c:'#5cf0e6',t:0,l:0.6})}}}
  // 每層 LAYER 秒後出現首領，擊敗才會下潛；首領出現 40 秒還沒擊敗，難度開始持續上升
- if(!g.bossUp&&g.lt>=LAYER){g.bossUp=1;if(P.boss_stop)g.stT=g.t+Math.min(8,P.boss_stop);const fin=g.Lend&&g.L>=g.Lend;g.bossN=fin&&g.T>=10?2:1;
+ if(!g.bossUp&&g.lt>=LAYER){g.bossUp=1;if(P.boss_stop)g.stT=g.t+Math.min(8,P.boss_stop);const fin=g.Lend&&g.L>=g.Lend;g.bossN=fin&&g.T>=10||g.p_twin?2:1;
   const nm=fin&&MAPS[g.m].boss;
   for(const s of g.slots)if(s.ef.tboss)for(let k=0;k<3;k++)g.kq.push(s);
   for(let i=0;i<g.bossN;i++){const b=spawn('boss');b.lb=1;b.act=fin&&MAPS[g.m].fin?0:actOf(g.m,g.L);b.bt=3+i*2;if(nm)b.nm=i?nm+'・影':nm;if(fin&&MAPS[g.m].fin&&!i){b.fin=1;b.hp=b.mhp*=1.5}}{const a=g.E.find(e=>e.lb),T=nm?(g.bossN>1?nm+' ×2':nm):'首領現身';if(hooks.bossFx)hooks.bossFx(T,a&&a.act&&BMV[a.act]?BMV[a.act].mv:nm?'最終首領':'擊敗才能下潛');else toast(T,'#ff453a',1)}sfx('boss')}
@@ -891,7 +907,7 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}
  for(const m of g.Mn){if(!m.k||m.k==='skel')continue;const sl=m.sl,ef=sl.ef;if(m.l!=null)m.l-=dt;if(m.cd>0)m.cd-=dt;
   if(m.k==='golem'||m.k==='fireelem'){const sk=SK[m.k],am=Math.sqrt(Math.max(.25,1+(P.area+ef.area)/100)),tg=nearest(0,0,m.k==='fireelem'?260:170);
    const gx=tg?tg.x*(m.k==='golem'?0.7:1):(m.k==='golem'?30:-30),gy=tg?tg.y*(m.k==='golem'?0.7:1):-20,dx=gx-m.x,dy=gy-m.y,d=Math.hypot(dx,dy)||1,v=Math.min(d,(m.k==='golem'?150:210)*dt);m.x+=dx/d*v;m.y+=dy/d*v;
-   if(m.cd<=0&&tg){m.cd=cdOf(sl);const r=sk.rad*am;around(m.x,m.y,r,e=>{hit(e,sk.base,sl,ef);if(m.k==='golem')e.ch=2*(1+P.dur/100)});
+   if(m.cd<=0&&tg){m.cd=cdOf(sl);const r=sk.rad*am;around(m.x,m.y,r,e=>{hit(e,sk.base,sl,ef);if(m.k==='golem')e.ch=2*(1+P.dur/100)});if(sl.evo)g.Del.push({x:m.x,y:m.y,r:r*1.5,t:0.3,b:sk.base*0.7,sl,c:'#9fe8ff',pz:1});
     if(m.k==='fireelem')g.Gr.push({x:m.x,y:m.y,r:r*0.5,t:1,tk:0,b:sk.base*0.6,sl,c:1});if(!g.silent)g.Fx.push({k:'ring',x:m.x,y:m.y,r,c:m.k==='golem'?'#9fe8ff':'#ff7a45',t:0,l:0.25,f:1})}continue}
   if(m.k==='mare'){if(!m.tg||m.tg.hp<=0||R()<dt*2)m.tg=nearest(m.x,m.y,500);if(!m.tg)continue;
    const dx=m.tg.x-m.x,dy=m.tg.y-m.y,d=Math.hypot(dx,dy)||1,v=Math.min(240*dt,d);if(d>m.tg.r+8){m.x+=dx/d*v;m.y+=dy/d*v;continue}
@@ -901,7 +917,7 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}
   if(!m.tg){if(wolf){m.x*=0.97;m.y*=0.97}continue}
   const dx=m.tg.x-m.x,dy=m.tg.y-m.y,d=Math.hypot(dx,dy)||1,sp=wolf?280:m.k==='wisp'?320:200;
   if(d>m.tg.r+6){const v=Math.min(sp*dt,d);m.x+=dx/d*v;m.y+=dy/d*v;continue}
-  if(m.k==='wisp'){around(m.x,m.y,45,e=>hit(e,SK.wisps.base,sl,ef));m.l=0;if(!g.silent)g.Fx.push({k:'ring',x:m.x,y:m.y,r:45,c:'#bf5af2',t:0,l:0.25,f:1});continue}
+  if(m.k==='wisp'){const wr=sl.evo?65:45;around(m.x,m.y,wr,e=>hit(e,SK.wisps.base*(m.re?0.7:1),sl,ef));if(sl.evo&&!m.re){m.re=1;m.l=Math.max(m.l||0,1.5);m.tg=null;m.x*=0.6;m.y*=0.6}else m.l=0;if(!g.silent)g.Fx.push({k:'ring',x:m.x,y:m.y,r:wr,c:'#bf5af2',t:0,l:0.25,f:1});continue}
   if(m.cd<=0){m.cd=wolf?cdOf(sl):0.5;const tg=m.tg,b=SK[wolf?'wolves':'spider'].base*(m.bm||1);hit(tg,b,sl,ef);if(wolf)around(tg.x,tg.y,36,e=>{if(e!==tg)hit(e,b*0.5,sl,ef)})}}
  g.Mn=g.Mn.filter(m=>m.l==null||m.l>0);
  g.inKq=1;for(const sl of g.kq.splice(0)){const j=g.slots.indexOf(sl);if(j<0||NOCAST(sl.id)||SK[sl.id].pas)continue;if((sl.kqT||0)>g.t)g.kq.push(sl);else{sl.kqT=g.t+0.1;cast(sl,j)}}g.inKq=0;
@@ -917,6 +933,7 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}
   if(p.l<=0)continue;
   let tgt=null;around(p.x,p.y,5+(pe.psz||0),e=>{if(!tgt&&!p.hit.has(e))tgt=e});
   if(tgt){p.hit.add(tgt);hit(tgt,SK[p.sl.id].base*(p.bm||1),p.sl,p.sl.ef);
+   if(p.sl.evo&&!p.ev&&p.sl.id==='icelance'){p.ev=1;g.Del.push({x:tgt.x,y:tgt.y,r:60*Math.sqrt(Math.max(.25,1+(P.area+pe.area)/100)),t:0.05,b:SK.icelance.base*0.3*(p.bm||1),sl:p.sl,c:'#9fe8ff',pz:1})}
    if(p.sl.evo&&!p.ev&&(p.hm||p.ex)){p.ev=1;const a=R()*6.283,nw=p.ex?4:3;for(let j=0;j<nw;j++)proj(p.sl,a+j*6.283/nw,400,p.ex?0.5:0.9,{x:p.x,y:p.y,bm:(p.bm||1)*(p.ex?0.5:0.7),ev:1,hm:p.hm,ex:p.ex?p.ex*0.7:0,pr:0,cn:0,fk:1,ec:1,hit:new Set([tgt])})}
    if(p.ex){around(p.x,p.y,p.ex,o=>{if(o!==tgt)hit(o,SK[p.sl.id].base*(p.bm||1)*0.6,p.sl,pe)});afterBlast(p.x,p.y,p.ex,SK[p.sl.id].base,p.sl);if(!g.silent)g.Fx.push({k:'ring',x:p.x,y:p.y,r:p.ex,c:'#ff9f0a',t:0,l:0.25,f:1})}
    if(p.sk)g.Del.push({x:tgt.x+p.vx*0.04,y:tgt.y+p.vy*0.04,r:24,t:0.3,b:SK[p.sl.id].base*0.7*(p.bm||1),sl:p.sl,c:'#bf5af2'});
@@ -962,7 +979,7 @@ export function mapClear(){
  tick('通關','#ffd60a');endRun();
 }
 export function endRun(){
- const g=G;g.dead=true;const h=S.hero;if(!g.quit)sfx(g.win?'win':'dead');
+ const g=G;g.dead=true;S.run=null;const h=S.hero;if(!g.quit)sfx(g.win?'win':'dead');
  const layer=g.L,ob=bestL(h);
  g.offer=null;drawOffer();let sh=(g.shards+3*Math.floor(g.t/60))*(1+P.shard/100)*g.shB*(1+0.1*g.d0)*(1+0.2*g.T);S.dust+=g.dust;S.gmat=(S.gmat||0)+g.gmat;
  let ab=false,abp=false;if(!g.m){S.abyss=S.abyss||{};ab=layer>(S.abyss[h]||0);if(ab)S.abyss[h]=layer;
@@ -976,6 +993,6 @@ export function endRun(){
  // 牌組經驗：用這副牌組打完一局 +1，每 5 分鐘再 +1
  let dkU=null;if(g.dki>=0){const d=decks(h)[g.dki],l0=deckLv(d);d.xp+=1+Math.floor(g.t/300);dkU={i:g.dki,lv:deckLv(d),up:deckLv(d)>l0}}
  g.sko=g.enc=null;g.oq=[];if(hooks.drawSk)hooks.drawSk();
- LAST={ft,mkd:g.mkd,ds:g.ds,di:g.di,ev:g.ev,dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,boss:g.bossKill,unl:g.newUnl,rec,quit:g.quit,cause:g.win||g.quit?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,ntr:HE[h].pt.slice(otr,traitN(h)).map(x=>x[0]),tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
+ LAST={sl:g.slots.map(s=>s.id),su:[...new Set(g.slots.flatMap(s=>s.sup))],ft,mkd:g.mkd,ds:g.ds,di:g.di,ev:g.ev,dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,boss:g.bossKill,unl:g.newUnl,rec,quit:g.quit,cause:g.win||g.quit?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,ntr:HE[h].pt.slice(otr,traitN(h)).map(x=>x[0]),tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
  save();hooks.showOv();
 }

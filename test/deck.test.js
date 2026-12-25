@@ -1,7 +1,8 @@
 // 星譜（技能牌組）、星譜等級、三選一、天賦路線加權
 import { describe, it, expect, beforeEach } from 'vitest';
 import { SK, SKK, SU, SUK, DECK_MAX, GEM_LV, SLOT_LV, deckLv, deckMul, supTags } from '../src/skills.js';
-import { deck, deckPool, isSig, unl } from '../src/save.js';
+import { deck, deckAdd, deckPool, decks, isSig, unl } from '../src/save.js';
+import { advice } from '../src/ui/run.js';
 import { banSk, endRun, hooks, levelUp, makeCards, offerGem, pickMod, pickSk, rerollSk, startRun, supSlot, tagW, waiting } from '../src/game.js';
 hooks.showOv = () => {};
 const ALL = SKK.filter(k => !SK[k].ab);
@@ -44,4 +45,14 @@ describe('星譜（技能牌組）', () => {
     for (let i = 0; i < 200; i++) expect(makeCards('boss').some(c => c.id === id && c.k !== 'up')).toBe(false);
     delete hooks.drawSk;
   });
+});
+it('這局的寶石加進星譜：選中的那副，沒選就用空的，不重複、不超過上限', () => {
+  S.hero = 'lamp'; S.unl = [...SKK, ...SUK]; S.decks = {}; S.dk = {}; const free = SKK.filter(k => !isSig(k));
+  expect(deckAdd('lamp', free.slice(0, 2), SUK.slice(0, 3))).toBe(0); expect(deck('lamp').sk).toEqual(free.slice(0, 2));
+  expect(deckAdd('lamp', free, SUK)).toBe(0); expect(deck('lamp').sk.length).toBe(Math.min(free.length, DECK_MAX.sk)); expect(new Set(deck('lamp').su).size).toBe(DECK_MAX.su);
+  S.dk = {}; expect(deckAdd('lamp', free.slice(0, 1), [])).toBe(1); decks('lamp')[2].sk.push(free[0]); S.dk = {}; expect(deckAdd('lamp', free, SUK)).toBe(-1);
+});
+it('結算建議：指出傷最多的來源與沒帶的對策；通關時不說', () => {
+  S.unl = [...SUK]; const L = { di: { ranged: 80, contact: 20 }, su: [] }; expect(advice(L)).toContain('遠程怪造成 80% 傷害・可帶 '); expect(advice({ ...L, win: 1 })).toBe('');
+  const a = advice(L).split('可帶 ')[1].split('、'); expect(a.length).toBeGreaterThan(0); expect(advice({ ...L, su: SUK.filter(u => a.includes(SU[u].nm)) })).not.toContain(a[0]);
 });

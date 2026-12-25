@@ -3,7 +3,7 @@ import './state.js';
 import { SK } from './skills.js';
 // ================= 技能進化 =================
 // 主技能 Lv 8 以上、插著 su 指定的輔助，下一隻首領給進化卡；每局最多 2 個。打法寫在 game.js 各技能裡（看 sl.evo）
-// 指定的輔助都在 BASE_SU，新帳號也拿得到
+// 指定的輔助都在 BASE_SU，新帳號也拿得到；兩個主技能可以指定同一個輔助
 export const EVO_LV=8,EVO_MAX=2;
 export const EVO={
  homing:{nm:'天狼箭',su:'brutal',d:'命中後裂成 3 支小箭追擊・各 70% 傷害'},
@@ -18,6 +18,14 @@ export const EVO={
  fireball:{nm:'炎爆',su:'bigshot',d:'第一次命中時：濺出 4 顆小火球・各 50% 傷害'},
  whirl:{nm:'風暴之眼',su:'haste',d:'半徑 ×1.2・每 4 次揮砍甩出 6 道風刃'},
  turret:{nm:'雷網',su:'crit',d:'每次開火多瞄準一名敵人'},
+ boomer:{nm:'三相月',su:'rend',d:'同時擲向三個方向・另外兩邊 60% 傷害'},
+ spike:{nm:'地裂',su:'sear',d:'左右各多竄出一排・60% 傷害'},
+ cloud:{nm:'雷暴',su:'amp',d:'落雷處再炸開一圈・半徑 ×1.8・50% 傷害'},
+ icelance:{nm:'極光',su:'addcold',d:'第一次命中時：爆開寒氣・30% 傷害'},
+ fireaura:{nm:'日冕',su:'vital',d:'每 6 次跳動：爆發一次・400% 傷害'},
+ frostaura:{nm:'永凍',su:'wide',d:'每 6 次跳動：爆發一次・400% 傷害，凍住 0.8 秒，首領除外'},
+ golem:{nm:'霜巨人',su:'claw',d:'重擊後震出寒波・半徑 ×1.5・70% 傷害'},
+ wisps:{nm:'百鬼夜行',su:'haste',d:'自爆範圍 ×1.4・自爆後再衝一次・70% 傷害'},
 };
 export const skn=s=>s.evo?EVO[s.id].nm:SK[s.id].nm;
 // 這局還能進化的主技能，等級高的在前

@@ -1,7 +1,7 @@
 // 成就、圖鑑、英雄任務
 import { beforeEach, describe, expect, it } from 'vitest';
 import { endRun, hooks, newSlot, recalc, startRun, step } from '../src/game.js';
-import { FEATS, QDUST, QUEST, claimFeats, qDone, seen } from '../src/feats.js';
+import { FEATS, QDUST, QUEST, claimFeats, qDone, seen, stage, stageN } from '../src/feats.js';
 import { HE } from '../src/skills.js';
 import { STORY, STORY_ORDER } from '../src/story.js';
 import { showOv } from '../src/ui/run.js';
@@ -14,6 +14,10 @@ describe('成就', () => {
     run(g => { g.kills = 1; }); expect(S.fg).toEqual(['kill0']); expect(S.dust - d).toBe(10); showOv('res'); expect(document.getElementById('ov').textContent).toContain('完成 清潮 1');
     run(); expect(S.fg.length).toBe(1);
   });
+  it('沒有終點的成就照間隔往後推', () => {
+    const f = FEATS.find(x => x[0] === 'ab'); expect([0, 2, 3, 5].map(i => stage(f, i))).toEqual([[20, 20], [40, 80], [50, 80], [70, 80]]);
+    S.abyss = { lamp: 63 }; const d = S.dust; claimFeats(); expect(stageN(f)).toBe(5); expect(S.dust - d).toBe(20 + 40 + 80 * 3); claimFeats(); expect(S.dust - d).toBe(300);
+  });
   it('首領、進化、七顆共鳴記進圖鑑', () => {
     run(g => { g.bks = { 2: 1 }; g.ev = ['homing']; g.slots = ['fireball', 'orb', 'rain'].map(newSlot); g.slots[0].sup = ['fireup', 'elem']; g.slots[1].sup = ['fireup', 'elem']; });
     expect(seen('boss')).toEqual([2]); expect(seen('evo')).toEqual(['homing']); expect(seen('reso')).toContain('fire'); showOv('dex'); const t = document.getElementById('ov').textContent; expect(t).toContain('天狼箭'); expect(t).toContain('？？？'); expect(t).not.toContain('鐵鯨');
@@ -25,6 +29,10 @@ describe('英雄任務', () => {
   it('全部完成才開放星誌；以前通關過的也算；沒帶回的英雄不發', () => {
     S.hq = { lamp: { evo: 1, mreso: 3, b2: 9 }, ash: { evo: 1 } }; claimFeats(); expect(qDone('lamp')).toBe(2); expect(S.sq).toEqual([]); expect(S.fg.some(x => x.startsWith('q_ash'))).toBe(false);
     S.hq.lamp.b2 = 10; S.mc = { lamp: [0, 0, 0, 0, 0, -1] }; const d = S.dust; claimFeats(); expect(qDone('lamp')).toBe(4); expect(S.sq).toEqual(['q_lamp']); expect(S.dust - d).toBe(QDUST * 2);
+  });
+  it('四項做完才有後段任務，才發獎勵', () => {
+    S.abyss = { lamp: 30 }; S.hq = { lamp: { evo: 1, mreso: 3, b2: 9, ft: [0, 1, 2] } }; S.mc = { lamp: [0, 0, 0, 0, 0, 5] }; claimFeats(); expect(S.fg.filter(x => x.startsWith('q_lampd'))).toEqual([]);
+    S.hq.lamp.b2 = 10; claimFeats(); expect(S.fg.filter(x => x.startsWith('q_lampd')).length).toBe(3);
   });
   it('每位英雄的單局紀錄真的會動', () => {
     for (const [h, k, p] of [['ash', 'mburn'], ['blood', 'mbst'], ['twin', 'mph'], ['sleep', 'mmare'], ['walk', 'mmark']]) { S.hero = h; S.hown = [h]; S.hxp = { [h]: 900 }; startRun(1); G.silent = true; G.god = 1; recalc(); for (let i = 0; i < 60 * 150; i++) step(1 / 60); endRun(); expect(S.hq[h][k], h).toBeGreaterThan(0); }

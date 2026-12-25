@@ -20,6 +20,8 @@ export function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a
 // 遊戲內的確認視窗；沒有 fn 時只有「知道了」
 // 橫向分頁列重畫後會跳回最左邊：把選中的那顆捲回看得到的位置
 export const showOn=el=>el.querySelectorAll('.chips .on').forEach(b=>{const c=b.parentElement;c.scrollLeft=b.offsetLeft-c.offsetLeft-(c.clientWidth-b.offsetWidth)/2});
+// 連續強化：從 l 級最多升 n 級，錢夠幾級算幾級（至少列 1 級的價錢）→ [級數, 總價]
+export function bulk(l,n,cost,have,max=Infinity){let k=1,c=cost(l);while(k<n&&l+k<max&&c+cost(l+k)<=have){c+=cost(l+k);k++}return[k,c]}
 export function ask(msg,ok,fn){const o=document.createElement('div');o.className='ov dlg';o.setAttribute('role','dialog');
  const p=document.createElement('p');p.textContent=msg;const c=document.createElement('div');c.className='card';const r=document.createElement('div');r.className='r2';
  const btn=(t,k,f)=>{const b=document.createElement('button');b.className=k;b.textContent=t;b.onclick=()=>{o.remove();if(f)f()};r.append(b)};

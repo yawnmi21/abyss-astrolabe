@@ -1,4 +1,4 @@
-// 技能進化：條件、給卡、每局 2 個、12 種都真的變強
+// 技能進化：條件、給卡、每局 2 個、每種都真的變強
 import { beforeEach, describe, expect, it } from 'vitest';
 import { hooks, makeCards, newSlot, recalc, spawn, startRun, step, supTo, swapSlot, takeCard } from '../src/game.js';
 import { EVO, EVO_LV, EVO_MAX, evoReady, evoWant, skn } from '../src/evo.js';
@@ -8,8 +8,8 @@ import { boardHtml } from '../src/ui/skill.js';
 beforeEach(() => { hooks.showOv = () => {}; S.hero = 'lamp'; S.unl = [...BASE_SU, 'wisps', 'chain']; S.tal = {}; S.imp = {}; S.meta = {}; S.hxp = {}; S.autoP = false; G = null; startRun(1); G.silent = true; });
 const put = (id, lv, sup) => { const s = newSlot(id); s.lv = lv; s.sup = sup || []; G.slots.push(s); recalc(); return s; };
 describe('進化條件', () => {
-  it('指定的輔助：一開始就有、插得進去、12 個都不重複', () => {
-    const l = Object.entries(EVO); expect(new Set(l.map(([, e]) => e.su)).size).toBe(l.length);
+  it('指定的輔助：一開始就有、插得進去', () => {
+    const l = Object.entries(EVO);
     for (const [k, e] of l) { expect(BASE_SU, k).toContain(e.su); const t = SU[e.su].tags; expect(!t || t.some(x => SK[k].tags.includes(x)), k).toBe(true); }
   });
   it('首領先給缺的輔助，Lv 夠了再給進化卡；進化後保留等級與輔助', () => {

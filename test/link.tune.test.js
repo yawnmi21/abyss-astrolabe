@@ -58,3 +58,10 @@ it.skipIf(!ENV.LP)('pair', () => {
   }
   fs.writeFileSync(ENV.OUT, JSON.stringify(out));
 }, 3000000);
+// npm run bal 用：指定的技能或輔助，逐一和能配的另一半比，列出完全沒作用的組合。LN=a,b LI=0/8
+it.skipIf(!ENV.LN)('new', () => {
+  const [i, n] = ENV.LI.split('/').map(Number), out = {}, live = u => Object.keys(SU[u].m).some(m => !['still', 'sdr'].includes(m)), // 純減傷的在這裡量不到
+    pairs = ENV.LN.split(',').flatMap(x => SK[x] ? SUK.filter(u => fits(u, x)).map(u => [x, u, x]) : SKK.filter(k => fits(x, k)).map(k => [x, x, k])).filter(([, u]) => live(u));
+  for (const [x, u, id] of pairs.filter((_, j) => j % n === i)) if (['K', 'B'].every(m => run(id, [], m, 1009, 10).sig === run(id, [u], m, 1009, 10).sig)) (out[x] ||= []).push(x === u ? id : u);
+  fs.writeFileSync(ENV.OUT, JSON.stringify(out));
+}, 3000000);

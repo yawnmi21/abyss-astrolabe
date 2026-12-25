@@ -8,10 +8,10 @@ import { resPct } from '../tree.js';
 import { DECK_MAX, DECK_N, DECK_XP, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, fits, needCast, refCost, supTags } from '../skills.js';
 import { EVO, EVO_LV, EVO_MAX, evoWant, skn } from '../evo.js';
 import { RAR, TAGC, TAGN, TN, flv, fx, num } from '../text.js';
-import { $, ask, fmt, ico, showOn } from '../util.js';
+import { $, ask, bulk, fmt, ico, showOn } from '../util.js';
 
 // ================= 技能畫面 =================
-const EVK=Object.fromEntries(Object.entries(EVO).map(([k,e])=>[e.su,k]));
+const EVK=u=>Object.keys(EVO).filter(k=>EVO[k].su===u);
 export const SKV={tab:'main',tag:'all',onlyF:false,onlyH:false,onlyD:false,dsub:'sk',mv:''};
 export function supIcon(id){return ico('supports',id,20,'display:inline-block;vertical-align:middle')}
 export function card(id,isMain){
@@ -59,7 +59,7 @@ export function rSkill(){
    const pool=(isM?SKK:SUK).filter(id=>unl(id)&&!(isM&&isSig(id))&&(!SKV.onlyD||d[k].includes(id))&&inTag(id)),sel=new Set(d[k]);
    h+=`<div class="seg">${[['sk','主技能'],['su','輔助']].map(([x,nm])=>`<button data-ds="${x}" class="${k===x?'on':''}">${nm} ${d[x].length}/${DECK_MAX[x]}</button>`).join('')}</div>
     <div class="chips"><button data-tg="d" class="${SKV.onlyD?'on':''}">已收錄</button>${tagBar(isM?MTAGS:STAGS)}</div>
-    <div class="grid">${pool.map(id=>{const s=isM?SK[id]:SU[id],on=sel.has(id);return`<div class="cd r${s.r} ${on?'din':'dout'}" data-dt="${id}" role="button" tabindex="0" aria-pressed="${on}">${on?'<span class="ck">✓</span>':''}${ico(isM?'skills':'supports',id,46)}<div class="nm">${s.nm}</div><div class="sub">${s.tags?s.tags.slice(0,2).map(t=>TAGN[t]).join('・'):'通用'}</div></div>`}).join('')||'<div class="sub">沒有符合的技能</div>'}</div>`}
+    <div class="grid">${pool.map(id=>{const s=isM?SK[id]:SU[id],on=sel.has(id);return`<div class="cd r${s.r} ${on?'din':'dout'}" data-dt="${id}" role="button" tabindex="0" aria-pressed="${on}">${on?'<span class="ck">✓</span>':''}<button class="ci" data-inf="${id}" aria-label="${s.nm}說明">i</button>${ico(isM?'skills':'supports',id,46)}<div class="nm">${s.nm}</div><div class="sub">${s.tags?s.tags.slice(0,2).map(t=>TAGN[t]).join('・'):'通用'}</div></div>`}).join('')||'<div class="sub">沒有符合的技能</div>'}</div>`}
  } else if(SKV.tab==='main'||SKV.tab==='sup'){
   const isM=SKV.tab==='main',pool=isM?SKK:SUK;
   const tags=isM?MTAGS:STAGS;
@@ -78,22 +78,24 @@ export function rSkill(){
 }
 export function openSheet(id){
  const isM=!!SK[id],s=isM?SK[id]:SU[id],u=unl(id);
- const rf=S.refine[id]||0,refTxt=l=>`主技能 +${l} 級・傷害 ×${num(1.1**l)}`;
+ const rf=S.refine[id]||0,[rn,rc]=bulk(rf,10,refCost,S.shards),refTxt=l=>`主技能 +${l} 級・傷害 ×${num(1.1**l)}`;
  const rs=RESO.filter(r=>hits(r,id)).map(r=>r.nm).join('、');let compat='';const seal=SKV.tab==='seal';// 刻印頁只看效果與持有數
  if(isM)compat=`可用輔助：${SUK.filter(k=>fits(k,id)).filter(unl).map(k=>SU[k].nm).join('、')||'未解鎖'}`;
  else compat=`可輔助：${s.tags?SKK.filter(k=>unl(k)&&fits(id,k)).map(k=>SK[k].nm).join('、')||'未解鎖':needCast(id)?'需要施放的主技能':(ok=>{const no=SKK.filter(k=>unl(k)&&!ok.includes(k)),nm=x=>x.map(k=>SK[k].nm).join('、');return !no.length?'全部主技能':no.length>8?nm(ok):`${nm(no)}以外的主技能`})(SKK.filter(k=>unl(k)&&fits(id,k)))}`;
  $('sheet').innerHTML=`<h4 class="r-${s.r}" style="color:${({c:'#fff',r:'#5ac8fa',l:'#ff9f0a'})[s.r]}">${u?s.nm:'未解鎖'}</h4><div class="ty">${isM?'主技能':'輔助技能'} · ${RAR[s.r]}${s.tags?' · '+s.tags.map(t=>TAGN[t]).join('、'):' · 通用'}</div>
-  <ul><li>${u?fx(s.d):'解鎖：'+whereUnl(id)}</li>${u&&!seal?`<li class="sub" style="display:list-item">${compat}</li>`:''}${isM&&u&&!seal&&EVO[id]?`<li>進化「${EVO[id].nm}」：Lv ${EVO_LV}・插上${SU[EVO[id].su].nm}<br>${fx(EVO[id].d)}</li>`:''}${u&&!seal&&rs?`<li>共鳴：${rs}</li>`:''}${isM&&u&&S.seal[id]?`<li>持有刻印 ${S.seal[id]} 個</li>`:''}${!isM&&u&&EVK[id]?`<li>進化所需：${SK[EVK[id]].nm} → ${EVO[EVK[id]].nm}</li>`:''}${!isM&&u?`<li>精煉 ${rf} 級 · ${rf?refTxt(rf)+' ':''}<span class="nx">→ ${refTxt(rf+1)}</span></li>`:''}</ul>
-  <div class="bt"><button class="btn s" id="sfav">${fav(id)?'取消偏好':'★ 設為偏好'}</button>${isM&&u?`<button class="btn s p" id="scraft" ${S.shards<SEAL_COST[s.r]?'disabled':''}>合成刻印 · ${SEAL_COST[s.r]} 碎片</button>`:''}${!isM&&u?`<button class="btn s p" id="sref" ${S.shards<refCost(S.refine[id]||0)?'disabled':''}>精煉 · ${refCost(S.refine[id]||0)} 碎片</button>`:''}<button class="btn s" id="sclose">關閉</button></div>`;
+  <ul><li>${u?fx(s.d):'解鎖：'+whereUnl(id)}</li>${u&&!seal?`<li class="sub" style="display:list-item">${compat}</li>`:''}${isM&&u&&!seal&&EVO[id]?`<li>進化「${EVO[id].nm}」：Lv ${EVO_LV}・插上${SU[EVO[id].su].nm}<br>${fx(EVO[id].d)}</li>`:''}${u&&!seal&&rs?`<li>共鳴：${rs}</li>`:''}${isM&&u&&S.seal[id]?`<li>持有刻印 ${S.seal[id]} 個</li>`:''}${!isM&&u&&EVK(id).length?`<li>進化所需：${EVK(id).map(k=>`${unl(k)?SK[k].nm:'未解鎖的主技能'} → ${EVO[k].nm}`).join('、')}</li>`:''}${!isM&&u?`<li>精煉 ${rf} 級 · ${rf?refTxt(rf)+' ':''}<span class="nx">→ ${refTxt(rf+1)}</span></li>`:''}</ul>
+  <div class="bt"><button class="btn s" id="sfav">${fav(id)?'取消偏好':'★ 設為偏好'}</button>${isM&&u?`<button class="btn s p" id="scraft" ${S.shards<SEAL_COST[s.r]?'disabled':''}>合成刻印 · ${SEAL_COST[s.r]} 碎片</button>`:''}${!isM&&u?`<button class="btn s p" id="sref" ${S.shards<refCost(S.refine[id]||0)?'disabled':''}>精煉 · ${refCost(S.refine[id]||0)} 碎片</button>${rn>1?`<button class="btn s p" id="sref2">+${rn} 級 · ${rc} 碎片</button>`:''}`:''}<button class="btn s" id="sclose">關閉</button></div>`;
  $('sheet').style.display=$('sheetBg').style.display='block';
  $('sfav').onclick=()=>{S.fav=fav(id)?S.fav.filter(x=>x!==id):[...S.fav,id];save();rSkill();openSheet(id)};
  if($('scraft'))$('scraft').onclick=()=>{const c=SEAL_COST[s.r];if(S.shards>=c){S.shards-=c;S.seal[id]=(S.seal[id]||0)+1;save();rSkill();openSheet(id)}};
- if($('sref'))$('sref').onclick=()=>{const l=S.refine[id]||0,c=refCost(l);if(S.shards<c)return;S.shards-=c;S.refine[id]=l+1;save();if(G&&!G.dead)recalc();rSkill();openSheet(id)};
+ const ref=(n,c)=>{if(S.shards<c)return;S.shards-=c;S.refine[id]=rf+n;save();if(G&&!G.dead)recalc();rSkill();openSheet(id)};
+ if($('sref'))$('sref').onclick=()=>ref(1,refCost(rf));if($('sref2'))$('sref2').onclick=()=>ref(rn,rc);
  $('sclose').onclick=closeSheet;
 }
 export function closeSheet(){$('sheet').style.display=$('sheetBg').style.display='none'}
 $('sheetBg').onclick=closeSheet;
 $('sk').addEventListener('click',e=>{
+ const inf=e.target.closest('[data-inf]');if(inf){openSheet(inf.dataset.inf);return}
  const dt=e.target.closest('[data-dt]');if(dt){const d=deck(S.hero),k=SKV.dsub,id=dt.dataset.dt;if(!d[k].includes(id)&&d[k].length>=DECK_MAX[k]){ask(`最多收錄 ${DECK_MAX[k]} 個`);return}d[k]=d[k].includes(id)?d[k].filter(x=>x!==id):[...d[k],id];save();rSkill();return}
  const c=e.target.closest('.cd');if(c){openSheet(c.dataset.id);return}
  const b=e.target.closest('button');if(!b)return;

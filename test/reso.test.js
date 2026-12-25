@@ -58,6 +58,10 @@ describe('換層奇遇', () => {
     G.offer = { i: 0 }; pickMod(0); expect(G.xs).toBe(5); const w = G.rw; G.offer = { i: 0 }; pickMod(1); expect(G.rw - w).toBeCloseTo(0.3); expect(G.enc).toBeFalsy();
     G.offer = { i: 0 }; pickMod(2); expect(G.enc).toBeTruthy(); expect(waiting()).toBe(true); leaveEnc(); expect(waiting()).toBe(false);
   });
+  it('熄燈沒有詞綴、少拿星塵；添油詞綴 ×2、主技能 +1 級；重新整理後還是同樣的選項', () => {
+    const w = G.rw, n = G.mods.length, l = G.slots.map(s => s.lv); G.offer = { i: 0, a: 1 }; pickMod(2); expect(G.mods.length).toBe(n); expect(G.rw).toBeCloseTo(w - 0.15); expect(G.enc).toBeFalsy();
+    G.offer = { i: 0, a: 2 }; const v = G.mv.spd; pickMod(2); expect(G.mv.spd - v).toBeCloseTo(0.2); expect(G.slots.map(s => s.lv)).toEqual(l.map(x => x + 1)); expect(G.enc).toBeFalsy();
+  });
   it('沉船商人：三顆寶石，星屑不夠不能買', () => {
     meet('ship'); expect(G.enc.o.length).toBe(3); expect(G.enc.o.every(c => c.k !== 'up')).toBe(true); const c = G.enc.o[0], p = PRICE[(SK[c.id] || SU[c.id]).r];
     G.xs = p - 1; expect(buyGem(0)).toBe(false); G.xs = p; expect(buyGem(0)).toBe(true); expect(G.xs).toBe(0); expect(G.slots.some(s => s.id === c.id || s.sup.includes(c.id))).toBe(true);

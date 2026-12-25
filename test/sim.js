@@ -6,14 +6,16 @@ import { talPts } from '../src/talent.js';
 import { N } from '../src/tree.js';
 import { SK, SKK, SU, SUK } from '../src/skills.js';
 hooks.showOv = () => {};
+// style：'reso' 湊共鳴；標籤名（如 'minion'）專挑那一類；'casual' 隨手選
 // 手動玩家：補滿技能槽、專心湊共鳴與升星，沒好牌就用免費重抽。mod：換層選 0 守燈、1 逐暗、2 聽潮
-export const player = mod => () => {
+export const player = (mod, style = 'reso') => () => {
   const val = c => {
+    if (style === 'casual') return 7 + Math.random();
     if (c.k === 'ev') return 99; if (c.k === 'up') return 3; if (c.k === 'su' && evoWant(x => x.sup.length < sockets(x)).some(x => EVO[x.id].su === c.id)) return 12;
     if (c.k === 'sk' && !G.slots.some(s => s.id === c.id)) { if (G.slots.length >= G.slotN) return 0; } else if (c.k === 'sk') return 4;
     const a = resoN(G.slots), b = resoAfter(c), s = SK[c.id] || SU[c.id];
     if (s.risk) return 0;
-    return (c.k === 'sk' ? 8 : 4) + tagW(c.id) + { c: 0, r: 0.5, l: 1 }[s.r] + b.reduce((n, x, i) => n + (resoLv(x) - resoLv(a[i])) * 3 + (x > a[i] ? x * 0.4 : 0), 0) + (c.k === 'su' && supTo(c.id)?.up ? 2 : 0);
+    return (style !== 'reso' && s.tags?.includes(style) ? 4 : 0) + (c.k === 'sk' ? 8 : 4) + tagW(c.id) + { c: 0, r: 0.5, l: 1 }[s.r] + b.reduce((n, x, i) => n + (resoLv(x) - resoLv(a[i])) * 3 + (x > a[i] ? x * 0.4 : 0), 0) + (c.k === 'su' && supTo(c.id)?.up ? 2 : 0);
   };
   for (let n = 0; n < 60 && (G.sko || G.offer || G.enc) && !G.dead; n++) {
     if (G.sko) { const o = G.sko.o, v = o.map(val), b = v.indexOf(Math.max(...v)); if (v[b] < 7 && !rrCost()) rerollSk(); else pickSk(b); }
