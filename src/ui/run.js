@@ -116,7 +116,7 @@ export function drawRun(rdt){
  cx.globalCompositeOperation='lighter';
  drawGround(cx,gl,sc);drawPj(cx,gl);
  for(const m of G.Mn)gl(m.k==='mare'?'#7fd3ff':m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:'#2ee28a',m.x,m.y,(MNR[m.k]||5.5)*2.5,0.5);
- for(const sl of G.slots)if(sl.bm)for(const a of[sl.bm[0],sl.bm[0]+Math.PI]){const L=sl.bm[1],ux=Math.cos(a),uy=Math.sin(a);cx.strokeStyle='rgba(255,214,10,.35)';cx.lineWidth=16/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();cx.strokeStyle='#fff6c0';cx.lineWidth=3/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();gl('#ffd60a',ux*L,uy*L,18,0.8)}
+ for(const sl of G.slots)if(sl.bm)for(const a of sl.bm[0]){const L=sl.bm[1],ux=Math.cos(a),uy=Math.sin(a);cx.strokeStyle='rgba(255,214,10,.35)';cx.lineWidth=16/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();cx.strokeStyle='#fff6c0';cx.lineWidth=3/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();gl('#ffd60a',ux*L,uy*L,18,0.8)}
  for(const o of G.Tt){if(o.tt){const c=ELC[SK[o.tt].tags[1]];gl(c,o.x,o.y,22,0.6);cx.globalCompositeOperation='source-over';cx.fillStyle='#14141c';cx.strokeStyle=c;cx.lineWidth=2/sc;cx.beginPath();cx.rect(o.x-7,o.y-7,14,14);cx.fill();cx.stroke();cx.globalCompositeOperation='lighter';continue}if(o.rf){const w=1+0.15*Math.sin(G.t*9);gl('#bf5af2',o.x,o.y,30*w,0.55);gl('#ff2d55',o.x,o.y,10,0.9);continue}gl('#ff7a45',o.x,o.y,20,0.6);gl('#fff2c0',o.x,o.y-8,6,1)}
  for(const sl of G.slots)if(sl.ob){const c=sl.oc?ELC[SK[sl.oc].tags[1]]:G.burn?'#fff3b0':'#ff8a00',big=sl.oc==='voidmoon'?2.2:sl.oc==='bladestorm'?0.6:1;for(const[x,y]of sl.ob){gl(c,x,y,26*big,0.75);gl('#fff2c0',x,y,9*big,1)}}
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;

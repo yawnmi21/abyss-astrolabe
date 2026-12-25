@@ -19,7 +19,7 @@ export const SK={
  cloud:{ic:'雲',nm:'雷雲',tags:['area','light','inst'],r:'c',base:39,cd:0.85,rad:32,d:'跟著你移動・隨機劈向附近敵人'},
  trail:{ic:'跡',nm:'火焰足跡',tags:['area','fire','dur'],r:'c',base:8,cd:0.25,rad:30,dur:2.5,d:'走過留下火焰・站定時火會變大'},
  dash:{ic:'衝',nm:'星辰衝鋒',tags:['ring','phys','inst'],r:'r',base:134,bk:0.7,cd:2.5,rad:34,d:'衝向最近的敵人・沿路都受傷'},
- totem:{ic:'騰',nm:'守衛圖騰',tags:['minion','fire','dur'],r:'r',base:29,cd:6,n0:1,dur:8,d:'放置圖騰・每次連發 3 顆火彈'},
+ totem:{ic:'騰',nm:'守衛圖騰',tags:['minion','fire','dur'],r:'r',base:29,cd:6,n0:1,dur:8,d:'放置圖騰・每次連發 3 顆火彈・追加的 40% 傷害'},
  blackhole:{ic:'洞',nm:'黑洞',tags:['area','chaos','dur'],r:'r',base:41,cd:4,rad:85,dur:3,d:'吸住敵人・持續傷害'},
  beam:{ic:'束',nm:'旋轉光束',tags:['orbit','light','dur'],r:'r',base:16.5,bk:2,rad:220,d:'兩道光束繞著你掃射'},
  // D6：光環、詛咒（dp：帳號打通第幾張地圖後，首領才會掉）
@@ -62,13 +62,13 @@ export const SK={
  ballorb:{ic:'球',nm:'雷球',tags:['orbit','light','dur'],r:'r',dp:3,base:28,bk:2,n0:2,rad:115,d:'雷球環繞・觸敵時放電跳向另一名'},
  voidmoon:{ic:'月',nm:'暗月',tags:['orbit','chaos','dur'],r:'l',dp:5,base:32,bk:1.9,n0:1,rad:160,d:'巨大暗月環繞・吸引附近敵人'},
  // 第二批：召喚、圖騰、砲塔
- turret:{ic:'砲',nm:'雷砲塔',tags:['minion','light','inst'],r:'c',dp:1,base:38,cd:8,n0:2,dur:10,d:'放置砲塔・電彈連鎖 2 次・感電'},
- ballista:{ic:'弩',nm:'弩砲台',tags:['minion','phys','inst'],r:'r',dp:3,base:83,cd:8,n0:1,dur:10,d:'放置遠程弩砲・貫穿整排敵人'},
+ turret:{ic:'砲',nm:'雷砲塔',tags:['minion','light','inst'],r:'c',dp:1,base:25,cd:8,n0:2,dur:10,d:'放置 2 座砲塔・電彈連鎖 2 次・感電・追加的 40% 傷害'},
+ ballista:{ic:'弩',nm:'弩砲台',tags:['minion','phys','inst'],r:'r',dp:3,base:83,cd:8,n0:1,dur:10,d:'放置遠程弩砲・貫穿整排敵人・追加的 40% 傷害'},
  fireelem:{ic:'炎',nm:'火焰元素',tags:['minion','fire','dur'],r:'r',dp:2,base:19,cd:0.5,n0:1,rad:60,d:'衝向敵人・沿路留下火焰'},
  golem:{ic:'偶',nm:'冰霜傀儡',tags:['minion','cold','dur'],r:'c',dp:2,base:30,bk:1.3,cd:0.6,n0:1,rad:70,d:'擋在你前方・重擊敵人・冰緩'},
  wisps:{ic:'魂',nm:'幽魂',tags:['minion','chaos','inst'],r:'c',dp:1,base:22,cd:1.5,n0:4,d:'自動追敵・自爆'},
  wolves:{ic:'狼',nm:'星辰狼群',tags:['minion','phys','dur'],r:'r',dp:4,base:14.5,cd:0.6,n0:3,d:'三隻狼追咬敵人・波及旁邊'},
- spider:{ic:'蛛',nm:'毒蛛巢',tags:['minion','chaos','dur'],r:'l',dp:5,base:12.5,cd:8,n0:1,dur:8,d:'不斷生出小蜘蛛・咬到會中毒'},
+ spider:{ic:'蛛',nm:'毒蛛巢',tags:['minion','chaos','dur'],r:'l',dp:5,base:12.5,cd:8,n0:1,dur:8,d:'不斷生出小蜘蛛・咬到會中毒・追加的 40% 傷害'},
  rift:{ic:'裂',nm:'歸墟裂口',tags:['proj','chaos','dur'],r:'l',ab:1,base:10,cd:5,dur:4,d:'在敵群中撕開裂口・朝四周亂射'},
  mirror:{ic:'鏡',nm:'鏡像分身',tags:['minion','chaos','inst'],r:'l',base:0.8,cd:1.6,d:'複製另外兩個主動技能・80% 傷害・放置型除外'},
 };
@@ -81,7 +81,7 @@ export const SU={
  split:{nm:'分裂',r:'c',tags:['proj'],m:{proj:2,more:0.8},d:'投射物 +2・傷害 ×0.8'},
  pierce:{nm:'穿透',r:'c',tags:['proj'],m:{pierce:2},d:'穿透 +2'},
  chainp:{nm:'連鎖',r:'r',tags:['proj','chain'],m:{chain:2},d:'連鎖 +2'},
- orbs:{nm:'星環',r:'c',tags:['orbit'],m:{orb:2},d:'火球 +2'},
+ orbs:{nm:'星環',r:'c',tags:['orbit'],m:{orb:2},d:'軌道物 +2'},
  legion:{nm:'軍團',r:'r',tags:['minion'],m:{minion:3,more:0.75},d:'召喚物 +3・傷害 ×0.75'},
  burst:{nm:'爆裂',r:'r',m:{explode:20},d:'擊殺時：20% 機率爆炸・敵人最大生命 10% 的傷害'},
  ignite:{nm:'點燃',r:'c',m:{ign:35},d:'擊中時：35% 機率點燃'},
@@ -123,7 +123,7 @@ export const SU={
  // 範圍
  grav:{nm:'重力',r:'r',tags:['area'],m:{pull:1,more:1.1},d:'把周圍敵人拉向中心・傷害 ×1.1'},
  linger:{nm:'殘留',r:'c',tags:['area'],m:{linger:1},d:'爆炸後留下 1.5 秒地面・每秒 30% 傷害'},
- pulse:{nm:'脈衝',r:'c',tags:['ring','area'],m:{pulse:1},d:'以你為中心的技能：0.4 秒後再爆發一次・50% 傷害'},
+ pulse:{nm:'脈衝',r:'c',tags:['ring','area'],m:{pulse:1},d:'爆發後 0.4 秒：再爆發一次・50% 傷害'},
  giant:{nm:'巨大化',r:'c',tags:['area','ring','orbit','aura'],m:{area:60,spd:-20},d:'範圍 +60%・技能速度 −20%'},
  // 通用
  quick:{nm:'迅捷',r:'c',m:{cd:0.7,more:0.85},d:'冷卻時間 ×0.7・傷害 ×0.85'},
@@ -178,7 +178,7 @@ export const SU={
  orbitfast:{nm:'疾轉',r:'c',dp:1,k:'form',tags:['orbit'],m:{spd:50,more:0.9},d:'轉速 +50%・傷害 ×0.9'},
  orbitwide:{nm:'遠軌',r:'c',dp:2,k:'form',tags:['orbit'],m:{area:50},d:'範圍 +50%'},
  swarm:{nm:'群集',r:'c',dp:3,k:'form',tags:['minion'],m:{minion:2,more:0.85},d:'召喚物 +2・傷害 ×0.85'},
- elite:{nm:'精銳',r:'r',dp:4,k:'form',tags:['minion'],m:{minion:-2,more:1.6},d:'傷害 ×1.6・召喚物 −2'},
+ elite:{nm:'精銳',r:'r',dp:4,k:'form',tags:['minion'],m:{minion:-1,more:1.8},d:'傷害 ×1.8・召喚物 −1'},
  twincast:{nm:'雙重施放',r:'l',dp:5,k:'form',m:{cast:1,more:0.75,cd:1.2},d:'施放兩次・傷害 ×0.75・冷卻時間 ×1.2'},
  ringtwin:{nm:'迴刃',r:'r',dp:1,k:'form',tags:['ring'],m:{cast:1,more:0.7},d:'施放兩次・傷害 ×0.7'},
  tcrit:{nm:'暴擊施放',r:'r',dp:2,k:'trig',m:{tcrit:25},d:'暴擊時：25% 機率再施放一次'},
@@ -188,7 +188,7 @@ export const SU={
  sync:{nm:'同調',r:'l',dp:1,k:'trig',m:{tlink:40,more:0.8},d:'其他技能施放時：40% 機率跟著施放・冷卻越長機率越低・傷害 ×0.8'},
  hunt:{nm:'獵王',r:'c',dp:2,k:'trig',m:{bspd:40},d:'首領在場：技能速度 +40%'},
  lastst:{nm:'背水',r:'c',dp:3,k:'trig',m:{lspd:50},d:'生命低於 50%：技能速度 +50%'},
- reap:{nm:'收割',r:'r',dp:4,k:'trig',m:{kcd:0.3},d:'擊殺時：冷卻 −0.3 秒'},
+ reap:{nm:'收割',r:'r',dp:4,k:'trig',m:{kcd:0.3},d:'擊殺時：冷卻 −0.3 秒，每次施放最多省一半'},
  spree:{nm:'連殺',r:'l',dp:5,k:'trig',m:{kcast:25},d:'擊殺時：25% 機率再施放一次'},
  tboss:{nm:'迎王',r:'r',dp:1,k:'trig',m:{tboss:1,more:1.1},d:'傷害 ×1.1・首領登場時：連續施放 3 次'},
  pain:{nm:'痛覺',r:'r',dp:2,k:'trig',m:{hcast:1,more:1.15,sdr:3},d:'傷害 ×1.15・減傷 3%・受擊時：再施放一次'},
@@ -222,7 +222,7 @@ export const SU={
  plague:{nm:'瘟疫',r:'r',dp:5,k:'ail',m:{pssp:1,psn:10},d:'中毒的敵人死亡時：傳給 3 名敵人・擊中時：10% 機率中毒'},
  rend:{nm:'撕裂',r:'c',dp:1,k:'ail',tags:['phys'],m:{bld:40},d:'擊中時：40% 機率流血'},
  hemo:{nm:'放血',r:'r',dp:2,k:'ail',tags:['phys'],m:{bdm:2,bld:10},d:'流血傷害 ×2・擊中時：10% 機率流血'},
- dotup:{nm:'持續加劇',r:'c',dp:3,k:'ail',m:{igm:1.3,psm:1.3,bdm:1.3},d:'點燃、中毒、流血傷害 ×1.3'},
+ dotup:{nm:'持續加劇',r:'c',dp:3,k:'ail',m:{igm:1.3,psm:1.3,bdm:1.3,ign:10,psn:10},d:'點燃、中毒、流血傷害 ×1.3・擊中時：各 10% 機率點燃、中毒'},
  storm:{nm:'元素風暴',r:'l',dp:4,k:'ail',m:{ign:20,chill:20,shock:20,psn:20},d:'擊中時：各 20% 機率點燃、冰緩、感電、中毒'},
  thunderx:{nm:'雷殛',r:'r',dp:5,k:'ail',tags:['light'],m:{vs_sh:1.3,shock:20},d:'感電的敵人：傷害 ×1.3・擊中時：20% 機率感電'},
  minleech:{nm:'血契',r:'r',dp:1,k:'mn',tags:['minion'],m:{leech:2,feast:0.2},d:'吸血 2%・擊殺時：回復 0.2% 生命'},
@@ -269,8 +269,17 @@ export const SKK=Object.keys(SK),SUK=Object.keys(SU);
 export const PERM=new Set(['skel','wolves','golem','fireelem']),PLACED=new Set(['turret','ballista','spider','totem','rift']);
 export const NOCAST=id=>SK[id].tags[0]==='orbit'||PERM.has(id);
 // 靠施放才有用的輔助，不給不用施放的技能與觸發技能
-const CASTK=['cast','kcast','dcast','tlink','ttime','tcrit','tboss','kcd','stack','hpc'];
-export const fits=(u,id)=>{const s=SU[u];return(!s.tags||s.tags.some(t=>SK[id].tags.includes(t)))&&!((NOCAST(id)||SK[id].pas)&&(u==='hcast'||CASTK.some(k=>k in s.m)))};
+const CASTK=['cast','hcast','kcast','dcast','tlink','ttime','tcrit','tboss','kcd','stack','hpc'];
+export const needCast=u=>CASTK.some(k=>k in SU[u].m);
+// 砲塔類：場上常駐，一次放滿；冷卻時間的加減改算在射擊間隔
+export const TOWER=new Set(['turret','ballista','spider','totem']);
+// 標籤對得上、但插了沒作用的組合
+const CHL=['nova','icelance','frostorb','golem','frostchain','frostcleave','frostaura'],SHK=['ballorb','spear','turret','thunderstomp'],THRU=['boomer','icelance','spear'],GND=['trail','blackhole','poison'];
+const NOFIT={pierce:THRU,pierceall:THRU,chainp:THRU,ret:['boomer','fireball'],home:['homing'],grav:['trail','blackhole'],linger:GND,scorchearth:GND,pulse:[...GND,'dash'],chill:CHL,deepcold:CHL,aurachill:CHL,shock:SHK,overvolt:SHK,dcast:['dash'],cursedeep:['mark','rot'],over:['critbolt','deathburst'],store:['critbolt','deathburst','combo'],retal:['critbolt','deathburst','combo'],
+ legion:['mirror'],ward:['mirror'],swarm:['mirror'],army:['mirror'],elite:['mirror','turret','ballista','spider','totem','golem','fireelem']};
+// 打不到遠處（260 以外）的技能，不給狙擊
+const SHORT=id=>['ring','orbit','aura'].includes(SK[id].tags[0])||['nova','trail','counter','frostarmor','vengeance','weak','rot','golem','fireelem'].includes(id);
+export const fits=(u,id)=>{const s=SU[u];return(!s.tags||s.tags.some(t=>SK[id].tags.includes(t)))&&!(NOFIT[u]&&NOFIT[u].includes(id))&&!(u==='snipe'&&SHORT(id))&&!((NOCAST(id)||TOWER.has(id)||SK[id].pas)&&needCast(u))};
 globalThis.SUCAT=Object.fromEntries(SUK.filter(k=>SU[k].k).map(k=>[k,SU[k].k]));
 // 只在歸墟之下第 30 層解鎖的技能與輔助
 export const ABU=[...SKK,...SUK].filter(k=>(SK[k]||SU[k]).ab);
