@@ -43,7 +43,8 @@ export function boardHtml(){
  if((G.rs||[]).length)h+=`<div class="box"><h3>共鳴孔 · 效果 ${resPct()}%</h3>${G.rs.map(u=>`<div class="li">${supIcon(u)}<div class="m">${SU[u].nm}<small>${fx(supTxt(u,1,resPct()/100))}${SU[u].tags?' · '+SU[u].tags.map(t=>TAGN[t]).join('、')+'技能':''}</small></div></div>`).join('')}</div>`;
  return h;
 }
-const MTAGS=['all','fire','cold','light','phys','chaos','orbit','proj','area','ring','minion','aura','curse','trig'],STAGS=['all','dmg','spd','crit','trig','surv','grow','fire','cold','light','phys','chaos','proj','area','orbit','ring','minion','aura','curse'],TN={all:'全部',dmg:'增傷',spd:'速度',crit:'暴擊',surv:'生存',grow:'成長',...TAGN};
+const MTAGS=['all','fire','cold','light','phys','chaos','orbit','proj','area','ring','minion','aura','curse','trig'];
+export const STAGS=['all','dmg','spd','crit','trig','surv','grow','fire','cold','light','phys','chaos','proj','area','orbit','ring','minion','aura','curse'],TN={all:'全部',dmg:'增傷',spd:'速度',crit:'暴擊',surv:'生存',grow:'成長',...TAGN};
 const inTag=id=>SKV.tag==='all'||(SK[id]?SK[id].tags:supTags(id)).includes(SKV.tag);
 const tagBar=l=>l.map(t=>`<button data-tag="${t}" class="${SKV.tag===t?'on':''}">${TN[t]}</button>`).join('');
 export function rSkill(){

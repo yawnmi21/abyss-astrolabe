@@ -2,7 +2,7 @@
 import '../state.js';
 import { imp, impCap, impCost, impUsed, lit, ringCap, route, save, setRoute } from '../save.js';
 import { mapDone } from '../maps.js';
-import { SKK, SU, SUK } from '../skills.js';
+import { SKK, SU, SUK, supTags } from '../skills.js';
 import { unl } from '../save.js';
 import { starters } from '../game.js';
 import { FORMT, ROLE } from '../notes.js';
@@ -15,11 +15,12 @@ import { BAND, CL, CORE, EDGES, HKN, MUT, N, ORB, RING_WHY, clMul, mastMul, stVa
 import { AFF, GLYPH, KSA, LUMB, LUMT, SECAFF, glyphR, holeMul } from '../talents.js';
 import { recalc } from '../game.js';
 import { fit } from './run.js';
-import { $, artImg, ask } from '../util.js';
+import { STAGS, TN } from './skill.js';
+import { $, artImg, ask, showOn } from '../util.js';
 
 // ================= 天賦樹畫面 =================
 export const tc=$('tc'),tx=tc.getContext('2d');
-export const TV={x:0,y:0,z:0.2,sel:-1,q:'',tag:'',goals:[],pv:[],gk:''};treeDirty=true;
+export const TV={x:0,y:0,z:0.2,sel:-1,q:'',tag:'',goals:[],pv:[],gk:'',rt:'all'};treeDirty=true;
 export const curAlloc=()=>new Set([0,...lit(S.hero)]);
 // 藍圖的範圍：核心＋藍圖上的節點；已點亮的都在藍圖裡時，點亮就不用先換藍圖
 const plan=()=>new Set([0,...route()]),inPlan=()=>{const p=plan();return lit(S.hero).every(i=>p.has(i))};
@@ -180,8 +181,8 @@ export function tInfo(){
  if(n.t==='mu'){const ms=S.msock[h]||{},own=SKK.filter(k=>MUT[k]&&unl(k));
   extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入質變</div><div class="bt">${own.map(k=>{const on=ms[n.id]===k,else1=!on&&Object.values(ms).includes(k);return`<button class="btn s${on?' p':''}" data-mu="${k}" ${else1?'disabled':''}>${MUT[k][0]}</button>`}).join('')}${ms[n.id]?'<button class="btn s" data-mu="">拔除</button>':''}</div>`}
  // 共鳴孔：插一個已解鎖的輔助
- if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(unl);
-  extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助 · 效果 ${resPct()}%</div><div class="bt">${own.map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
+ if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(unl),tg=STAGS.filter(t=>t==='all'||own.some(u=>supTags(u).includes(t))),cur=tg.includes(TV.rt)?TV.rt:'all';
+  extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助 · 效果 ${resPct()}%</div><div class="chips" style="margin-top:8px;padding-bottom:2px">${tg.map(t=>`<button data-rt="${t}" class="${cur===t?'on':''}">${TN[t]}</button>`).join('')}</div><div class="bt">${own.filter(u=>cur==='all'||supTags(u).includes(cur)).map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
  // 英雄印記
  if(canImp(n,h)||ist){const on=lit(h).includes(n.id),left=impCap(h)-impUsed(h),cap=impCap(h),cost=impCost(ist+1);
   // 下一星會變的數值；整數的要累積幾星才會變，就寫到會變的那一星
@@ -203,6 +204,7 @@ export function tInfo(){
   if(JSON.stringify(optsOf(n,h))!==v0){if(S.dust<oc){m[n.id]=old;return}S.dust-=oc}live()});
  el.querySelectorAll('[data-ka]').forEach(b=>b.onclick=()=>{const o=(S.kalt||(S.kalt={}))[h]||(S.kalt[h]={});if(b.dataset.ka==='1')o[n.id]=1;else delete o[n.id];live()});
  el.querySelectorAll('[data-mu]').forEach(b=>b.onclick=()=>{const ms=S.msock[h]||(S.msock[h]={});if(b.dataset.mu)ms[n.id]=b.dataset.mu;else delete ms[n.id];live()});
+ showOn(el);el.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{TV.rt=b.dataset.rt;tInfo()});
  el.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const rk=S.rsock[h]||(S.rsock[h]={});if(b.dataset.rs)rk[n.id]=b.dataset.rs;else delete rk[n.id];live()});
  if($('iup'))$('iup').onclick=()=>{if(!impOk(h,n.id))return;const o=imp(h);o[n.id]=(o[n.id]||0)+1;live()};
  if($('idn'))$('idn').onclick=()=>{const o=imp(h);if(o[n.id]<=1)delete o[n.id];else o[n.id]--;live()};
