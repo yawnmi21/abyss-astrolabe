@@ -297,6 +297,10 @@ export const HE={
  walk:{nm:'深淵行者',c:'#5f86ff',ti:'刻下每一次深度的人',qt:'上去的路，我忘了。\n往下的，\n閉著眼都會走。',un:[5,5000],sig:'poison',awk:['歸途','每 10 秒：每枚刻痕落下一道暗影・各毒池 8 倍傷害'],sec:2,aff:['chaos','curse'],main:1,pt:[['耳語','擊中時：15% 機率詛咒 4 秒・敵人受傷 +30%'],['刻痕','每到一層 +1・最多 10 枚・每 4 枚毒池 +1'],['深行','每枚刻痕：傷害 +15%・減傷 5%']]},
 };
 export const SEAL_COST={c:600,r:1500,l:4000};
+// 輔助的篩選標籤：自己的標籤，加上依效果分的用途；都不屬於就算增傷
+const SUG=[['trig',/^(kcast|hcast|dcast|tcrit|ttime|tlink|tboss)$/],['crit',/^(crit|critm|tcrit)$/],['spd',/^(cast|bspd|lspd|kcd)$/],['surv',/^(leech|sreg|sdr|feast|cheat|still)$/],['grow',/^(xpk|grow|shk|stack|abd|lmore|lv)$/],['fire',/^(ign|igsp|igm)$/],['cold',/^(chill|frz)$/],['light',/^(shock|shsp|thunder)$/],['chaos',/^(psn|psm|pssp|nihil)$/]];
+export const supTags=id=>{const{tags,m}=SU[id],K=Object.keys(m),r=new Set(tags);for(const[g,x]of SUG)if(K.some(k=>x.test(k)))r.add(g);
+ if(m.spd>0||m.cd<1)r.add('spd');if(m.addel)r.add(m.addel);if(!r.size||!tags&&m.more>=1.2)r.add('dmg');return[...r]};
 // 星譜（技能牌組）：每位英雄 3 副；星譜等級越高，收錄的寶石越常出現
 export const DECK_N=3,DECK_XP=[0,3,8,15,25,40,60,85,115,150],DECK_MAX={sk:18,su:35};
 export const deckLv=d=>{let l=1;while(l<DECK_XP.length&&d.xp>=DECK_XP[l])l++;return l};

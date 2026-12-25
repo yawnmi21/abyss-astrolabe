@@ -1,6 +1,6 @@
 // 星譜（技能牌組）、星譜等級、三選一、天賦路線加權
 import { describe, it, expect, beforeEach } from 'vitest';
-import { SK, SKK, SU, SUK, DECK_MAX, GEM_LV, SLOT_LV, deckLv, deckMul } from '../src/skills.js';
+import { SK, SKK, SU, SUK, DECK_MAX, GEM_LV, SLOT_LV, deckLv, deckMul, supTags } from '../src/skills.js';
 import { deck, deckPool, isSig, unl } from '../src/save.js';
 import { banSk, endRun, hooks, levelUp, makeCards, offerGem, pickMod, pickSk, rerollSk, startRun, supSlot, tagW, waiting } from '../src/game.js';
 hooks.showOv = () => {};
@@ -14,6 +14,11 @@ describe('星譜（技能牌組）', () => {
     let hit = 0, all = 0; for (let i = 0; i < 600; i++) for (const c of makeCards('lv')) if (c.k === 'su') { all++; if (d.su.includes(c.id)) hit++; }
     S.dk.ash = -1; startRun(1, 0); let h0 = 0, a0 = 0; for (let i = 0; i < 600; i++) for (const c of makeCards('lv')) if (c.k === 'su') { a0++; if (d.su.includes(c.id)) h0++; }
     expect(hit / all).toBeGreaterThan(h0 / a0 * 1.3); expect(hit).toBeLessThan(all); expect(DECK_MAX.su).toBe(35);
+  });
+  it('輔助篩選標籤：每顆至少一個，每個標籤都不會太多', () => {
+    const n = {}; for (const u of SUK) { const t = supTags(u); expect(t.length, u).toBeGreaterThan(0); for (const g of t) n[g] = (n[g] || 0) + 1; }
+    expect(Math.max(...Object.values(n))).toBeLessThan(SUK.length / 4);
+    expect(supTags('ignite')).toEqual(['fire']); expect(supTags('haste')).toEqual(['spd']); expect(supTags('amp')).toEqual(['dmg']);
   });
   it('打完一局星譜加經驗', () => {
     S.dk.ash = 1; const d = deck('ash'); d.sk = ALL.filter(k => !isSig(k)); d.su = SUK.slice();

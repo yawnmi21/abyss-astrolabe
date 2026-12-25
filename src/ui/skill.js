@@ -5,14 +5,14 @@ import { moveTo, recalc, sockets, supTxt } from '../game.js';
 import { RESO, RT, resoLv, resoN, starOf } from '../reso.js';
 import { deck, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
-import { DECK_MAX, DECK_N, DECK_XP, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, fits, needCast, refCost } from '../skills.js';
+import { DECK_MAX, DECK_N, DECK_XP, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, fits, needCast, refCost, supTags } from '../skills.js';
 import { EVO, EVO_LV, EVO_MAX, evoWant, skn } from '../evo.js';
 import { RAR, TAGC, TAGN, flv, fx, num } from '../text.js';
 import { $, ask, fmt, ico, showOn } from '../util.js';
 
 // ================= 技能畫面 =================
 const EVK=Object.fromEntries(Object.entries(EVO).map(([k,e])=>[e.su,k]));
-export const SKV={tab:'main',tag:'all',onlyF:false,onlyH:false,dsub:'sk',mv:''};
+export const SKV={tab:'main',tag:'all',onlyF:false,onlyH:false,onlyD:false,dsub:'sk',mv:''};
 export function supIcon(id){return ico('supports',id,20,'display:inline-block;vertical-align:middle')}
 export function card(id,isMain){
  const s=isMain?SK[id]:SU[id],u=unl(id);
@@ -43,7 +43,8 @@ export function boardHtml(){
  if((G.rs||[]).length)h+=`<div class="box"><h3>共鳴孔 · 效果 ${resPct()}%</h3>${G.rs.map(u=>`<div class="li">${supIcon(u)}<div class="m">${SU[u].nm}<small>${fx(supTxt(u,1,resPct()/100))}${SU[u].tags?' · '+SU[u].tags.map(t=>TAGN[t]).join('、')+'技能':''}</small></div></div>`).join('')}</div>`;
  return h;
 }
-const MTAGS=['all','fire','cold','light','phys','chaos','orbit','proj','area','ring','minion','aura','curse','trig'],TN=Object.assign({all:'全部',none:'通用'},TAGN);
+const MTAGS=['all','fire','cold','light','phys','chaos','orbit','proj','area','ring','minion','aura','curse','trig'],STAGS=['all','dmg','spd','crit','trig','surv','grow','fire','cold','light','phys','chaos','proj','area','orbit','ring','minion','aura','curse'],TN={all:'全部',dmg:'增傷',spd:'速度',crit:'暴擊',surv:'生存',grow:'成長',...TAGN};
+const inTag=id=>SKV.tag==='all'||(SK[id]?SK[id].tags:supTags(id)).includes(SKV.tag);
 const tagBar=l=>l.map(t=>`<button data-tag="${t}" class="${SKV.tag===t?'on':''}">${TN[t]}</button>`).join('');
 export function rSkill(){
  let h=`<div class="seg">${[['deck','星譜'],['main','主技能'],['sup','輔助'],['seal','刻印']].map(([k,n])=>`<button data-tab="${k}" class="${SKV.tab===k?'on':''}">${n}</button>`).join('')}</div>`;
@@ -53,23 +54,23 @@ export function rSkill(){
   h+=`<div class="chips">${[-1,...Array.from({length:DECK_N},(_,i)=>i)].map(i=>`<button data-dk="${i}" class="${di===i?'on':''}">${i<0?'不使用':`星譜 ${i+1} · Lv ${deckLv(decks(H)[i])}`}</button>`).join('')}</div>`;
   if(di<0)h+=`<div class="box"><div class="li"><div class="m">不使用星譜<small>出現率不變</small></div></div></div>`;
   else{const d=decks(H)[di],lv=deckLv(d),nx=DECK_XP[lv],k=SKV.dsub,isM=k==='sk';
-   h+=`<div class="box"><h3>星譜 ${di+1} · Lv ${lv}</h3><div class="li"><div class="m">收錄的寶石出現率 ×${deckMul(d).toFixed(2)}<div class="dbar"><i style="width:${nx!=null?Math.min(100,d.xp/nx*100):100}%"></i></div><small>${nx!=null?`經驗 ${d.xp}/${nx}`:'已滿級'}</small></div></div></div>`;
-   const pool=(isM?SKK:SUK).filter(id=>unl(id)&&!(isM&&isSig(id))),sel=new Set(d[k]);
+   h+=`<div class="box"><h3>星譜 ${di+1} · Lv ${lv}</h3><div class="li"><div class="m">收錄的寶石出現率 ×${deckMul(d).toFixed(2)}<div class="dbar"><i style="width:${nx!=null?Math.min(100,d.xp/nx*100):100}%"></i></div><small>${nx!=null?`經驗 ${d.xp}/${nx}`:'已滿級'}</small></div>${d[k].length?`<button class="btn s" data-dall="0">清空${isM?'主技能':'輔助'}</button>`:''}</div></div>`;
+   const pool=(isM?SKK:SUK).filter(id=>unl(id)&&!(isM&&isSig(id))&&(!SKV.onlyD||d[k].includes(id))&&inTag(id)),sel=new Set(d[k]);
    h+=`<div class="seg">${[['sk','主技能'],['su','輔助']].map(([x,nm])=>`<button data-ds="${x}" class="${k===x?'on':''}">${nm} ${d[x].length}/${DECK_MAX[x]}</button>`).join('')}</div>
-    <div class="chips"><button data-dall="0">清空</button></div>
-    <div class="grid">${pool.map(id=>{const s=isM?SK[id]:SU[id],on=sel.has(id);return`<div class="cd r${s.r} ${on?'din':'dout'}" data-dt="${id}" role="button" tabindex="0" aria-pressed="${on}">${on?'<span class="ck">✓</span>':''}${ico(isM?'skills':'supports',id,46)}<div class="nm">${s.nm}</div><div class="sub">${s.tags?s.tags.slice(0,2).map(t=>TAGN[t]).join('・'):'通用'}</div></div>`}).join('')}</div>`}
+    <div class="chips"><button data-tg="d" class="${SKV.onlyD?'on':''}">已收錄</button>${tagBar(isM?MTAGS:STAGS)}</div>
+    <div class="grid">${pool.map(id=>{const s=isM?SK[id]:SU[id],on=sel.has(id);return`<div class="cd r${s.r} ${on?'din':'dout'}" data-dt="${id}" role="button" tabindex="0" aria-pressed="${on}">${on?'<span class="ck">✓</span>':''}${ico(isM?'skills':'supports',id,46)}<div class="nm">${s.nm}</div><div class="sub">${s.tags?s.tags.slice(0,2).map(t=>TAGN[t]).join('・'):'通用'}</div></div>`}).join('')||'<div class="sub">沒有符合的技能</div>'}</div>`}
  } else if(SKV.tab==='main'||SKV.tab==='sup'){
-  const isM=SKV.tab==='main',pool=isM?SKK:SUK,src=isM?SK:SU;
-  const tags=isM?MTAGS:['all','phys','fire','proj','area','orbit','minion','aura','curse','trig','none'];
+  const isM=SKV.tab==='main',pool=isM?SKK:SUK;
+  const tags=isM?MTAGS:STAGS;
   h+=`<div class="chips">${tagBar(tags)}<button data-tg="f" class="${SKV.onlyF?'on':''}">★ 偏好</button></div>`;
-  const list=pool.filter(id=>{const s=src[id];if(!unl(id))return false;if(SKV.onlyF&&!fav(id))return false;if(SKV.tag==='all')return true;if(SKV.tag==='none')return!s.tags;return s.tags?s.tags.includes(SKV.tag)||(!isM&&SKV.tag==='fire'&&s.tags.includes('cold')&&false):false});
+  const list=pool.filter(id=>unl(id)&&(!SKV.onlyF||fav(id))&&inTag(id));
   const nU=pool.filter(unl).length;
   h+=`<div class="sub" style="margin:0 2px 8px">已解鎖 ${nU}/${pool.length}</div><div class="grid">${list.map(id=>card(id,isM)).join('')||'<div class="sub">沒有符合的技能</div>'}</div>`;
  } else {
   const sealable=SKK.filter(id=>(S.seal[id]||0)>0);
   h+=`<div class="box"><h3>刻印欄 · 開槽時上陣</h3>${S.load.map((L,i)=>`<div class="li"><div class="m">刻印 ${i+1}</div><select data-ld="${i}"><option value="">不使用</option>${sealable.map(id=>`<option value="${id}" ${L.id===id?'selected':''}>${SK[id].nm} ×${S.seal[id]}</option>`).join('')}</select><select data-ls="${i}">${[2,3,4,5,6].map(k=>`<option value="${k}" ${L.slot===k?'selected':''}>第 ${k} 槽</option>`).join('')}</select></div>`).join('')}</div>`;
   // 圖示格：點開才合成；持有的排前面，碎片不夠的變暗
-  const own=id=>S.seal[id]||0,cr=SKK.filter(id=>unl(id)&&(!SKV.onlyH||own(id))&&(SKV.tag==='all'||SK[id].tags.includes(SKV.tag))).sort((a,b)=>(own(b)>0)-(own(a)>0));
+  const own=id=>S.seal[id]||0,cr=SKK.filter(id=>unl(id)&&(!SKV.onlyH||own(id))&&inTag(id)).sort((a,b)=>(own(b)>0)-(own(a)>0));
   h+=`<div class="chips"><button data-tg="h" class="${SKV.onlyH?'on':''}">持有</button>${tagBar(MTAGS)}</div><div class="grid mini">${cr.map(id=>`<div class="cd r${SK[id].r}${S.shards<SEAL_COST[SK[id].r]&&!own(id)?' lock':''}" data-id="${id}">${own(id)?`<span class="cnt">×${own(id)}</span>`:''}${ico('skills',id,34)}<div class="nm">${SK[id].nm}</div></div>`).join('')||'<div class="sub">沒有符合的技能</div>'}</div>`;
  }
  $('sk').innerHTML=h;showOn($('sk'));
@@ -99,8 +100,9 @@ $('sk').addEventListener('click',e=>{
  else if(b.dataset.tag)SKV.tag=b.dataset.tag;
  else if(b.dataset.tg==='f')SKV.onlyF=!SKV.onlyF;
  else if(b.dataset.tg==='h')SKV.onlyH=!SKV.onlyH;
+ else if(b.dataset.tg==='d')SKV.onlyD=!SKV.onlyD;
  else if(b.dataset.dk!=null){S.dk[S.hero]=+b.dataset.dk}
- else if(b.dataset.ds)SKV.dsub=b.dataset.ds;
+ else if(b.dataset.ds){SKV.dsub=b.dataset.ds;SKV.tag='all'}
  else if(b.dataset.dall!=null){deck(S.hero)[SKV.dsub]=[]}
  save();rSkill()});
 $('sk').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.dt){e.preventDefault();e.target.click()}});
