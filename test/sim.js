@@ -35,7 +35,7 @@ export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, 
   S.hxp = { [hero]: full ? 1490 : xp };
   // fate：指定走哪條星路的宿命，先把三條路點完
   const dom = fate == null ? [] : N.filter(n => n.hk && n.hk !== 'w' && !n.hb && (n.hk !== 'f' || n.hr === fate)).sort((a, b) => a.hk < b.hk ? -1 : a.hk > b.hk ? 1 : 0).map(n => n.id);
-  const rt = route || recommend(hero, routeN, dom); S.routes = { [hero]: [rt, [], []] }; S.tal = { [hero]: rt.slice(0, talPts(hero)) };
+  const rt = typeof route === 'function' ? route(routeN, dom) : route || recommend(hero, routeN, dom); S.routes = { [hero]: [rt, [], []] }; S.tal = { [hero]: rt.slice(0, talPts(hero)) };
   if (full) { autoImp(hero); autoRes(hero, rt); }
   // 有星核就依序插進路線上的星核孔
   const gk = Object.keys(glyphs), gs = S.gsock[hero] = {};

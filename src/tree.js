@@ -241,12 +241,12 @@ export const ndesc=(n,hero,st)=>{
  if(n.t==='gate')return[`需要天賦 ${GATE_REQ[n.gi]} 點`,`${optOf(n,hero)[0]}｜${stx(optOf(n,hero)[1])}`];
  if(n.t==='small')return list(optsOf(n,hero)[0][1]);
  if(n.t==='mast')return optsOf(n,hero).map(o=>`${o[0]}｜${stx(o[1],mastMul(n,st))}`);
- if(n.t==='glyph'){const g=S.gsock&&S.gsock[hero]&&S.gsock[hero][n.id];return[g?`星核：${GLYPH[g].nm}`:'可插入星核']}
- if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`輔助：${SU[u].nm}`:'尚未插入',`可插：${HOLE[n.s].map(t=>TGN[t]).join('、')}`,`標籤相符的主技能生效・效果 ${resPct()}%`]}
+ if(n.t==='glyph')return[];// 面板的「插入星核」會寫
+ if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[`可插：${HOLE[n.s].map(t=>TGN[t]).join('、')}`,`標籤相符的主技能生效・效果 ${resPct()}%`]}
  if(n.hk==='w')return[hst(n,hero)[2],...(abBest(hero)>=25?[]:[`歸墟第 25 層開放・目前 ${abBest(hero)||'—'}`])];
  if(n.hk){const[,e,d]=hst(n,hero),s=st,f=dimp(s);return d?[d,...(s?[`印記：傷害與生命 ×${num(FIMP**s)}`]:[])]:e.map(([k,v])=>descStat(k,stVal(k,v,f),v))}
  if(n.t==='prism')return[`複製「${N[n.cp].n}」・需同時點亮`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,stVal(k,v,1+st),v))];
- if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`質變：${MUT[u][0]}`,MUT[u][1],`需裝備「${SK[u].nm}」`]:['可插入質變']}
+ if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`質變：${MUT[u][0]}`,MUT[u][1],`需裝備「${SK[u].nm}」`]:[]}
  // 基石的說明是手寫的，把裡面的數字換掉
  if(n.t==='key'){const[,ks,d]=kOf(n,hero),b=impMul(n,0),l=ks.map(([k,v])=>[k,v,stVal(k,v,b(k,v)),stVal(k,v,mf(k,v))]);
   return d||n.fd?[kText(d||n.fd,l)]:l.map(([k,,o,v])=>descStat(k,v,o))}

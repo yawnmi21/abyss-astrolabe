@@ -52,7 +52,7 @@ it('這局的寶石加進星譜：選中的那副，沒選就用空的，不重�
   expect(deckAdd('lamp', free, SUK)).toBe(0); expect(deck('lamp').sk.length).toBe(Math.min(free.length, DECK_MAX.sk)); expect(new Set(deck('lamp').su).size).toBe(DECK_MAX.su);
   S.dk = {}; expect(deckAdd('lamp', free.slice(0, 1), [])).toBe(1); decks('lamp')[2].sk.push(free[0]); S.dk = {}; expect(deckAdd('lamp', free, SUK)).toBe(-1);
 });
-it('結算建議：指出傷最多的來源與沒帶的對策；通關時不說', () => {
-  S.unl = [...SUK]; const L = { di: { ranged: 80, contact: 20 }, su: [] }; expect(advice(L)).toContain('遠程怪造成 80% 傷害・可帶 '); expect(advice({ ...L, win: 1 })).toBe('');
-  const a = advice(L).split('可帶 ')[1].split('、'); expect(a.length).toBeGreaterThan(0); expect(advice({ ...L, su: SUK.filter(u => a.includes(SU[u].nm)) })).not.toContain(a[0]);
+it('結算建議：只列針對最大傷害來源、這局沒帶的輔助；通關時不說', () => {
+  S.unl = [...SUK]; const L = { di: { ranged: 80, contact: 20 }, su: [] }; expect(advice({ ...L, win: 1 })).toBe('');
+  const a = advice(L).split('、'); expect(a[0]).toBeTruthy(); expect(advice({ ...L, su: SUK.filter(u => a.includes(SU[u].nm)) })).not.toContain(a[0]);
 });

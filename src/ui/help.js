@@ -39,12 +39,12 @@ export function rHelp(){
   sec('歸墟之下',[['開放','通關超深淵帶'],['標記',`每 ${MARK} 層一個・保存當時配置`],['繼續','從標記的下一層開始・可重複使用']])+
   sec('看懂數字',[['+%','同類相加'],['×','最後相乘'],['紅字','代價']])+`<p class="ver vr">版本 ${__VER__}</p>`,
  story:()=>`<div class="box"><h3>星誌 ${S.story.length}/${STORY_ORDER.length}</h3>${STORY_ORDER.filter(k=>S.story.includes(k)).map(k=>`<p><b>${STORY[k][0]}</b><br>${STORY[k][1].replace(/\n/g,'<br>')}</p>`).join('')}</div>`,
- set:()=>setHtml()+`<div class="box"><h3>存檔</h3><p>存檔只存在這個瀏覽器。換手機或清除資料前請先備份。</p><div class="svb"><button class="btn s" id="svc">複製存檔碼</button><button class="btn s" id="svd">下載檔案</button></div>
+ set:()=>setHtml()+`<div class="box"><h3>存檔</h3><p>只存在這個瀏覽器・換手機前先備份</p><div class="svb"><button class="btn s" id="svc">複製存檔碼</button><button class="btn s" id="svd">下載檔案</button></div>
   <details><summary>匯入存檔</summary><div class="svb"><textarea id="svt" rows="3" placeholder="貼上存檔碼" aria-label="存檔碼"></textarea><button class="btn s" id="svi">匯入</button><label class="btn s">選擇檔案<input type="file" id="svf" accept=".txt,text/plain"></label></div></details>
   ${hasBak()?'<div class="svb"><button class="btn s" id="svu">還原匯入前的進度</button></div>':''}</div>
   <div class="box"><h3>重置</h3><p><button class="btn s" id="wipe">重置全部進度</button></p></div>`};
  const TB=[['start','說明'],['story','星誌'],['set','設定']];
- $('hp').innerHTML=`<div class="chips">${TB.map(([k,n])=>`<button data-h="${k}" class="${HV===k?'on':''}">${n}</button>`).join('')}</div>`+G[HV]();showOn($('hp'));
+ $('hp').innerHTML=`<div class="seg">${TB.map(([k,n])=>`<button data-h="${k}" class="${HV===k?'on':''}">${n}</button>`).join('')}</div>`+G[HV]();showOn($('hp'));
  $('hp').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{HV=b.dataset.h;rHelp();$('hp').scrollTop=0});
  $('hp').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>pickSet(b.dataset.o,+b.dataset.n));
  if($('svc'))bindSave();

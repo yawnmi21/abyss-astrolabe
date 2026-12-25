@@ -15,8 +15,8 @@ export function rMeta(){
  h+=`<div class="box"><h3>星塵強化</h3>${META.map(m=>{const l=ML(m.id),mx=l>=m.max,[k,c]=mx?[0,0]:bulk(l,BN,m.c,S.dust,m.max);
   return`<div class="li"><div class="m"><b>${m.nm}</b> <span class="sub" style="display:inline">${m.max===Infinity?'Lv '+l:l+'/'+m.max}</span><small>${m.s} ${m.d(l)}${mx?'':` <span class="nx">→ ${m.d(l+k)}</span>`}</small></div>${mx?'<span class="sub">已滿</span>':`<button class="btn s p" data-mt="${m.id}" ${S.dust<c?'disabled':''}>${c} 星塵</button>`}</div>`}).join('')}</div>`;
  const own=Object.keys(GLYPH).filter(k=>S.glyphs[k]),no=Object.keys(GLYPH).length-own.length;
- h+=`<div class="box"><h3>星核 · 插在天賦樹的星核孔</h3>${own.map(k=>{const l=S.glyphs[k],[n,c]=bulk(l,BN,glyphMat,S.gmat||0);
-  return`<div class="li"><div class="m"><b>${GLYPH[k].nm}</b> <span class="sub" style="display:inline">Lv ${l}</span><small>${nb(glyphText(k,l))}<br><span class="nx">${n>1?`+${n} 級`:'下一級'}：${nb(glyphNext(k,l,n))}</span></small></div><button class="btn s" data-gu="${k}" ${(S.gmat||0)<c?'disabled':''}>${c} 材料</button></div>`}).join('')}
+ h+=`<div class="box"><h3>星核</h3>${own.map(k=>{const l=S.glyphs[k],[n,c]=bulk(l,BN,glyphMat,S.gmat||0);
+  return`<div class="li"><div class="m"><b>${GLYPH[k].nm}</b> <span class="sub" style="display:inline">Lv ${l}</span><small>${nb(glyphText(k,l))}<br><span class="nx">→ ${nb(glyphNext(k,l,n))}</span></small></div><button class="btn s p" data-gu="${k}" ${(S.gmat||0)<c?'disabled':''}>${c} 材料</button></div>`}).join('')}
   ${no?`<div class="li"><div class="m"><b>鑄造星核</b><small>隨機 1 種 · 剩 ${no} 種</small></div><button class="btn s p" id="gforge" ${S.dust<forgeCost(own.length)?'disabled':''}>${forgeCost(own.length)} 星塵</button></div>`:''}</div>`;
  $('me').innerHTML=h;
  $('me').querySelectorAll('[data-gu]').forEach(b=>b.onclick=()=>{const k=b.dataset.gu,l=S.glyphs[k],[n,c]=bulk(l,BN,glyphMat,S.gmat||0);if((S.gmat||0)<c)return;S.gmat-=c;S.glyphs[k]=l+n;save();treeDirty=true;rMeta()});

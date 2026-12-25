@@ -11,7 +11,7 @@ describe('成就', () => {
   it('編號不重複、階數與獎勵對得上', () => { const l = FEATS.map(f => f[0]); expect(new Set(l).size).toBe(l.length); for (const f of FEATS) { expect(f[4].length).toBe(f[5].length); expect([...f[4]].sort((a, b) => a - b)).toEqual(f[4]); } });
   it('達到才給，只給一次，結算頁看得到', () => {
     run(g => { g.kills = 999; }); expect(S.fg).toEqual([]); const d = S.dust;
-    run(g => { g.kills = 1; }); expect(S.fg).toEqual(['kill0']); expect(S.dust - d).toBe(10); showOv('res'); expect(document.getElementById('ov').textContent).toContain('完成 清潮 1');
+    run(g => { g.kills = 1; }); expect(S.fg).toEqual(['kill0']); expect(S.dust - d).toBe(10); showOv('res'); expect(document.getElementById('ov').textContent).toContain('成就清潮 1・星塵 +10');
     run(); expect(S.fg.length).toBe(1);
   });
   it('沒有終點的成就照間隔往後推', () => {
