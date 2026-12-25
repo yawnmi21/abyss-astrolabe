@@ -1,14 +1,14 @@
 'use strict';
 import './state.js';
-import { ML, hlv, imp, ringCap } from './save.js';
+import { ML, hlv, imp, lit, ringCap } from './save.js';
 import { DLV, DOMAIN, FIMP, bothN, dimp } from './domain.js';
 import { abBest, mapDone } from './maps.js';
 import { COND, ENTRY, FIXK, FORMT, KS2, MIX, NOTE, ROLE, STARU } from './notes.js';
 import { SEC, W8, secAng } from './sectors.js';
 import { HE, REF_MAX, SK, SU } from './skills.js';
-import { descStat } from './text.js';
+import { descStat, num, plus } from './text.js';
 import { cn, mulberry } from './util.js';
-import { AFF, CL_AFF, GATE_OPT, GATE_REQ, GLYPH, GLYPH_MAX, KS5, KSF, KSA, LUMO, MAST, MAST5, REF_LUM, SECAFF, TAGCL, glyphR } from './talents.js';
+import { AFF, CL_AFF, GATE_OPT, GATE_REQ, GLYPH, GLYPH_MAX, IMPT, KS5, KSF, KSA, LUMO, MAST, MAST5, REF_LUM, SECAFF, TAGCL, glyphR, holeMul } from './talents.js';
 
 // ================= 天賦樹產生（星軌版型 v5） =================
 // 星軌：4 圈環軌 ＋ 8 條放射，每個點自己選一種星輝，連接所有扇區
@@ -214,20 +214,43 @@ export const optOf=(n,hero)=>optsOf(n,hero)[0];
 // 本命節點的內容 [名字, 效果, 說明]
 export const hst=(n,hero)=>{hero=hero||S.hero;if(n.hk==='w'){const A=HE[hero].awk;return[A[0],[],A[1]]}const e=DOMAIN[hero][n.hr][n.hk];return n.hk==='b'?e[n.hb]:e};
 export const nmOf=(n,hero)=>n.hk?hst(n,hero)[0]:n.kd?kOf(n,hero||S.hero)[0]:n.n;
-const stx=st=>st.map(([k,v])=>descStat(k,v)).join('・');
-export const ndesc=(n,hero)=>{
- hero=hero||S.hero;
+// ---- 節點的實際倍率（game.js 計算與天賦頁的文字共用） ----
+export const stVal=(k,v,m)=>k.startsWith('x_')?1+(v-1)*m:INTS.has(k)?Math.round(v*m):v*m;
+// 基石的好處與代價：x_ 鍵小於 1（受到的傷害、敵人速度則是大於 1）或一般鍵為負，算代價
+export const isNeg=(k,v)=>k==='x_taken'||k==='x_enemyspd'?v>1:k.startsWith('x_')?v<1:v<0;
+// 印記：一般點、重要天賦每星 +1 倍；基石代價 −25%/−50%、3 星好處 +25%。hm 是黑洞星核的倍率
+export function impMul(n,st,hm=1){const it=IMPT[n.t];
+ if(it==='k')return(k,v)=>1.25*(isNeg(k,v)?[1,0.75,0.5,0.5][st]:st>=3?1.25:1);
+ const m=hm*(it==='s'?(1+0.05*ML('tsm'))*(1+st):it==='n'?1+st:1);return()=>m}
+export const mastMul=(n,st)=>n.t==='mast'&&st>=3?1.5:1;
+export const clMul=k=>k.startsWith('tlv_')||k.startsWith('tsk_')?1:1+0.1*ML('tcl');
+// 黑洞星核：半徑內每個已點亮節點的倍率
+export function holes(al,h){const r=new Map(),gs=(S.gsock||{})[h]||{};
+ for(const id in gs){const lv=S.glyphs[gs[id]];if(!lv||!GLYPH[gs[id]].hole||!al.has(+id)||N[id].t!=='glyph')continue;
+  for(const[o,d]of N[id].near)if(d<=glyphR(lv)&&al.has(o)&&!NOAURA.has(N[o].t))r.set(o,Math.max(r.get(o)||1,holeMul(lv)))}
+ return r}
+// 說明文字裡的數字換成實際數值：st 是 [鍵, 原本, 實際]
+const kText=(d,l)=>l.reduce((s,[k,b,o,v])=>{const x=k.startsWith('x_'),f=x?y=>+y.toFixed(2):y=>num(Math.abs(y)),a=x?`×${f(b)}`:`${b<0?'−':'+'}${f(b)}`;
+ return s.replace(new RegExp(a.replace(/[.+]/g,'\\$&')+'(?![\\d.])(%?)'),(_,u)=>a[0]+f(v)+u+plus(f(v),f(o)))},d);
+const stx=(st,f=1)=>st.map(([k,v])=>descStat(k,stVal(k,v,f),v)).join('・');
+// st 不給就用目前的印記；給了就是「放到幾星」的樣子
+export const ndesc=(n,hero,st)=>{
+ hero=hero||S.hero;st=st??(imp(hero)[n.id]||0);
+ const hm=Object.values((S.gsock||{})[hero]||{}).includes('hole')?holes(new Set(lit(hero)),hero).get(n.id)||1:1,mf=impMul(n,st,hm),
+  list=l=>l.map(([k,v])=>descStat(k,stVal(k,v,mf(k,v)),v));
  if(n.t==='gate')return[`需要天賦 ${GATE_REQ[n.gi]} 點`,`${optOf(n,hero)[0]}｜${stx(optOf(n,hero)[1])}`];
- if(n.t==='small')return optsOf(n,hero)[0][1].map(([k,v])=>descStat(k,v));
- if(n.t==='mast')return optsOf(n,hero).map(o=>`${o[0]}｜${stx(o[1])}`);
+ if(n.t==='small')return list(optsOf(n,hero)[0][1]);
+ if(n.t==='mast')return optsOf(n,hero).map(o=>`${o[0]}｜${stx(o[1],mastMul(n,st))}`);
  if(n.t==='glyph'){const g=S.gsock&&S.gsock[hero]&&S.gsock[hero][n.id];return[g?`星核：${GLYPH[g].nm}`:'可插入星核']}
  if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`輔助：${SU[u].nm}`:'可插入輔助',`標籤相符的主技能生效・效果 ${resPct()}%`]}
  if(n.hk==='w')return[hst(n,hero)[2],...(abBest(hero)>=25?[]:[`歸墟第 25 層開放・目前 ${abBest(hero)||'—'}`])];
- if(n.hk){const[,st,d]=hst(n,hero),s=imp(hero)[n.id]||0,f=dimp(s);return d?[d,...(s?[`印記：傷害與生命 ×${(FIMP**s).toFixed(2)}`]:[])]:st.map(([k,v])=>descStat(k,INTS.has(k)?Math.round(v*f):+(v*f).toFixed(3)))}
- if(n.t==='prism')return[`複製「${N[n.cp].n}」・需同時點亮`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,v))];
+ if(n.hk){const[,e,d]=hst(n,hero),s=st,f=dimp(s);return d?[d,...(s?[`印記：傷害與生命 ×${num(FIMP**s)}`]:[])]:e.map(([k,v])=>descStat(k,stVal(k,v,f),v))}
+ if(n.t==='prism')return[`複製「${N[n.cp].n}」・需同時點亮`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,stVal(k,v,1+st),v))];
  if(n.t==='mu'){const u=S.msock&&S.msock[hero]&&S.msock[hero][n.id];return u?[`質變：${MUT[u][0]}`,MUT[u][1],`需裝備「${SK[u].nm}」`]:['可插入質變']}
- if(n.kd)return[kOf(n,hero)[2]];if(n.fd)return[n.fd];
- const a=n.st.map(([k,v])=>descStat(k,v));
+ // 基石的說明是手寫的，把裡面的數字換掉
+ if(n.t==='key'){const[,ks,d]=kOf(n,hero),b=impMul(n,0),l=ks.map(([k,v])=>[k,v,stVal(k,v,b(k,v)),stVal(k,v,mf(k,v))]);
+  return d||n.fd?[kText(d||n.fd,l)]:l.map(([k,,o,v])=>descStat(k,v,o))}
+ const a=list(n.st);if(st>=3&&n.sm&&IMPT[n.t]==='n')a.push(descStat(...n.sm));
  if(n.t==='worm')a.push(`連到「${N[n.wp].n}」`);
  return a};
 export const resPct=()=>60+4*ML('res');

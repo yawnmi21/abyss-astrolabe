@@ -2,7 +2,7 @@
 import './state.js';
 import { hlv, imp, impCap, impCost, impUsed, lit, route, save, setLit, setRoute } from './save.js';
 import { abBest, mc } from './maps.js';
-import { N, bfsPath, blocked } from './tree.js';
+import { N, bfsPath, blocked, isNeg, kOf } from './tree.js';
 import { IMPT } from './talents.js';
 
 // ================= 天賦點與點亮 =================
@@ -33,9 +33,11 @@ export function lightTo(id){
  setLit(h,[...lit(h),...p]);save();return true;
 }
 // 英雄印記：已點亮的節點都能直接放；星門、各種孔不能放
-export const canImp=n=>!!IMPT[n.t]&&n.hk!=='w';
-export const IMP_MAX=3,impFull=(n,st)=>!n.hk&&st>=IMP_MAX;// 本命節點沒有上限
-export function impOk(h,id){const n=N[id],st=imp(h)[id]||0;return canImp(n)&&lit(h).includes(id)&&!impFull(n,st)&&impCost(st+1)<=impCap(h)-impUsed(h)}
+// 只有規則、沒有數值的基石（千刃、時之骰這類）放了也不會變，不能放；沒有好處數值的到 2 星為止
+const ksOf=(n,h)=>kOf(n,h)[1].filter(([k])=>!k.startsWith('ks'));
+export const canImp=(n,h)=>!!IMPT[n.t]&&n.hk!=='w'&&(n.t!=='key'||ksOf(n,h).length>0);
+export const IMP_MAX=3,impMax=(n,h)=>n.t==='key'&&ksOf(n,h).every(([k,v])=>isNeg(k,v))?2:IMP_MAX,impFull=(n,st,h)=>!n.hk&&st>=impMax(n,h);// 本命節點沒有上限
+export function impOk(h,id){const n=N[id],st=imp(h)[id]||0;return canImp(n,h)&&lit(h).includes(id)&&!impFull(n,st,h)&&impCost(st+1)<=impCap(h)-impUsed(h)}
 // 天賦退掉的節點，上面的印記一起退回
 export function trimImp(h){const im=imp(h),on=new Set(lit(h));for(const id in im)if(!on.has(+id))delete im[id]}
 // 退點計費：第一次整盤重置（或換藍圖）免費，之後每點收「等級 ÷ 5」星塵

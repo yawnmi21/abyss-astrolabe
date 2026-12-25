@@ -59,6 +59,17 @@ export const flv=n=>FLV[n]?`<p class="flv">${FLV[n]}</p>`:'';
 // 代價：排在最後，換顏色
 export const isCost=s=>{const t=s.split('：').pop();if(/隨機/.test(t))return false;if(/^受傷 (×1|\+)|冷卻時間 ×[1-9]|^無法|失去|耗去|^不再|^只有第一個|消退/.test(t))return!s.startsWith('附近敵人')&&!/敵人：受傷/.test(s);
  if(/受傷|冷卻|減傷|敵人|代價|輪替|少消退/.test(t))return false;return/ ×0\.| −\d/.test(t)};
-export const fx=s=>s.split('・').map(x=>isCost(x)?`<span class="neg">${x}</span>`:x).join('・');
+// （原本＋升級）不從中間斷行
+export const nb=s=>s.replace(/（[^）]*）/g,'<span class="nb">$&</span>');
+export const fx=s=>s.split('・').map(x=>isCost(x)?`<span class="neg">${nb(x)}</span>`:nb(x)).join('・');
 export const XN={x_dmg:'傷害',x_near:'近處敵人：傷害',x_far:'遠處敵人：傷害',x_proj:'投射物傷害',x_elem:'元素傷害',x_phys:'物理傷害',x_nonminion:'非召喚技能傷害',x_enemyspd:'敵人移動速度',x_taken:'受傷',x_regen:'生命回復',x_hp:'最大生命'};
-export function descStat(k,v){if(k==='x_regen'&&v===0)return'無法自然回復';if(k.startsWith('x_'))return`${XN[k]} ×${+v.toFixed(2)}`;let s=(ST[k]||k).replaceAll('{v}',Math.abs(v));if(v<0)s=s.replace('+','−');return s.replace(/更多 ([\d.]+)%/,(_,n)=>' ×'+ +(1+n/100).toFixed(3))}
+// 升級後的數值：實際數字（原本＋升級）
+export const num=x=>+x.toFixed(Math.abs(x)<1?3:2);
+export const plus=(n,o)=>n===o?'':`（${o}${n>o?'＋':'−'}${num(Math.abs(n-o))}）`;
+// b 是升級前的數值，有給而且不一樣就附在後面
+export function descStat(k,v,b=v){
+ if(k==='x_regen'&&v<=0)return'無法自然回復';
+ if(k.startsWith('x_')){const n=+v.toFixed(2);return`${XN[k]} ×${n}${plus(n,+b.toFixed(2))}`}
+ const n=num(Math.abs(v)),o=num(Math.abs(b)),m=x=>+(1+x/100).toFixed(3);
+ const s=(ST[k]||k).replace(/更多 \{v\}%/,()=>` ×${m(n)}${plus(m(n),m(o))}`).replace(/\{v\}(%| (?:秒|層|級|顆|倍|隻|枚|名|次|種|星屑))?/g,(_,u='')=>n+u+plus(n,o)).replaceAll('） ','）');
+ return v<0?s.replace('+','−'):s}

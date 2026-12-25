@@ -7,12 +7,12 @@ import { unl } from '../save.js';
 import { starters } from '../game.js';
 import { FORMT, ROLE } from '../notes.js';
 import { GOAL_MAX, solve } from '../route.js';
-import { DOMAIN, FIMP, dimp } from '../domain.js';
-import { canImp, freePts, impFull, impOk, keepValid, lightTo, lightUp, optCost, refund, refundOf, resetAll, resetCost, swap, swapOf, syncRun, talPts, trimImp } from '../talent.js';
+import { DOMAIN } from '../domain.js';
+import { canImp, freePts, impFull, impMax, impOk, keepValid, lightTo, lightUp, optCost, refund, refundOf, resetAll, resetCost, swap, swapOf, syncRun, talPts, trimImp } from '../talent.js';
 import { SEC, W8, secAng } from '../sectors.js';
-import { descStat, flv, fx } from '../text.js';
-import { BAND, CL, CORE, EDGES, HKN, MUT, N, ORB, RING_WHY, TR, TYN, abMax, bfsPath, blockWhy, closed, kAlt, kOf, ndesc, nmOf, optLock, optsOf, clOf, lumOf, lumSel, resPct, tagOf } from '../tree.js';
-import { AFF, GLYPH, IMPT, KSA, LUMB, LUMT, SECAFF, glyphR, holeMul } from '../talents.js';
+import { descStat, flv, fx, nb, num, plus } from '../text.js';
+import { BAND, CL, CORE, EDGES, HKN, MUT, N, ORB, RING_WHY, clMul, mastMul, stVal, TR, TYN, abMax, bfsPath, blockWhy, closed, kAlt, kOf, ndesc, nmOf, optLock, optsOf, clOf, lumOf, lumSel, resPct, tagOf } from '../tree.js';
+import { AFF, GLYPH, KSA, LUMB, LUMT, SECAFF, glyphR, holeMul } from '../talents.js';
 import { recalc } from '../game.js';
 import { fit } from './run.js';
 import { $, artImg, ask } from '../util.js';
@@ -172,7 +172,7 @@ export function tInfo(){
  let extra='';
  // 精通／星門：選一個效果
  const ist=imp(h)[n.id]||0;
- if(n.opts){const cur=optsOf(n,h),two=n.t==='mast'&&ist>=2,oc=optCost(h,n.id);extra+=`<div class="ty" style="color:#fff;margin-top:8px">${n.t==='small'?'選擇星輝':two?'選擇兩個效果':'選擇一個效果'}${oc?` · 更換 ${oc} 星塵`:''}</div><div class="bt${n.t==='small'?' g4':''}">${n.opts.map((o,i)=>{const lk=optLock(n,i,h);return`<button class="btn s${cur.includes(o)?' p':''}" data-op="${i}" ${lk||S.dust<oc&&!cur.includes(o)?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${o[0]}<br><small style="opacity:.8">${n.t==='small'?AFF[i].e:lk||o[1].map(([k,v])=>fx(descStat(k,v))).join('・')}</small></button>`}).join('')}</div>`}
+ if(n.opts){const cur=optsOf(n,h),two=n.t==='mast'&&ist>=2,oc=optCost(h,n.id);extra+=`<div class="ty" style="color:#fff;margin-top:8px">${n.t==='small'?'選擇星輝':two?'選擇兩個效果':'選擇一個效果'}${oc?` · 更換 ${oc} 星塵`:''}</div><div class="bt${n.t==='small'?' g4':''}">${n.opts.map((o,i)=>{const lk=optLock(n,i,h);return`<button class="btn s${cur.includes(o)?' p':''}" data-op="${i}" ${lk||S.dust<oc&&!cur.includes(o)?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${o[0]}<br><small style="opacity:.8">${n.t==='small'?AFF[i].e:lk||o[1].map(([k,v])=>fx(descStat(k,stVal(k,v,mastMul(n,ist)),v))).join('・')}</small></button>`}).join('')}</div>`}
  // 第 5 環基石：打到歸墟之下第 20 層後可以換成歸墟基石
  if(n.kd){const ab=abMax()>=20,alt=kAlt(n,h);
   extra+=ab?`<div class="ty" style="color:#fff;margin-top:8px">選擇版本</div><div class="bt"><button class="btn s${alt?'':' p'}" data-ka="0">${n.n}</button><button class="btn s${alt?' p':''}" data-ka="1" style="${alt?'':'color:#bf5af2'}">${KSA[n.s][0]}</button></div>`:`<div class="ty" style="margin-top:6px;color:#bf5af2">歸墟第 20 層開放歸墟基石</div>`}
@@ -183,18 +183,20 @@ export function tInfo(){
  if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(unl);
   extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助 · 效果 ${resPct()}%</div><div class="bt">${own.map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
  // 英雄印記
- const it=canImp(n)?IMPT[n.t]:0;if(it){const on=lit(h).includes(n.id),left=impCap(h)-impUsed(h),cap=impCap(h),cost=impCost(ist+1);
-  const nxt={s:['','效果 ×2','效果 ×3','效果 ×4'],n:['','效果 ×2','效果 ×3','效果 ×4・附加小效果'],k:['','代價 −25%','代價 −50%','好處 +25%'],m:['','開放第 5 個選項','同時選 2 個','選的效果 ×1.5']}[it];
-  const next=n.hk?n.hk==='f'?`傷害與生命 ×${(FIMP**(ist+1)).toFixed(2)}`:`效果 ×${dimp(ist+1)}`:impFull(n,ist)?null:nxt[ist+1];
-  const sub=!next?'已滿':!on?'點亮後可強化':`強化後：${next}${cost>left?` · 還差 ${cost-left}`:''}`;
-  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">印記 ${n.hk?ist:`${ist}/3`} · 可用 ${left}/${cap}<br><span style="color:#c7c7cc">${sub}</span></div><div class="bt">${next&&on?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>強化 · 印記 −${cost}</button>`:''}${ist?`<button class="btn s" id="idn">收回 · 印記 +${impCost(ist)}</button>`:''}</div>`}
+ if(canImp(n,h)||ist){const on=lit(h).includes(n.id),left=impCap(h)-impUsed(h),cap=impCap(h),cost=impCost(ist+1);
+  // 下一星會變的數值；整數的要累積幾星才會變，就寫到會變的那一星
+  const cut=k=>ndesc(n,h,k).flatMap(x=>x.trim().split('・')),now=cut(),nextOf=()=>{if(n.t==='mast'&&ist<2)return['開放第 5 個選項','同時選 2 個'][ist];
+   for(let k=ist+1;k<=(n.hk?ist+4:impMax(n,h));k++){const d=cut(k).filter(x=>!now.includes(x));if(d.length)return(k>ist+1?`印記 ${k}　`:'')+d.join('・')}return''};
+  const next=canImp(n,h)&&!impFull(n,ist,h)?nextOf():'';
+  const sub=!next?'已滿':!on?'點亮後可強化':`強化後：${fx(next)}${cost>left?` · 還差 ${cost-left}`:''}`;
+  extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">印記 ${n.hk?ist:`${ist}/${impMax(n,h)}`} · 可用 ${left}/${cap}<br><span style="color:#c7c7cc">${sub}</span></div><div class="bt">${next&&on?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>強化 · 印記 −${cost}</button>`:''}${ist?`<button class="btn s" id="idn">收回 · 印記 +${impCost(ist)}</button>`:''}</div>`}
  // 星核孔：插入星核
  if(n.t==='glyph'){const gs=S.gsock[h]||{},own=Object.keys(S.glyphs).filter(g=>S.glyphs[g]>0);
-  extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${glyphText(g,lv)}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">尚無星核 · 於星核頁鑄造</div>`}
+  extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${nb(glyphText(g,lv))}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">尚無星核 · 於星核頁鑄造</div>`}
  // 星輝階：這一色目前到哪一階
  if(n.t==='small'||n.t==='root'){const c=n.t==='small'?lumSel(n,h):SECAFF[n.s],v=lumOf(al,h)[c];extra+=`<div class="ty" style="margin-top:8px"><span style="color:${AFF[c].c}">${AFF[c].n}星輝 ${v}</span></div>`+LUMT.map((t,j)=>`<div class="ty" style="${v>=t?'color:#fff':''}">${t} 點：${LUMB[c][j].map(([k,x])=>descStat(k,x)).join('・')}</div>`).join('')}
  el.style.display='block';
- el.innerHTML=`<h4 style="color:${kAlt(n,h)?'#bf5af2':col}">${nmOf(n,h)}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+' · 第 '+n.r+' 環':n.hr!=null?` · ${DOMAIN[h][n.hr].nm} · ${HKN[n.hk]}`:''} · ${st}</div>${n.t==='key'||n.hk==='f'||n.hk==='w'?flv(nmOf(n,h)):''}${n.t==='small'?'':`<ul>${ndesc(n,h).map(s=>`<li>${fx(s)}</li>`).join('')||'<li>起點</li>'}</ul>`}${n.cl!=null?(()=>{const c=CL[n.cl],k=c.m.filter(i=>al.has(i)).length,f=clOf(c,al);return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${f===1?' · 已完成':f?' · 一半效果':''}</div><div class="ty">點滿：${c.st.map(([a,b])=>descStat(a,b)).join('・')}・${AFF[c.af].n}星輝 +${c.av}</div>`})():''}${extra}<div class="bt">${acts}<button class="btn s" id="tx">關閉</button></div>`;
+ el.innerHTML=`<h4 style="color:${kAlt(n,h)?'#bf5af2':col}">${nmOf(n,h)}</h4><div class="ty">${TYN[n.t]}${n.s>=0?' · '+SEC[n.s].n+' · 第 '+n.r+' 環':n.hr!=null?` · ${DOMAIN[h][n.hr].nm} · ${HKN[n.hk]}`:''} · ${st}</div>${n.t==='key'||n.hk==='f'||n.hk==='w'?flv(nmOf(n,h)):''}${n.t==='small'?'':`<ul>${ndesc(n,h).map(s=>`<li>${fx(s)}</li>`).join('')||'<li>起點</li>'}</ul>`}${n.cl!=null?(()=>{const c=CL[n.cl],k=c.m.filter(i=>al.has(i)).length,f=clOf(c,al);return`<div class="ty" style="color:#fff">✦ ${c.nm}　${k}/${c.m.length}${f===1?' · 已完成':f?' · 一半效果':''}</div><div class="ty">點滿：${c.st.map(([a,b])=>descStat(a,b*clMul(a),b)).join('・')}・${AFF[c.af].n}星輝 +${c.av}</div>`})():''}${extra}<div class="bt">${acts}<button class="btn s" id="tx">關閉</button></div>`;
  const live=act(()=>{});
  el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{const m=S.mast[h]||(S.mast[h]={}),i=+b.dataset.op,v0=JSON.stringify(optsOf(n,h)),old=m[n.id],oc=optCost(h,n.id);
   if(n.t==='mast'&&ist>=2){let v=optsOf(n,h).map(o=>n.opts.indexOf(o));v=v.includes(i)?v.filter(x=>x!==i):[...v,i].slice(-2);m[n.id]=v.length?v:[i]}else m[n.id]=i;
@@ -212,9 +214,12 @@ export function tInfo(){
  if($('trm'))$('trm').onclick=act(()=>setRoute(keepValid(route().filter(i=>i!==n.id))));
  $('tx').onclick=close;
 }
-export function glyphText(g,lv){const G1=GLYPH[g];if(G1.hole)return`半徑 ${glyphR(lv)} 內：一般天賦效果 ×${holeMul(lv).toFixed(2)}`;
+// 升級後會變的部分
+export function glyphNext(g,lv){const G1=GLYPH[g],r=glyphR(lv+1),b=G1.base;
+ return[b&&descStat(b[0],b[1]+b[2]*lv,b[1]),G1.hole&&`一般天賦效果 ×${holeMul(lv+1).toFixed(2)}`,r>glyphR(lv)&&`半徑 ${r}`].filter(Boolean).join('・')}
+export function glyphText(g,lv){const G1=GLYPH[g];if(G1.hole)return`半徑 ${glyphR(lv)} 內：一般天賦效果 ×${holeMul(lv).toFixed(2)}${plus(num(holeMul(lv)),num(holeMul(1)))}`;
  const cn=G1.c<0?'':AFF[G1.c].n;
- return[G1.base&&descStat(G1.base[0],Math.round((G1.base[1]+G1.base[2]*(lv-1))*10)/10),G1.per&&`半徑 ${glyphR(lv)} 每顆${cn}星：${descStat(G1.per[0],G1.per[1])}`,G1.thr&&`滿 ${G1.thr[0]} 點：${G1.thr[1].map(([k,v])=>descStat(k,v)).join('・')}`].filter(Boolean).join('・')}
+ return[G1.base&&descStat(G1.base[0],G1.base[1]+G1.base[2]*(lv-1),G1.base[1]),G1.per&&`半徑 ${glyphR(lv)} 每顆${cn}星：${descStat(G1.per[0],G1.per[1])}`,G1.thr&&`滿 ${G1.thr[0]} 點：${G1.thr[1].map(([k,v])=>descStat(k,v)).join('・')}`].filter(Boolean).join('・')}
 (function treeInput(){
  const pts=new Map();let moved=0,pd=0,pz=0;
  tc.addEventListener('pointerdown',e=>{tc.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size===2){const[a,b]=[...pts.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);pz=TV.z}});

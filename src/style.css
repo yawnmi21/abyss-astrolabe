@@ -258,7 +258,7 @@ button,input,select{font-family:inherit}
 /* 卡片、英雄 */
 .cd,.kv div{background:rgba(44,42,54,.6)}
 .cd{background:rgba(28,26,36,.82)}
-.nx{color:var(--rr);white-space:nowrap}
+.nx{color:var(--rr)}.nb{white-space:nowrap}
 .pts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;padding:2px 14px 0;font-size:14px;line-height:1.45}
 .pts dt{color:var(--hc);font-weight:600}.pts dd{margin:0;color:#e5e5ea}
 .hinf .kv{margin:12px 14px 14px}.hinf .kv div{position:relative}.hinf .kv div span{font-size:11px;white-space:nowrap}

@@ -9,12 +9,12 @@ import { MAPN, MAPS, MARK, TIERS, TMAX, abBest, cellOpen, claim, mapDone, mc, ti
 import { storyAdd } from './story.js';
 import { recordRun } from './feats.js';
 import { sfx } from './sfx.js';
-import { EL, ST, XN, flv } from './text.js';
+import { EL, ST, XN, flv, num, plus } from './text.js';
 import { impOk, talPts } from './talent.js';
 import { FIMP, dimp } from './domain.js';
 import { COPY, RESO, STARF, copies, resoLv, resoN, starOf, topOf } from './reso.js';
-import { CL, INTS, N, NOAURA, blocked, clOf, hst, lumOf, lumSel, kOf, MUT, optsOf, resPct } from './tree.js';
-import { GLYPH, IMPT, LUMB, LUMT, METP, REF_LUM, SECAFF, glyphR, holeMul } from './talents.js';
+import { CL, INTS, N, blocked, clMul, clOf, holes, hst, impMul, mastMul, stVal, lumOf, lumSel, kOf, MUT, optsOf, resPct } from './tree.js';
+import { GLYPH, IMPT, LUMB, LUMT, METP, REF_LUM, SECAFF, glyphR } from './talents.js';
 import { $, R } from './util.js';
 
 export const hooks={};
@@ -58,33 +58,24 @@ function shiftW(mx,my){const g=G;
 }
 G=null,P={},LAST=null;
 export const XKEYS=Object.keys(XN);
-// 基石的好處與代價：x_ 鍵小於 1（受到的傷害、敵人速度則是大於 1）或一般鍵為負，算代價
-const isCost=(k,v)=>k==='x_taken'||k==='x_enemyspd'?v>1:k.startsWith('x_')?v<1:v<0;
-// 英雄印記的倍率：一般點 ×2/3/4，重要天賦 ×2/3/4，3 星再多一條小效果；精通 3 星 ×1.5，基石代價 −25%/−50%、3 星好處 +25%
-const IMPF={s:[1,2,3,4],n:[1,2,3,4]};
 export function calcP(){
  P={};for(const k in ST)P[k]=0;for(const k of XKEYS)P[k]=1;
- const addSt=(st,f=1)=>{for(const[k,v]of st){const m=typeof f==='function'?f(k,v):f;if(k.startsWith('x_'))P[k]*=1+(v-1)*m;else P[k]+=INTS.has(k)?Math.round(v*m):v*m}};
- const al=G.alloc,mul=new Map(),h=S.hero,gs=S.gsock[h]||{},im=imp(h),rk=S.rsock[h]||{};
- const fs=1+0.05*ML('tsm');
+ const addSt=(st,f=1)=>{for(const[k,v]of st){const m=typeof f==='function'?f(k,v):f;const x=stVal(k,v,m);if(k.startsWith('x_'))P[k]*=x;else P[k]+=x}};
+ const al=G.alloc,h=S.hero,mul=holes(al,h),gs=S.gsock[h]||{},im=imp(h),rk=S.rsock[h]||{};
  // 共鳴孔：插著的輔助這局套用到所有相符的主技能；精煉滿的輔助另外給 5 點星輝
  G.rs=[];const rsLum=new Set();for(const id of al){const n=N[id];if(n.t!=='res')continue;const u=rk[id];if(!u||!unl(u))continue;G.rs.push(u);if((S.refine[u]||0)>=REF_MAX){rsLum.add(id);P['lum'+SECAFF[n.s]]+=REF_LUM}}
  // 星核孔裡插著的星核
  const gl=[];for(const id of al){const n=N[id];if(n.t!=='glyph')continue;const gid=gs[id],lv=S.glyphs[gid];if(gid&&lv)gl.push([n,GLYPH[gid],lv])}
- for(const[n,g,lv]of gl)if(g.hole){const r=glyphR(lv);for(const[o,d]of n.near)if(d<=r&&al.has(o)&&!NOAURA.has(N[o].t))mul.set(o,Math.max(mul.get(o)||1,holeMul(lv)))}
  for(const id of al){const n=N[id],st=im[id]||0,it=IMPT[n.t],hm=mul.get(id)||1;
   if(n.t==='mu'){const u=(S.msock[h]||{})[id];if(u&&unl(u))P['mu_'+u]=1;continue}
   if(n.hk==='w'){P.awk=1;continue}
   if(n.hk){addSt(hst(n,h)[1],n.hk==='f'?1:dimp(st));if(n.hk==='f'){const v=FIMP**st;P.x_dmg*=v;P.x_hp*=v;P.layer_more+=4}continue}
-  if(it==='s')addSt(n.t==='small'?optsOf(n,h)[0][1]:n.st,hm*fs*IMPF.s[st]);
-  else if(it==='n'){addSt(n.st,hm*IMPF.n[st]);if(st>=3&&n.sm)addSt([n.sm])}
-  else if(it==='k')addSt(kOf(n,h)[1],(k,v)=>1.25*(isCost(k,v)?[1,0.75,0.5,0.5][st]:st>=3?1.25:1));
-  else addSt(n.st,hm);
-  if(n.t==='prism'&&al.has(n.cp))addSt(N[n.cp].st,IMPF.n[st]);
-  if(n.opts&&n.t!=='small'){const os=optsOf(n,h),of=n.t==='mast'&&st>=3?1.5:1;
+  addSt(it==='k'?kOf(n,h)[1]:n.t==='small'?optsOf(n,h)[0][1]:n.st,impMul(n,st,hm));if(it==='n'&&st>=3&&n.sm)addSt([n.sm]);
+  if(n.t==='prism'&&al.has(n.cp))addSt(N[n.cp].st,1+st);
+  if(n.opts&&n.t!=='small'){const os=optsOf(n,h),of=mastMul(n,st);
    os.forEach((o,oi)=>{o=o[1];addSt(o.filter(([k])=>k!=='meteor'),of);const mt=o.find(([k])=>k==='meteor');
     if(mt)for(let j=0;j<mt[1];j++){const key=id+':'+oi+':'+j;if(!G.met[key])G.met[key]=METP[Math.floor(R()*METP.length)];addSt(G.met[key])}})}}
- const fc=1+0.1*ML('tcl');for(const c of CL){const f=clOf(c,al);if(!f)continue;addSt(c.st,k=>k.startsWith('tlv_')||k.startsWith('tsk_')?Math.floor(f):fc*f);if(f===1)P['lum'+c.af]+=c.av}
+ for(const c of CL){const f=clOf(c,al);if(!f)continue;addSt(c.st,k=>k.startsWith('tlv_')||k.startsWith('tsk_')?Math.floor(f):clMul(k)*f);if(f===1)P['lum'+c.af]+=c.av}
  // 星輝階
  lumOf(al,h).forEach((v,i)=>LUMT.forEach((t,j)=>{if(v>=t)addSt(LUMB[i][j])}));
  for(const[n,g,lv]of gl){if(g.hole)continue;const r=glyphR(lv);let cnt=0;
@@ -106,21 +97,37 @@ export const sockets=sl=>Math.min(6,2+P.socket+(sl?tagB(sl,'tsk_'):0));
 // 第二批輔助：vs_* 是對有某狀態的敵人更多傷害；igm／psm／bdm 是持續傷害倍率
 const VSK=['vs_ch','vs_ig','vs_sh','vs_ps','vs_frz','vs_cu','vs_bd','vs_any','vs_full','igm','psm','bdm','prng','lowm','stl','cfx'];
 const MULK=new Set(['more','cd','near','far','exec','boss','mv',...VSK]),INTK=new Set(['proj','pierce','chain','orb','minion','lv']);
+// 一顆輔助某個效果的實際變化量。f：插在技能上是 1，共鳴孔是 60% 起；負面效果不吃增幅，精通可以減半
+function supAmt(id,k,f,star){const p=G?P:{},mk=MULK.has(k);let d=mk?SU[id].m[k]-1:SU[id].m[k];const bad=k==='cd'||k==='hpPen'?d>0:d<0;
+ d*=(bad?(p['np_'+id]>0?0.5:1):(1+(G?P.supamp:0)/100)*(1+(p['sx_'+id]||0)/100)*star)*f;if(INTK.has(k))d=Math.round(d);if(k==='cast')d=Math.floor(d);return d}
+// 輔助說明換成實際數值，後面附（原本＋升級）；只有開關、沒有數值的鍵不動
+const ONK=new Set(['still','stack','pull','spiral','ret','home','fork','doom','sanct','pulse','igsp','shsp','pssp','frsh','cheat','dcast','tboss','all','lone','psz','cull']);
+export function supTxt(id,star=1,f=1){
+ const u=SU[id],rep=[],find=(re,g)=>{for(const m of u.d.matchAll(re))if(!rep.some(r=>r[0]===m.index)){rep.push([m.index,m[0].length,g(m)]);return 1}},esc=x=>String(x).replace('.','\\.');
+ for(const k in u.m){if(typeof u.m[k]!=='number'||ONK.has(k))continue;
+  const b=u.m[k],d=k==='ttime'?b/f:supAmt(id,k,f,STARF[star]);let o=b,n=d,x=0;
+  if(k==='cast'){if(d!==1)find(/施放兩次/g,()=>`施放${'一兩三四五'[d]||d+1}次${f<1?'':plus(d+1,2)}`);continue}
+  if(k==='hcast'){const v=num(1/d);if(v!==1)find(/再施放一次/g,m=>`${m[0]}・最短間隔 ${v} 秒${plus(v,1)}`);continue}
+  if(k==='prng'){o=(b-1)*100;n=d*100}else if(k==='linger'){o=30;n=30*d}else if(k==='lmore'){o=1+b/100;n=1+d/100;x=1}else if(MULK.has(k)){n=1+d;x=1}
+  o=num(Math.abs(o));n=num(Math.abs(n));if(o===n)continue;
+  const p=f<1?'':plus(n,o),g=m=>m[1]+n+(m[2]||'')+p;
+  if(x)find(new RegExp(`(×)${esc(o)}(?![\\d.])`,'g'),g);
+  else if(k==='ttime')find(new RegExp(`(每 )${esc(o)}( 秒)`,'g'),g);
+  // 先找有正負號的，「生命低於 50%」這種條件才不會被換掉
+  else find(new RegExp(`([+−])${esc(o)}(?![\\d.])(%| 秒)?`,'g'),g)||find(new RegExp(`(?<![\\d.])()${esc(o)}(%)`,'g'),g)}
+ return rep.sort((a,b)=>b[0]-a[0]).reduce((s,[i,l,t])=>s.slice(0,i)+t+s.slice(i+l),u.d).replaceAll('） ','）')}
 // ex：鏡像分身自己的輔助，直接套在複製出來的技能上
 export function eff(sl,ex){
  const sk=SK[sl.id];const e={more:1,spd:0,area:0,proj:0,pierce:0,chain:0,orb:0,minion:0,cd:1,ign:0,chill:0,shock:0,crit:0,critm:0,leech:0,explode:0,cast:1,near:1,far:1,exec:1,boss:1,hpPen:0,lmore:0,mv:1,sl};for(const k of VSK)e[k]=1;
  if(P.ks_blades&&sk.tags.includes('ring')){e.cast+=1;e.cd*=1.6}
  if(P.ksa0&&sk.tags.includes('ring')){e.cast+=2;e.area-=40;e.more*=0.75}
- const amp=1+P.supamp/100;
- // f：插在技能上是 1，共鳴孔是 60% 起；負面效果不吃增幅，精通可以減半
- const app=(id,f,star=1,any)=>{const u=SU[id];if(!any&&u.tags&&!u.tags.some(t=>sk.tags.includes(t)))return;const sx=1+(P['sx_'+id]||0)/100,np=P['np_'+id]>0;
+ const app=(id,f,star=1,any)=>{const u=SU[id];if(!any&&u.tags&&!u.tags.some(t=>sk.tags.includes(t)))return;
   for(const k in u.m){
    if(k==='cvt'){const v=u.m[k];if(!e.cvt||(P['dmg_'+v]||0)>(P['dmg_'+e.cvt]||0))e.cvt=v;continue} // 多顆轉換：用加成最高的屬性
    if(k==='addel'){e.addel=[...(e.addel||[]),u.m[k]];continue}
    if(k==='ttime'){e.ttime=1/((e.ttime?1/e.ttime:0)+f/u.m[k]);continue} // 多顆定時：次數相加，不是秒數相加
-   const mk=MULK.has(k);let d=mk?u.m[k]-1:u.m[k];const bad=k==='cd'||k==='hpPen'?d>0:d<0;
-   d*=(bad?(np?0.5:1):amp*sx*star)*f;if(INTK.has(k))d=Math.round(d);if(k==='cast')d=Math.floor(d);
-   if(mk)e[k]*=1+d;else e[k]=(e[k]||0)+d}};
+   const d=supAmt(id,k,f,star);
+   if(MULK.has(k))e[k]*=1+d;else e[k]=(e[k]||0)+d}};
  for(const id of sl.sup)app(id,1,STARF[starOf(sl,id)]);
  if(P.re_fork&&sk.tags.includes('proj'))e.fork=1;if(P.re_wave&&(sk.tags.includes('area')||sk.tags.includes('ring')))e.pulse=1;
  const F=resPct()/100;for(const id of G.rs||[])if(!sl.sup.includes(id))app(id,F);

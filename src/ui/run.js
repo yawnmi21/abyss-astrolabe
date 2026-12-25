@@ -1,6 +1,6 @@
 'use strict';
 import '../state.js';
-import { ENC, LAMP, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, embCap, flushOffers, freeRR, hooks, lampN, leaveEnc, mareCap, mareN, markCap, marks, openBox, phLen, pickSk, rerollSk, resoAfter, rrCost, setArena, sockets, starable, startRun, supTo, swapSlot, toast, tr, xpNeed, zone } from '../game.js';
+import { ENC, LAMP, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, embCap, flushOffers, freeRR, hooks, lampN, leaveEnc, mareCap, mareN, markCap, marks, openBox, phLen, pickSk, rerollSk, resoAfter, rrCost, setArena, sockets, starable, startRun, supTo, supTxt, swapSlot, toast, tr, xpNeed, zone } from '../game.js';
 import { fav, hlv, opt, save, spdList, unl } from '../save.js';
 import { BAN, HE, PACT, PACT_MAX, SK, SU } from '../skills.js';
 import { abMax } from '../tree.js';
@@ -8,7 +8,7 @@ import { MAPN, MAPS, MARK, TIERS, TMAX, abMarks, abPick, abyssOpen, cellOpen, ce
 import { STORY, storySeen } from '../story.js';
 import { RESO, copies, resoLv, resoN, starOf } from '../reso.js';
 import { $, artImg, artURL, fmt, ico, mmss } from '../util.js';
-import { TAGN, flv, fx } from '../text.js';
+import { TAGN, flv, fx, num, plus } from '../text.js';
 import { nextSteps } from '../next.js';
 import { FEATS, claimFeats, seen } from '../feats.js';
 import { BMV } from '../boss.js';
@@ -309,14 +309,17 @@ hooks.showOv=()=>{if(!afterBoss(showOv))showOv()};
 // 這張卡會改變的共鳴：會升階的亮色，其他灰色
 const resoHint=c=>{const a=resoN(G.slots);return resoAfter(c).map((n,i)=>n===a[i]?'':`<u class="${resoLv(n)>resoLv(a[i])?'on':''}">${RESO[i].nm} ${a[i]}→${n}</u>`).join('')};
 const starTo=(s,u)=>{const n=copies(s,u);return n===2?'2 星 · 再一顆升 3 星':`升為 ${n<2?2:3} 星`};
+// 等級上限 40；每級傷害 ×1.1
+const lvUp=(id,v)=>{const l=G.slots.find(s=>s.id===id).lv,n=Math.min(40,l+v);return`Lv ${n}${plus(n,l)}${n>l?`・傷害 ×${num(1.1**(n-l))}`:''}`};
 const cardRow=(c,i,buy)=>{if(c.k==='ev'){const e=EVO[c.id];return`<div class="skw"><button class="sk ev" data-i="${i}">${ico('skills',c.id,44)}<span class="sx"><b>${e.nm}<i>進化</i></b><small>${fx(e.d)}</small><em>${SK[c.id].nm} 進化・等級與輔助保留</em></span></button></div>`}
  const isM=c.k!=='su',s=isM?SK[c.id]:SU[c.id],own=G.slots.some(x=>x.id===c.id),nw=!unl(c.id),w=!own&&isM&&G.slots.length>=G.slotN&&swapSlot();
- const to=c.k==='up'?'等級 +2':!isM?(t=>t.up?`${skn(t.s)} · ${starTo(t.s,c.id)}`:`插進 ${skn(t.s)}${EVO[t.s.id]&&!t.s.evo&&EVO[t.s.id].su===c.id&&evoWant(()=>1).includes(t.s)?` <u class="on">進化所需</u>`:''}`)(supTo(c.id)):own?'已裝備 · 等級 +3':w?`取代 ${SK[w[0].id].nm}`:'放進空槽';
+ const ut=!isM&&supTo(c.id),us=ut&&ut.up?starOf({cp:{[c.id]:copies(ut.s,c.id)+1}},c.id):1;
+ const to=c.k==='up'?lvUp(c.id,2):!isM?(t=>t.up?`${skn(t.s)} · ${starTo(t.s,c.id)}`:`插進 ${skn(t.s)}${EVO[t.s.id]&&!t.s.evo&&EVO[t.s.id].su===c.id&&evoWant(()=>1).includes(t.s)?` <u class="on">進化所需</u>`:''}`)(supTo(c.id)):own?`已裝備 · ${lvUp(c.id,3)}`:w?`取代 ${SK[w[0].id].nm}`:'放進空槽';
  const kd=c.k==='up'?'淬鍊':isM?'主技能':'輔助';
- return`<div class="skw"><button class="sk r${s.r}${nw?' nw':''}" data-i="${i}">${ico(isM?'skills':'supports',c.id,44)}<span class="sx"><b>${fav(c.id)?'★ ':''}${s.nm}<i>${nw?'新 · ':''}${kd}</i></b>${c.k==='up'?'':`<small>${fx(s.d)}</small>`}<em>${to}${resoHint(c)}</em></span></button>${buy?`<button class="bx by" data-i="${i}" ${G.xs<PRICE[s.r]?'disabled':''}>買<br>${PRICE[s.r]}</button>`:c.k==='up'?'':`<button class="bx" data-b="${i}" aria-label="封掉 ${s.nm}" ${G.xs<BAN?'disabled':''}>封掉<br>${BAN}</button>`}</div>`};
+ return`<div class="skw"><button class="sk r${s.r}${nw?' nw':''}" data-i="${i}">${ico(isM?'skills':'supports',c.id,44)}<span class="sx"><b>${fav(c.id)?'★ ':''}${s.nm}<i>${nw?'新 · ':''}${kd}</i></b>${c.k==='up'?'':`<small>${fx(isM?s.d:supTxt(c.id,us))}</small>`}<em>${to}${resoHint(c)}</em></span></button>${buy?`<button class="bx by" data-i="${i}" ${G.xs<PRICE[s.r]?'disabled':''}>買<br>${PRICE[s.r]}</button>`:c.k==='up'?'':`<button class="bx" data-b="${i}" aria-label="封掉 ${s.nm}" ${G.xs<BAN?'disabled':''}>封掉<br>${BAN}</button>`}</div>`};
 // 奇遇：沉船商人、無名祭壇、封燈之匣
 const drawEnc=el=>{const e=G.enc,[nm,d]=ENC[e.k];el.style.display='block';
- const rows=e.k==='ship'?e.o.map((c,i)=>cardRow(c,i,1)):e.k==='altar'?starable().map(([s,u],j)=>`<div class="skw"><button class="sk r${SU[u].r}" data-i="${j}">${ico('supports',u,44)}<span class="sx"><b>${SU[u].nm}<i>${SK[s.id].nm}</i></b><small>${fx(SU[u].d)}</small><em>升為 ${starOf(s,u)+1} 星</em></span></button></div>`):[];
+ const rows=e.k==='ship'?e.o.map((c,i)=>cardRow(c,i,1)):e.k==='altar'?starable().map(([s,u],j)=>`<div class="skw"><button class="sk r${SU[u].r}" data-i="${j}">${ico('supports',u,44)}<span class="sx"><b>${SU[u].nm}<i>${SK[s.id].nm}</i></b><small>${fx(supTxt(u,starOf(s,u)+1))}</small><em>升為 ${starOf(s,u)+1} 星</em></span></button></div>`):[];
  el.innerHTML=`<div class="oh"><b>${nm}</b><span class="ty">${e.k==='ship'?`星屑 ${G.xs}`:'奇遇'}</span></div>${flv(nm)}<p class="sub">${fx(d)}</p><div class="sc">${rows.join('')}</div><div class="of"><button class="btn s" id="enx">離開</button>${e.k==='box'?'<button class="btn s p" id="eno">打開</button>':''}</div>`;
  $('enx').onclick=leaveEnc;if($('eno'))$('eno').onclick=openBox;
  el.querySelectorAll('.sk,.by').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(e.k==='altar')bleed(i);else if(!buyGem(i))toast('星屑不夠','#ff9f0a',1)})};
