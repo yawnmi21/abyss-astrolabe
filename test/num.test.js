@@ -12,9 +12,9 @@ describe('輔助升星', () => {
   it('寫法：實際數值（原本＋升級）', () => {
     expect(supTxt('brutal', 1)).toBe(SU.brutal.d);
     expect(supTxt('brutal', 2)).toBe('傷害 ×1.6（1.4＋0.2）'); expect(supTxt('haste', 3)).toBe('技能速度 +60%（30＋30）');
-    expect(supTxt('split', 2)).toBe('投射物 +3（2＋1）・傷害 ×0.8'); expect(supTxt('lastst', 2)).toBe('生命低於 50%：技能速度 +75%（50＋25）');
-    expect(supTxt('echo', 3)).toBe('施放三次（2＋1）・傷害 ×0.7'); expect(supTxt('abyss', 2)).toBe('每過一層：傷害 ×1.12（1.08＋0.04）');
-    expect(supTxt('storm', 2)).toContain('30%（20＋10）'); expect(supTxt('hcast', 3)).toContain('最短間隔 0.5 秒（1−0.5）');
+    expect(supTxt('split', 2)).toBe('投射物 +3（2＋1）・傷害 ×0.75'); expect(supTxt('lastst', 2)).toBe('生命低於 50%：技能速度 +75%（50＋25）');
+    expect(supTxt('echo', 3)).toBe('施放三次（2＋1）・傷害 ×0.78'); expect(supTxt('abyss', 2)).toBe('每過一層：傷害 ×1.12（1.08＋0.04）');
+    expect(supTxt('storm', 2)).toContain('45%（30＋15）'); expect(supTxt('hcast', 3)).toContain('最短間隔 0.5 秒（1−0.5）');
     expect(supTxt('brutal', 1, 0.6)).toBe('傷害 ×1.24'); expect(supTxt('ttime', 1, 0.6)).toContain('每 5 秒');
   });
   it('每顆輔助的 ×傷害都跟計算結果一樣，沒有多餘的字', () => {
@@ -26,10 +26,10 @@ describe('輔助升星', () => {
   });
   it('每顆輔助升星都有變化，代價不會跟著變大', () => {
     expect(SUK.filter(u => supTxt(u, 2) === SU[u].d || supTxt(u, 3) === supTxt(u, 2))).toEqual([]);
-    expect(supTxt('glass', 3)).toBe('傷害 ×2.2（1.6＋0.6）・受傷 +30%'); expect(supTxt('lifeburn', 3)).toContain('失去 1% 目前');
+    expect(supTxt('glass', 3)).toBe('傷害 ×2.4（1.7＋0.7）・受傷 +30%'); expect(supTxt('lifeburn', 3)).toContain('失去 1% 目前');
     expect(supTxt('still', 2)).toBe('站定時：減傷 45%（30＋15）'); expect(supTxt('lone', 3)).toContain('×3（2＋1）'); expect(supTxt('addfire', 3)).toBe('多算一次火焰加成・傷害 ×1.3（1.15＋0.15）・擊中時：30%（15＋15）機率點燃');
     expect(supTxt('pulse2', 3)).toContain('每 0.75 秒'); expect(supTxt('dcast', 2)).toContain('再施放一次・50% 機率多放一次'); expect(supTxt('dcast', 3)).toContain('再施放兩次（2'.replace('（2', '（1＋1）'));
-    expect(supTxt('echo', 1, 0.6)).toBe('60% 機率多放一次・傷害 ×0.82'); expect(supTxt('echo', 1, 1)).toBe(SU.echo.d);
+    expect(supTxt('echo', 1, 0.6)).toBe('60% 機率多放一次・傷害 ×0.868'); expect(supTxt('echo', 1, 1)).toBe(SU.echo.d);
   });
 });
 describe('開關類輔助升星', () => {

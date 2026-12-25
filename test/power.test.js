@@ -17,7 +17,7 @@ describe('天賦樹強度', () => {
     S.hero = 'twin'; S.meta = {}; S.mc = {}; S.imp = {}; G = null; startRun(0); G.silent = true;
     const res = N.find(n => n.t === 'res'); S.tal = {}; G.alloc.add(res.id); S.rsock = { twin: { [res.id]: 'split' } }; S.unl = ['split']; recalc();
     const e = eff(G.slots[0]);
-    expect(e.proj).toBe(1); expect(e.more).toBeCloseTo(1 - 0.2 * 0.6);
+    expect(e.proj).toBe(1); expect(e.more).toBeCloseTo(1 - 0.25 * 0.6);
     G = null;
   });
   it('英雄印記：一般點 2 星效果 ×3，本命節點每星 +25%', () => {
