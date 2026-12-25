@@ -20,8 +20,8 @@ export const NOTE=[
   ['疫潮','疫',[['explode',10]]],['連咒','連',[['cu_dmg',15]]],['枯萎','枯',[['ps_slow',4],['dmg_chaos',8]]],['傳染','染',[['ps_spread',40],['psn',5]]],
   ['怨縛','怨',[['cu_heal',0.5],['dmg_curse',8]]],['凋零','凋',[['dot_low',50]]],['蛛網','網',[['gr_vul',20],['dmg_area',8]]],['亡語','亡',[['dot_crit',60],['dot',10]]]],
  [ // 召
-  ['白骨','骨',[['minion',1]]],['骸鋒','骸',[['dmg_minion',25]]],['歸魂','歸',[['mn_heal',0.15],['hp%',6]]],['戰鼓','鼓',[['mn_spd',30]]],
-  ['護衛','衛',[['mn_dr',3],['dmg_minion',10]]],['狂軍','狂',[['mn_bld',30],['dmg_minion',12]]],['統御','御',[['mn_boss',60]]],['牧魂','牧',[['mn_self',8]]],
+  ['白骨','骨',[['minion',1]]],['骸鋒','骸',[['dmg_minion',25]]],['歸魂','歸',[['mn_heal',0.15],['hp%',6]]],['戰鼓','鼓',[['mn_spd',20]]],
+  ['護衛','衛',[['mn_dr',2],['dmg_minion',6]]],['狂軍','狂',[['mn_bld',20],['dmg_minion',8]]],['統御','御',[['mn_boss',40]]],['牧魂','牧',[['mn_self',5]]],
   ['祭壇','祭',[['tt_dur',50],['dmg_dur',8]]],['同調','同',[['mn_crit',20]]],['殉爆','殉',[['mn_burst',12],['dmg_minion',8]]],['增殖','殖',[['mn_grow',1],['dmg_minion',6]]]],
  [ // 盾
   ['鐵壁','鐵',[['x_taken',0.94]]],['巨岩','岩',[['hp%',22]]],['復甦','癒',[['regen',0.35]]],['庇護','庇',[['full_dr',20]]],
@@ -45,7 +45,7 @@ export const COND=[
  [[['far',25]],[['dmg_chain',25]],[['crit',5]],[['aspd',6]],[['vs_boss',12]],[['dmg_proj',16]],[['rng_dr',10],['hp%',4]],[['fresh',22]]],
  [[['dmg_elem',18]],[['explode',5]],[['dur',22]],[['vs_ig',14]],[['chill_shatter',10]],[['shock_up',8]],[['supamp',12]],[['ignite',7],['dmg_fire',8]]],
  [[['weaken',5]],[['dot',28]],[['dmg_area',16]],[['psn',8]],[['vs_ps',14]],[['dmg_curse',16]],[['en_dmg',5]],[['dmg_chaos',16]]],
- [[['aspd',10],['dmg_minion',12]],[['dmg_minion',32]],[['onkill_heal',0.1]],[['mn_self',5]],[['mn_spd',14]],[['mn_bld',20]],[['mn_boss',26]],[['hp%',7],['regen',0.05]]],
+ [[['aspd',4],['dmg_minion',8]],[['dmg_minion',22]],[['onkill_heal',0.1]],[['mn_self',3]],[['mn_spd',8]],[['mn_bld',15]],[['mn_boss',16]],[['hp%',7],['regen',0.05]]],
  [[['x_taken',0.94]],[['hp%',16]],[['regen',0.2]],[['dmg_aura',16]],[['dmg_orbit',16]],[['full_dr',8]],[['hp_dmg',3]],[['layer_hp',6]]],
  [[['cdr',5]],[['growth',2]],[['late',32]],[['layer_more',5]],[['bell',1]],[['cast_ramp',1]],[['dmg_dur',10],['chill',6]],[['dmg_inst',16]]],
  [[['critm',30]],[['shard',15]],[['bossdrop',15]],[['crit',4],['critm',8]],[['pity',1]],[['dmg_trig',16]],[['trig_ch',5],['shock',5]],[['xp',8]]],
@@ -62,7 +62,7 @@ export const MIX=[
  [[['critm',16],['bld',5]],[['exec',14],['crit',2]]],
 ];
 // 星座星：主題傷害之外的兩種，[異常或範圍, 防禦]
-export const STARU=[[['bld',1.5],['hp%',3]],[['crit',0.8],['hp%',3]],[['dur',4],['hp%',3]],[['psn',1.5],['regen',0.04]],[['aspd',4.5],['hp%',4]],[['aura_r',3],['armor',1.2]],[['cdr',1],['regen',0.04]],[['crit',0.8],['hp',12]]];
+export const STARU=[[['bld',1.5],['hp%',3]],[['crit',0.8],['hp%',3]],[['dur',4],['hp%',3]],[['psn',1.5],['regen',0.04]],[['aspd',1.5],['hp%',3]],[['aura_r',3],['armor',1.2]],[['cdr',1],['regen',0.04]],[['crit',0.8],['hp',12]]];
 // 扇區入口：開局第一點選的出發方向
 export const ENTRY=[[['dmg_ring',12],['bld',8]],[['dmg_proj',12],['aspd',5]],[['ignite',6],['chill',6],['shock',6]],[['psn',10],['dmg_curse',10]],[['dmg_minion',20]],[['hp%',10],['armor',3]],[['cdr',4],['aspd',4]],[['crit',4],['critm',15]]];
 // 初階基石：第 2 環，每個扇區一個，取捨比外圈的小
