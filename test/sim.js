@@ -40,12 +40,14 @@ export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, 
   // 有星核就依序插進路線上的星核孔
   const gk = Object.keys(glyphs), gs = S.gsock[hero] = {};
   rt.filter(i => N[i].t === 'glyph').forEach((i, j) => { if (gk[j]) gs[i] = gk[j]; });
+  // 沒有 drawSk 時遊戲會自動選寶石，hand 永遠等不到卡；手動玩家要先掛上
+  const ds = hooks.drawSk, ap = S.autoP; if (hand) { hooks.drawSk = ds || (() => {}); S.autoP = false; }
   G = null; startRun(map, tier); G.silent = !hand;
   const layers = [];
   let L = G.L;
   for (let i = 0; i < sec * 60 && !G.dead; i++) { if (hand) { hand(); G.Fx.length = G.Pt.length = G.Dn.length = 0; } step(1 / 60); if (G.L !== L) { L = G.L; layers.push([L, Math.round(G.t), G.lv]); } }
   const r = { hero, win: !!G.win, lvAt: { ...G.lvAt }, t: Math.round(G.t), dead: G.dead, layer: G.L, lv: G.lv, layers, cause: G.dead && LAST ? LAST.cause : '', E: G.E.length, reso: resoN(G.slots).map(resoLv), alt: G.alt || 1, slots: G.slots.map(s => s.id + s.lv).join(',') };
-  G = null;
+  G = null; S.autoP = ap; if (!ds) delete hooks.drawSk;
   return r;
 }
 // 隨便點：每次從可以點的鄰點裡隨機挑一個

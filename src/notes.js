@@ -64,7 +64,7 @@ export const MIX=[
 // 星座星：主題傷害之外的兩種，[異常或範圍, 防禦]
 export const STARU=[[['bld',1.5],['hp%',3]],[['crit',0.8],['hp%',3]],[['dur',4],['hp%',3]],[['psn',1.5],['regen',0.04]],[['aspd',4.5],['hp%',4]],[['aura_r',3],['armor',1.2]],[['cdr',1],['regen',0.04]],[['crit',0.8],['hp',12]]];
 // 扇區入口：開局第一點選的出發方向
-export const ENTRY=[[['dmg_ring',12],['bld',8]],[['dmg_proj',12],['aspd',5]],[['ignite',6],['chill',6],['shock',6]],[['psn',10],['dmg_curse',10]],[['dmg_minion',20],['minion',2]],[['hp%',10],['armor',3]],[['cdr',4],['aspd',4]],[['crit',4],['critm',15]]];
+export const ENTRY=[[['dmg_ring',12],['bld',8]],[['dmg_proj',12],['aspd',5]],[['ignite',6],['chill',6],['shock',6]],[['psn',10],['dmg_curse',10]],[['dmg_minion',20]],[['hp%',10],['armor',3]],[['cdr',4],['aspd',4]],[['crit',4],['critm',15]]];
 // 初階基石：第 2 環，每個扇區一個，取捨比外圈的小
 export const KS2=[
  ['血怒',[['x_near',1.25],['x_regen',0.5]]],['輕裝',[['aspd',20],['x_hp',0.85]]],['失衡',[['ignite',15],['chill',15],['shock',15],['x_dmg',0.9]]],['慢毒',[['dot',70],['psn',10],['x_dmg',0.88]]],
