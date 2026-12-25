@@ -4,7 +4,7 @@ import { ML, bestL, chase, deckPool, decks, fav, hlv, hown, imp, impCap, lit, op
 import { SEC } from './sectors.js';
 import { BMV, WEAK, actOf, bossAct, dodge, stagger, stepTl } from './boss.js';
 import { EVO, evoReady, evoWant, skn } from './evo.js';
-import { ABU, AFX, BAN, FREE_RR, GEM_LV, HE, MODS, NOCAST, PACT, PERM, PLACED, REF_MAX, RR_COST, SK, SKK, SLOT_LV, SU, SUK, TOWER, clash, deckLv, fits } from './skills.js';
+import { ABU, AFX, BAN, FREE_RR, GEM_LV, HE, MODS, NOCAST, PACT, PERM, PLACED, REF_MAX, RR_COST, SK, SKK, SLOT_LV, SU, SUK, TOWER, clash, deckLv, fits, holeOk } from './skills.js';
 import { MAPN, MAPS, MARK, TIERS, TMAX, abBest, cellOpen, claim, mapDone, mc, tierName, topTier } from './maps.js';
 import { storyAdd } from './story.js';
 import { recordRun } from './feats.js';
@@ -62,8 +62,8 @@ export function calcP(){
  P={};for(const k in ST)P[k]=0;for(const k of XKEYS)P[k]=1;
  const addSt=(st,f=1)=>{for(const[k,v]of st){const m=typeof f==='function'?f(k,v):f;const x=stVal(k,v,m);if(k.startsWith('x_'))P[k]*=x;else P[k]+=x}};
  const al=G.alloc,h=S.hero,mul=holes(al,h),gs=S.gsock[h]||{},im=imp(h),rk=S.rsock[h]||{};
- // 共鳴孔：插著的輔助這局套用到所有相符的主技能；精煉滿的輔助另外給 5 點星輝
- G.rs=[];const rsLum=new Set();for(const id of al){const n=N[id];if(n.t!=='res')continue;const u=rk[id];if(!u||!unl(u))continue;G.rs.push(u);if((S.refine[u]||0)>=REF_MAX){rsLum.add(id);P['lum'+SECAFF[n.s]]+=REF_LUM}}
+ // 輔星孔：插著的輔助這局套用到所有相符的主技能；精煉滿的輔助另外給 5 點星輝
+ G.rs=[];const rsLum=new Set();for(const id of al){const n=N[id];if(n.t!=='res')continue;const u=rk[id];if(!u||!unl(u)||!holeOk(n.s,u))continue;G.rs.push(u);if((S.refine[u]||0)>=REF_MAX){rsLum.add(id);P['lum'+SECAFF[n.s]]+=REF_LUM}}
  // 星核孔裡插著的星核
  const gl=[];for(const id of al){const n=N[id];if(n.t!=='glyph')continue;const gid=gs[id],lv=S.glyphs[gid];if(gid&&lv)gl.push([n,GLYPH[gid],lv])}
  for(const id of al){const n=N[id],st=im[id]||0,it=IMPT[n.t],hm=mul.get(id)||1;
@@ -97,10 +97,10 @@ export const sockets=sl=>Math.min(6,2+P.socket+(sl?tagB(sl,'tsk_'):0));
 // 第二批輔助：vs_* 是對有某狀態的敵人更多傷害；igm／psm／bdm 是持續傷害倍率
 const VSK=['vs_ch','vs_ig','vs_sh','vs_ps','vs_frz','vs_cu','vs_bd','vs_any','vs_full','igm','psm','bdm','prng','lowm','stl','cfx'];
 const MULK=new Set(['more','cd','near','far','exec','boss','mv',...VSK]),INTK=new Set(['proj','pierce','chain','orb','minion','lv']);
-// 開關類輔助：升星放大它附帶的數值，插著或在共鳴孔都不會低於原本；數字是說明文字裡的原值
+// 開關類輔助：升星放大它附帶的數值，插著或在輔星孔都不會低於原本；數字是說明文字裡的原值
 const GROW={still:30,stack:1,fork:50,pulse:50,cull:10,sanct:.1,cheat:50,lone:2,add:15,ret:0,home:0,doom:0,dcast:0},GCAP={still:2,cull:2,cheat:2};
 const supMul=id=>(1+(G?P.supamp:0)/100)*(1+((G?P:{})['sx_'+id]||0)/100);
-// 一顆輔助某個效果的實際變化量。f：插在技能上是 1，共鳴孔是 60% 起；負面效果不吃增幅，精通可以減半
+// 一顆輔助某個效果的實際變化量。f：插在技能上是 1，輔星孔是 60% 起；負面效果不吃增幅，精通可以減半
 function supAmt(id,k,f,star){if(k in GROW)return Math.min(GCAP[k]||9,Math.max(1,supMul(id)*star*f));
  const mk=MULK.has(k);let d=mk?SU[id].m[k]-1:SU[id].m[k];const bad=k==='cd'||k==='hpPen'||k==='hpc'||k==='vuln'?d>0:d<0;
  d*=(bad?((G?P:{})['np_'+id]>0?0.5:1):supMul(id)*star)*f;return INTK.has(k)?Math.round(d):d}
@@ -573,9 +573,9 @@ export function autoImp(hero){
   for(const id of lit(hero)){const n=N[id],v=n.hk?0:V[IMPT[n.t]]?.[o[id]||0]||0;if(v>bs&&impOk(hero,id)){bs=v;b=id}}
   if(!b)return o;o[b]=(o[b]||0)+1}
 }
-// 推薦共鳴孔：通用的輔助優先（所有技能都吃得到）
+// 推薦輔星孔：通用的輔助優先（所有技能都吃得到）
 export const RES_PRI=['boss','blood','abyss','exec','lethal','haste','crit','near','over','brutal','elem','wide','burst'];
-export function autoRes(hero,rt){const o={},used=new Set();for(const id of rt)if(N[id].t==='res'){const u=RES_PRI.find(k=>unl(k)&&!used.has(k));if(u){o[id]=u;used.add(u)}}S.rsock[hero]=o;
+export function autoRes(hero,rt){const o={},used=new Set(),sig=HE[hero].sig,pri=[...RES_PRI,...SUK.filter(u=>!RES_PRI.includes(u)&&fits(u,sig)&&!SU[u].risk&&!['eco','cost'].includes(SU[u].k)).sort((a,b)=>'lrc'.indexOf(SU[a].r)-'lrc'.indexOf(SU[b].r))];for(const id of rt)if(N[id].t==='res'){const u=pri.find(k=>unl(k)&&!used.has(k)&&holeOk(N[id].s,k));if(u){o[id]=u;used.add(u)}}S.rsock[hero]=o;
  // 質變孔：本命技能優先，再來是最愛
  const mq=[HE[hero].sig,...S.fav].filter((k,i,a)=>MUT[k]&&unl(k)&&a.indexOf(k)===i),m={};for(const id of rt)if(N[id].t==='mu'&&mq.length)m[id]=mq.shift();S.msock[hero]=m;return o}
 export function levelUp(){

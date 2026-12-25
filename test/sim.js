@@ -25,7 +25,7 @@ export const player = mod => () => {
     } else pickMod(mod);
   }
 };
-// full：模擬Lv 60 測試帳號（地圖全通關、英雄 60 級、印記與共鳴孔照推薦放）
+// full：模擬Lv 60 測試帳號（地圖全通關、英雄 60 級、印記與輔星孔照推薦放）
 export function sim(hero, sec, { meta = {}, routeN = 200, glyphs = {}, map = 0, tier = 0, full = false, cleared = 0, route = null, fate = null, abyss = false, xp = 0, hand = null } = {}) {
   S.hero = hero; S.meta = { ...meta }; S.unl = [...SKK, ...SUK]; S.glyphs = { ...glyphs }; S.gsock = {}; S.imp = {}; S.rsock = {}; S.rsel = {};
   // Lv 60 測試帳號：英雄 60 級、地圖與光譜全通關 → 印記 25 點

@@ -2,12 +2,12 @@
 import '../state.js';
 import { whereUnl } from '../maps.js';
 import { moveTo, recalc, sockets, supTxt } from '../game.js';
-import { RESO, RT, resoLv, resoN, starOf } from '../reso.js';
+import { RESO, RT, hits, resoLv, resoN, starOf } from '../reso.js';
 import { deck, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
 import { DECK_MAX, DECK_N, DECK_XP, SEAL_COST, SK, SKK, SU, SUK, deckLv, deckMul, fits, needCast, refCost, supTags } from '../skills.js';
 import { EVO, EVO_LV, EVO_MAX, evoWant, skn } from '../evo.js';
-import { RAR, TAGC, TAGN, flv, fx, num } from '../text.js';
+import { RAR, TAGC, TAGN, TN, flv, fx, num } from '../text.js';
 import { $, ask, fmt, ico, showOn } from '../util.js';
 
 // ================= 技能畫面 =================
@@ -40,11 +40,11 @@ export function boardHtml(){
  h+=`<div class="box"><h3>技能槽 ${G.slots.length}/${G.slotN}</h3>${G.slots.map((s,i)=>`<div class="li">${ico('skills',s.id,40)}<div class="m"><b class="${s.evo?'evn':''}">${skn(s)}</b> <span class="sub" style="display:inline">Lv ${s.lv} · 輔助孔 ${s.sup.length}/${sockets(s)}</span><div class="gb">${s.sup.map(u=>`<button data-mv="${i}:${u}" class="${SKV.mv===i+':'+u?'on':''}" aria-pressed="${SKV.mv===i+':'+u}">${SU[u].nm}${starOf(s,u)>1?` <b>${'★'.repeat(starOf(s,u))}</b>`:''}</button>`).join('')||'<span class="sub">沒有輔助</span>'}</div>${evoLine(s)}${mvBox(s,i)}</div></div>`).join('')}</div>`;
  h+=resoBox();
  if(G.mods.length)h+=`<div class="box"><h3>深淵詞綴</h3>${G.mods.map(m=>`<div class="li"><div class="m">${m}</div></div>`).join('')}</div>`;
- if((G.rs||[]).length)h+=`<div class="box"><h3>共鳴孔 · 效果 ${resPct()}%</h3>${G.rs.map(u=>`<div class="li">${supIcon(u)}<div class="m">${SU[u].nm}<small>${fx(supTxt(u,1,resPct()/100))}${SU[u].tags?' · '+SU[u].tags.map(t=>TAGN[t]).join('、')+'技能':''}</small></div></div>`).join('')}</div>`;
+ if((G.rs||[]).length)h+=`<div class="box"><h3>輔星孔 · 效果 ${resPct()}%</h3>${G.rs.map(u=>`<div class="li">${supIcon(u)}<div class="m">${SU[u].nm}<small>${fx(supTxt(u,1,resPct()/100))}${SU[u].tags?' · '+SU[u].tags.map(t=>TAGN[t]).join('、')+'技能':''}</small></div></div>`).join('')}</div>`;
  return h;
 }
 const MTAGS=['all','fire','cold','light','phys','chaos','orbit','proj','area','ring','minion','aura','curse','trig'];
-export const STAGS=['all','dmg','spd','crit','trig','surv','grow','fire','cold','light','phys','chaos','proj','area','orbit','ring','minion','aura','curse'],TN={all:'全部',dmg:'增傷',spd:'速度',crit:'暴擊',surv:'生存',grow:'成長',...TAGN};
+const STAGS=['all','dmg','spd','crit','trig','surv','grow','fire','cold','light','phys','chaos','proj','chain','area','orbit','ring','minion','aura','curse'];
 const inTag=id=>SKV.tag==='all'||(SK[id]?SK[id].tags:supTags(id)).includes(SKV.tag);
 const tagBar=l=>l.map(t=>`<button data-tag="${t}" class="${SKV.tag===t?'on':''}">${TN[t]}</button>`).join('');
 export function rSkill(){
@@ -79,11 +79,11 @@ export function rSkill(){
 export function openSheet(id){
  const isM=!!SK[id],s=isM?SK[id]:SU[id],u=unl(id);
  const rf=S.refine[id]||0,refTxt=l=>`主技能 +${l} 級・傷害 ×${num(1.1**l)}`;
- let compat='';const seal=SKV.tab==='seal';// 刻印頁只看效果與持有數
+ const rs=RESO.filter(r=>hits(r,id)).map(r=>r.nm).join('、');let compat='';const seal=SKV.tab==='seal';// 刻印頁只看效果與持有數
  if(isM)compat=`可用輔助：${SUK.filter(k=>fits(k,id)).filter(unl).map(k=>SU[k].nm).join('、')||'未解鎖'}`;
  else compat=`可輔助：${s.tags?SKK.filter(k=>unl(k)&&fits(id,k)).map(k=>SK[k].nm).join('、')||'未解鎖':needCast(id)?'需要施放的主技能':(ok=>{const no=SKK.filter(k=>unl(k)&&!ok.includes(k)),nm=x=>x.map(k=>SK[k].nm).join('、');return !no.length?'全部主技能':no.length>8?nm(ok):`${nm(no)}以外的主技能`})(SKK.filter(k=>unl(k)&&fits(id,k)))}`;
  $('sheet').innerHTML=`<h4 class="r-${s.r}" style="color:${({c:'#fff',r:'#5ac8fa',l:'#ff9f0a'})[s.r]}">${u?s.nm:'未解鎖'}</h4><div class="ty">${isM?'主技能':'輔助技能'} · ${RAR[s.r]}${s.tags?' · '+s.tags.map(t=>TAGN[t]).join('、'):' · 通用'}</div>
-  <ul><li>${u?fx(s.d):'解鎖：'+whereUnl(id)}</li>${u&&!seal?`<li class="sub" style="display:list-item">${compat}</li>`:''}${isM&&u&&!seal&&EVO[id]?`<li>進化「${EVO[id].nm}」：Lv ${EVO_LV}・插上${SU[EVO[id].su].nm}<br>${fx(EVO[id].d)}</li>`:''}${isM&&u&&S.seal[id]?`<li>持有刻印 ${S.seal[id]} 個</li>`:''}${!isM&&u&&EVK[id]?`<li>進化所需：${SK[EVK[id]].nm} → ${EVO[EVK[id]].nm}</li>`:''}${!isM&&u?`<li>精煉 ${rf} 級 · ${rf?refTxt(rf)+' ':''}<span class="nx">→ ${refTxt(rf+1)}</span></li>`:''}</ul>
+  <ul><li>${u?fx(s.d):'解鎖：'+whereUnl(id)}</li>${u&&!seal?`<li class="sub" style="display:list-item">${compat}</li>`:''}${isM&&u&&!seal&&EVO[id]?`<li>進化「${EVO[id].nm}」：Lv ${EVO_LV}・插上${SU[EVO[id].su].nm}<br>${fx(EVO[id].d)}</li>`:''}${u&&!seal&&rs?`<li>共鳴：${rs}</li>`:''}${isM&&u&&S.seal[id]?`<li>持有刻印 ${S.seal[id]} 個</li>`:''}${!isM&&u&&EVK[id]?`<li>進化所需：${SK[EVK[id]].nm} → ${EVO[EVK[id]].nm}</li>`:''}${!isM&&u?`<li>精煉 ${rf} 級 · ${rf?refTxt(rf)+' ':''}<span class="nx">→ ${refTxt(rf+1)}</span></li>`:''}</ul>
   <div class="bt"><button class="btn s" id="sfav">${fav(id)?'取消偏好':'★ 設為偏好'}</button>${isM&&u?`<button class="btn s p" id="scraft" ${S.shards<SEAL_COST[s.r]?'disabled':''}>合成刻印 · ${SEAL_COST[s.r]} 碎片</button>`:''}${!isM&&u?`<button class="btn s p" id="sref" ${S.shards<refCost(S.refine[id]||0)?'disabled':''}>精煉 · ${refCost(S.refine[id]||0)} 碎片</button>`:''}<button class="btn s" id="sclose">關閉</button></div>`;
  $('sheet').style.display=$('sheetBg').style.display='block';
  $('sfav').onclick=()=>{S.fav=fav(id)?S.fav.filter(x=>x!==id):[...S.fav,id];save();rSkill();openSheet(id)};

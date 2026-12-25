@@ -1,5 +1,5 @@
 'use strict';
-import { SK, SU } from './skills.js';
+import { SK, supTags } from './skills.js';
 // ================= 標籤共鳴與輔助升星 =================
 // 盤面上同標籤的寶石（主技能＋輔助）達 3／5／7 顆時生效。st 直接加進數值；el／fm 是 5 顆時 ×1.2 的對象
 export const RESO=[
@@ -13,7 +13,8 @@ export const RESO=[
  {id:'area',nm:'漣漪',tags:['area','ring'],c:'#ff8fa3',st:[[['area',15]],[],[['re_wave',1]]],d:['範圍 +15%','區域與近戰環傷害 ×1.2','爆炸與揮砍多一道餘波']},
 ];
 export const RT=[3,5,7];
-const hits=(r,id)=>{const t=(SK[id]||SU[id]).tags;return!!t&&r.tags.some(x=>t.includes(x))};
+// 輔助看篩選分類：附火、點燃這類沒有技能標籤的也算
+export const hits=(r,id)=>{const t=SK[id]?SK[id].tags:supTags(id);return r.tags.some(x=>t.includes(x))};
 // 每種共鳴目前幾顆；多算 extra 這顆（選卡時預覽用）
 export const topOf=n=>n.indexOf(Math.max(...n));
 // 提燈人「拾星」：顆數最多的多算；「獨明」只留最多的那種

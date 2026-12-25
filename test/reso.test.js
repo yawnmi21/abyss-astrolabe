@@ -22,6 +22,10 @@ describe('標籤共鳴', () => {
     if (r.st[1].length) r.st[1].forEach(([k, v], i) => expect(c.p[1][i] - b.p[1][i]).toBeCloseTo(v)); else { expect(b.rx[0]).toBe(undefined); c.rx.forEach(x => expect(x).toBe(1.2)); }
     r.st[2].forEach(([k, v], i) => expect(d.p[2][i] - c.p[2][i]).toBeCloseTo(v));
   });
+  it('沒有技能標籤的輔助也算：附火、點燃算燎原，強化不算', () => {
+    const f = RESO.findIndex(r => r.id === 'fire'), n = (...s) => resoN([put('shot', ...s)])[f];
+    expect([n(), n('addfire'), n('addfire', 'ignite'), n('amp')]).toEqual([0, 1, 2, 0]);
+  });
   it('7 顆的行為：凍住、毒爆、流血疊層、分裂、餘波', () => {
     G.slots = [put('shot'), put('nova')]; recalc(); const [sh, nv] = G.slots; Object.assign(P, { re_frz: 1, re_psx: 1, re_bld: 1, bld: 1000 });
     const e = foe(); hit(e, 1, nv, nv.ef); expect(e.frz).toBeGreaterThan(G.t); e.frz = 0; hit(e, 1, nv, nv.ef); expect(e.frz).toBe(0);

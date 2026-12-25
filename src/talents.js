@@ -14,7 +14,7 @@ export const AFF = [
 export const SECAFF = [0, 1, 2, 3, 3, 0, 1, 2];
 // 點滿一座星座給的星輝（依環）
 export const CL_AFF = [1, 1, 2, 3, 3];
-// 精煉滿的輔助插在共鳴孔時給的星輝
+// 精煉滿的輔助插在輔星孔時給的星輝
 export const REF_LUM = 5;
 // 星軌點的四種選擇
 export const LUMO = [['烈', [['lum0', 1]]], ['疾', [['lum1', 1]]], ['元', [['lum2', 1]]], ['冥', [['lum3', 1]]]];

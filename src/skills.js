@@ -54,7 +54,7 @@ export const SK={
  searbeam:{ic:'灼',nm:'灼熱光束',tags:['chain','fire','dur'],r:'c',dp:1,base:7,cd:0.2,d:'光束貫穿直線・照同一目標越久越痛，最多 ×3'},
  frostchain:{ic:'晶',nm:'冰晶連鎖',tags:['chain','cold','inst'],r:'c',dp:2,base:19,bk:2.6,cd:1.2,n0:5,rad:22,d:'冰晶連鎖・冰緩・每跳一次範圍更大'},
  vine:{ic:'藤',nm:'毒藤',tags:['chain','chaos','dur'],r:'r',dp:3,base:22,bk:1.4,cd:0.5,n0:6,dur:4,d:'綁住附近敵人・其中一名死亡時其餘受爆發傷害'},
- prism:{ic:'稜',nm:'稜光折射',tags:['chain','light','inst'],r:'r',dp:4,base:61,cd:0.8,n0:4,d:'命中後折射成 4 道光・各 70% 傷害'},
+ prism:{ic:'稜',nm:'稜光折射',tags:['chain','light','inst'],r:'r',dp:4,base:70,cd:0.8,n0:4,d:'命中後折射成 4 道光・各 70% 傷害'},
  hook:{ic:'鉤',nm:'鎖鏈鉤',tags:['chain','phys','inst'],r:'c',dp:2,base:101,cd:1.4,n0:1,d:'把遠處一群敵人拉到身邊'},
  // 第二批：軌道（不用施放，一直繞著你轉）
  bladestorm:{ic:'刃',nm:'刀刃風暴',tags:['orbit','phys','dur'],r:'c',dp:1,base:5.5,bk:1.2,n0:6,rad:95,d:'小刀高速環繞'},
@@ -62,13 +62,13 @@ export const SK={
  ballorb:{ic:'球',nm:'雷球',tags:['orbit','light','dur'],r:'r',dp:3,base:28,bk:2,n0:2,rad:115,d:'雷球環繞・觸敵時放電跳向另一名'},
  voidmoon:{ic:'月',nm:'暗月',tags:['orbit','chaos','dur'],r:'l',dp:5,base:32,bk:1.9,n0:1,rad:160,d:'巨大暗月環繞・吸引附近敵人'},
  // 第二批：召喚、圖騰、砲塔
- turret:{ic:'砲',nm:'雷砲塔',tags:['minion','light','inst'],r:'c',dp:1,base:22,cd:8,n0:2,dur:10,d:'放置 2 座砲塔・電彈連鎖 2 次・感電・追加的 40% 傷害'},
+ turret:{ic:'砲',nm:'雷砲塔',tags:['minion','light','inst'],r:'c',dp:1,base:24,cd:8,n0:2,dur:10,d:'放置 2 座砲塔・電彈連鎖 2 次・感電・追加的 40% 傷害'},
  ballista:{ic:'弩',nm:'弩砲台',tags:['minion','phys','inst'],r:'r',dp:3,base:83,cd:8,n0:1,dur:10,d:'放置遠程弩砲・貫穿整排敵人・追加的 40% 傷害'},
  fireelem:{ic:'炎',nm:'火焰元素',tags:['minion','fire','dur'],r:'r',dp:2,base:23,cd:0.5,n0:1,rad:60,d:'衝向敵人・沿路留下火焰'},
  golem:{ic:'偶',nm:'冰霜傀儡',tags:['minion','cold','dur'],r:'c',dp:2,base:30,bk:1.3,cd:0.6,n0:1,rad:70,d:'擋在你前方・重擊敵人・冰緩'},
  wisps:{ic:'魂',nm:'幽魂',tags:['minion','chaos','inst'],r:'c',dp:1,base:22,cd:1.5,n0:4,d:'自動追敵・自爆'},
  wolves:{ic:'狼',nm:'星辰狼群',tags:['minion','phys','dur'],r:'r',dp:4,base:14.5,cd:0.6,n0:3,d:'三隻狼追咬敵人・波及旁邊'},
- spider:{ic:'蛛',nm:'毒蛛巢',tags:['minion','chaos','dur'],r:'l',dp:5,base:9.8,cd:8,n0:1,dur:8,d:'不斷生出小蜘蛛・咬到會中毒・追加的 40% 傷害'},
+ spider:{ic:'蛛',nm:'毒蛛巢',tags:['minion','chaos','dur'],r:'l',dp:5,base:11.5,cd:8,n0:1,dur:8,d:'不斷生出小蜘蛛・咬到會中毒・追加的 40% 傷害'},
  rift:{ic:'裂',nm:'歸墟裂口',tags:['proj','chaos','dur'],r:'l',ab:1,base:10,cd:5,dur:4,d:'在敵群中撕開裂口・朝四周亂射'},
  mirror:{ic:'鏡',nm:'鏡像分身',tags:['minion','chaos','inst'],r:'l',base:0.8,cd:1.6,d:'複製另外兩個主動技能・80% 傷害・放置型除外'},
 };
@@ -298,9 +298,12 @@ export const HE={
 };
 export const SEAL_COST={c:600,r:1500,l:4000};
 // 輔助的篩選標籤：自己的標籤，加上依效果分的用途；都不屬於就算增傷
-const SUG=[['trig',/^(kcast|hcast|dcast|tcrit|ttime|tlink|tboss)$/],['crit',/^(crit|critm|tcrit)$/],['spd',/^(cast|bspd|lspd|kcd)$/],['surv',/^(leech|sreg|sdr|feast|cheat|still)$/],['grow',/^(xpk|grow|shk|stack|abd|lmore|lv)$/],['fire',/^(ign|igsp|igm)$/],['cold',/^(chill|frz)$/],['light',/^(shock|shsp|thunder)$/],['chaos',/^(psn|psm|pssp|nihil)$/]];
+const SUG=[['trig',/^(kcast|hcast|dcast|tcrit|ttime|tlink|tboss)$/],['crit',/^(crit|critm|tcrit)$/],['spd',/^(cast|bspd|lspd|kcd)$/],['surv',/^(leech|sreg|sdr|feast|cheat|still)$/],['grow',/^(xpk|grow|shk|stack|abd|lmore|lv)$/],['phys',/^(bld|bdm)$/],['fire',/^(ign|igsp|igm)$/],['cold',/^(chill|frz)$/],['light',/^(shock|shsp|thunder)$/],['chaos',/^(psn|psm|pssp|nihil)$/]];
 export const supTags=id=>{const{tags,m}=SU[id],K=Object.keys(m),r=new Set(tags);for(const[g,x]of SUG)if(K.some(k=>x.test(k)))r.add(g);
- if(m.spd>0||m.cd<1)r.add('spd');if(m.addel)r.add(m.addel);if(!r.size||!tags&&m.more>=1.2)r.add('dmg');return[...r]};
+ if(m.spd>0||m.cd<1)r.add('spd');if(m.addel)r.add(m.addel);if(![...r].some(t=>t!=='inst'&&t!=='dur')||!tags&&m.more>=1.2)r.add('dmg');return[...r]};
+// 天賦樹輔星孔：每個扇區只收對應分類的輔助
+export const HOLE=[['dmg','phys','ring'],['proj','chain'],['fire','cold','light'],['chaos','curse'],['minion'],['surv','aura','orbit'],['spd','area','grow'],['crit','trig']];
+export const holeOk=(s,u)=>supTags(u).some(t=>HOLE[s].includes(t));
 // 星譜（技能牌組）：每位英雄 3 副；星譜等級越高，收錄的寶石越常出現
 export const DECK_N=3,DECK_XP=[0,3,8,15,25,40,60,85,115,150],DECK_MAX={sk:18,su:35};
 export const deckLv=d=>{let l=1;while(l<DECK_XP.length&&d.xp>=DECK_XP[l])l++;return l};
@@ -313,14 +316,14 @@ export const SLOT_LV=[3,8,15,24,34],GEM_LV=5;
 // s 是效果名稱，d(等級) 是數值
 // 局外升級（星塵）：通用的傷害、生命只佔一部分，其他都是放大天賦樹
 const tc=l=>Math.round((15+10*Math.pow(l,1.5))*Math.pow(1.12,Math.max(0,l-10)));
-// 數值類強化沒有上限，後段每級再貴 12% 形成軟牆；機率、時數、共鳴孔 100% 這類到頂就停
+// 數值類強化沒有上限，後段每級再貴 12% 形成軟牆；機率、時數、輔星孔 100% 這類到頂就停
 const mc20=l=>Math.round((6+4*Math.pow(l,1.6))*Math.pow(1.12,Math.max(0,l-20)));
 export const META=[
  {id:'dmg',nm:'星辰之力',s:'傷害',d:v=>`×${Math.pow(1.05,v).toFixed(2)}`,max:Infinity,c:mc20},
  {id:'hp',nm:'不朽之軀',s:'最大生命',d:v=>`×${Math.pow(1.05,v).toFixed(2)}`,max:Infinity,c:mc20},
  {id:'tsm',nm:'星軌增幅',s:'星軌與星座星效果',d:v=>`+${v*5}%`,max:Infinity,c:tc},
  {id:'tcl',nm:'星座共鳴',s:'星座點滿獎勵',d:v=>`+${v*10}%`,max:Infinity,c:tc},
- {id:'res',nm:'共鳴增幅',s:'共鳴孔輔助效果',d:v=>`${60+v*4}%`,max:10,c:tc},
+ {id:'res',nm:'輔星增幅',s:'輔星孔輔助效果',d:v=>`${60+v*4}%`,max:10,c:tc},
  {id:'xp',nm:'星辰智慧',s:'經驗',d:v=>`+${v*10}%`,max:5,c:l=>Math.round(10+8*Math.pow(l,1.5))},
  {id:'shard',nm:'聚晶',s:'碎片',d:v=>`+${v*10}%`,max:Infinity,c:l=>6+5*l*l},
  {id:'drop',nm:'天恩',s:'首領多一張寶石的機率',d:v=>`+${v*5}%`,max:6,c:l=>15+12*l*l},

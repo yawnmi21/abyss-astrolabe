@@ -5,8 +5,8 @@ import { DLV, DOMAIN, FIMP, bothN, dimp } from './domain.js';
 import { abBest, mapDone } from './maps.js';
 import { COND, ENTRY, FIXK, FORMT, KS2, MIX, NOTE, ROLE, STARU } from './notes.js';
 import { SEC, W8, secAng } from './sectors.js';
-import { HE, REF_MAX, SK, SU } from './skills.js';
-import { descStat, num, plus } from './text.js';
+import { HE, HOLE, REF_MAX, SK, SU } from './skills.js';
+import { TN as TGN, descStat, num, plus } from './text.js';
 import { cn, mulberry } from './util.js';
 import { AFF, CL_AFF, GATE_OPT, GATE_REQ, GLYPH, GLYPH_MAX, IMPT, KS5, KSF, KSA, LUMO, MAST, MAST5, REF_LUM, SECAFF, TAGCL, glyphR, holeMul } from './talents.js';
 
@@ -85,7 +85,7 @@ export const N=[],CL=[];
     else if(ro==='conv')ctr={t:'conv',n:uniq(sx.conv[0]),st:sx.conv[1],g:'轉'};
     else if(ro==='forkA'||ro==='forkB'){const fk=sx.fork[ro==='forkA'?0:1];ctr={t:'fork',n:uniq(fk[0]),st:fk[1],g:'岔'}}
     else if(ro==='mu'){muQ.shift();ctr={t:'mu',n:uniq(sec.n+'之質變'),st:[],g:'變'}}
-    else if(ro==='res')ctr={t:'res',n:uniq(`${sec.n}之共鳴孔`),st:[],g:'鳴'};
+    else if(ro==='res')ctr={t:'res',n:uniq(`${sec.n}之輔星孔`),st:[],g:'輔'};
     else if(ro==='prism')ctr={t:'prism',n:uname(words(th[1]),['稜鏡']),st:[],g:'△'};
     else{const o=NOTE[s][ni++];ctr={t:'note',n:o[0],st:o[2],g:o[1],fs:f};th=sec.th.find(t=>o[2].some(([k])=>k===t[3][0]))||th}
     // 重要天賦一半可以穿過去、一半在盡頭（效果較強）；基石都在盡頭
@@ -152,8 +152,8 @@ export const N=[],CL=[];
   for(const n of N)if(n.s>=0){const r=Math.hypot(n.x,n.y),f=(r+CORE)/r;n.x*=f;n.y*=f}
   for(const b of BAND){b[0]+=CORE;b[1]+=CORE}TR.forEach((r,i)=>{TR[i]=r+CORE})}
  const segD=(p,a,b)=>{const x=b.x-a.x,y=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y)));return Math.hypot(a.x+t*x-p.x,a.y+t*y-p.y)};
- // 補孔：每個扇區第 2、3、5 環各一個星核孔，第 3、4 環各一個共鳴孔；放在同一環最空的位置，加在最後，原本節點的編號不變
- for(let s=0;s<8;s++)for(const[t,rs,nm,g]of[['glyph',[2,3,5],'星核孔','核'],['res',[3,4],'共鳴孔','鳴']])for(const r of rs){
+ // 補孔：每個扇區第 2、3、5 環各一個星核孔，第 3、4 環各一個輔星孔；放在同一環最空的位置，加在最後，原本節點的編號不變
+ for(let s=0;s<8;s++)for(const[t,rs,nm,g]of[['glyph',[2,3,5],'星核孔','核'],['res',[3,4],'輔星孔','輔']])for(const r of rs){
   if(N.some(n=>n.t===t&&n.s===s&&n.r===r))continue;
   let b=null,bd=-1;const[r0,r1]=BAND[r-1],nr=N.filter(n=>Math.abs(n.r-r)<2&&[0,1,7].includes((n.s-s+8)%8));
   for(let i=1;i<8;i++)for(let j=1;j<24;j++){const a=secAng(s)+(j/24-.5)*W8,p={x:Math.cos(a)*(r0+(r1-r0)*i/8),y:Math.sin(a)*(r0+(r1-r0)*i/8)};
@@ -166,13 +166,13 @@ export const N=[],CL=[];
 })();
 export const EDGES=[];N.forEach(n=>n.adj.forEach(b=>{if(b>n.id)EDGES.push([n.id,b])}));
 export const HKN={a:'起',b:'承',c:'合',f:'宿命',w:'覺醒'};
-export const TYN={res:'共鳴孔',hero:'本命星域',start:'起點',root:'扇區入口',small:'星軌',star:'星座星',note:'重要天賦',key:'基石',gate:'星門',conv:'轉化',fork:'分岔',mu:'質變',prism:'稜鏡',worm:'蟲洞',mast:'精通',glyph:'星核孔'};
+export const TYN={res:'輔星孔',hero:'本命星域',start:'起點',root:'扇區入口',small:'星軌',star:'星座星',note:'重要天賦',key:'基石',gate:'星門',conv:'轉化',fork:'分岔',mu:'質變',prism:'稜鏡',worm:'蟲洞',mast:'精通',glyph:'星核孔'};
 export const NOTES=N.filter(n=>n.t!=='small'&&n.t!=='star'&&n.t!=='root'&&n.t!=='start').length;
 
 // ---- 某組已點節點的星輝、點數 ----
 // 星軌點選的星輝：0 烈、1 疾、2 元、3 冥
 export const lumSel=(n,h)=>{const v=((S.mast||{})[h]||{})[n.id];return v!=null&&LUMO[v]?v:n.od};
-// 四色星輝：星軌點與入口各 1、點滿的星座、精煉滿的共鳴孔
+// 四色星輝：星軌點與入口各 1、點滿的星座、精煉滿的輔星孔
 export function lumOf(set,h){
  const a=[0,0,0,0];
  for(const i of set){const n=N[i];if(n.t==='small')a[lumSel(n,h)]++;else if(n.t==='root'||n.t==='worm')a[SECAFF[n.s]]++;else if(n.t==='res'&&(S.refine[(S.rsock[h]||{})[i]]||0)>=REF_MAX)a[SECAFF[n.s]]+=REF_LUM}
@@ -242,7 +242,7 @@ export const ndesc=(n,hero,st)=>{
  if(n.t==='small')return list(optsOf(n,hero)[0][1]);
  if(n.t==='mast')return optsOf(n,hero).map(o=>`${o[0]}｜${stx(o[1],mastMul(n,st))}`);
  if(n.t==='glyph'){const g=S.gsock&&S.gsock[hero]&&S.gsock[hero][n.id];return[g?`星核：${GLYPH[g].nm}`:'可插入星核']}
- if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`輔助：${SU[u].nm}`:'可插入輔助',`標籤相符的主技能生效・效果 ${resPct()}%`]}
+ if(n.t==='res'){const u=S.rsock&&S.rsock[hero]&&S.rsock[hero][n.id];return[u?`輔助：${SU[u].nm}`:'尚未插入',`可插：${HOLE[n.s].map(t=>TGN[t]).join('、')}`,`標籤相符的主技能生效・效果 ${resPct()}%`]}
  if(n.hk==='w')return[hst(n,hero)[2],...(abBest(hero)>=25?[]:[`歸墟第 25 層開放・目前 ${abBest(hero)||'—'}`])];
  if(n.hk){const[,e,d]=hst(n,hero),s=st,f=dimp(s);return d?[d,...(s?[`印記：傷害與生命 ×${num(FIMP**s)}`]:[])]:e.map(([k,v])=>descStat(k,stVal(k,v,f),v))}
  if(n.t==='prism')return[`複製「${N[n.cp].n}」・需同時點亮`,...N[n.cp].st.map(([k,v])=>'　'+descStat(k,stVal(k,v,1+st),v))];

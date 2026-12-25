@@ -4,6 +4,8 @@ import { SU } from './skills.js';
 
 // ================= 文字與數值 =================
 export const TAGN={orbit:'軌道',proj:'投射物',chain:'連鎖',area:'區域',ring:'近戰環',minion:'召喚',aura:'光環',curse:'詛咒',trig:'觸發',inst:'瞬發',dur:'持續',fire:'火',cold:'冰',light:'雷',phys:'物理',chaos:'混沌'};
+// 篩選用的分類名稱：標籤，加上依效果分的用途
+export const TN={all:'全部',dmg:'增傷',spd:'速度',crit:'暴擊',surv:'生存',grow:'成長',...TAGN};
 export const TAGC={fire:'#ff7a45',cold:'#64d2ff',light:'#ffd60a',phys:'#d1d1d6',chaos:'#bf5af2'};
 export const EL=new Set(['fire','cold','light']);
 export const RAR={c:'普通',r:'稀有',l:'傳說'};

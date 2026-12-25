@@ -15,7 +15,7 @@ export const deck=h=>{const i=S.dk[h];return i>=0&&i<DECK_N?decks(h)[i]:null};
 // 第 4 張地圖起，英雄的本命技能本來就是那張地圖的首通獎勵，不能一開始就送
 export const isSig=id=>Object.values(HE).some(h=>h.sig===id&&!(h.un&&h.un[0]>=4));
 export const deckPool=h=>{const d=deck(h);if(!d)return null;const ids=[...d.sk.slice(0,DECK_MAX.sk),...d.su.slice(0,DECK_MAX.su)].filter(unl);return ids.length?{ids:new Set(ids),mul:deckMul(d)}:null};
-// 天賦樹改版：舊路線、精通、星核孔與共鳴孔的選擇失效
+// 天賦樹改版：舊路線、精通、星核孔與輔星孔的選擇失效
 // 天賦點全部退回，每位英雄送一次免費重置；星辰親和取消，退還星塵
 if(S.treeV!==9){S.routes={};S.mast={};S.gsock={};S.rsock={};S.msock={};S.imp={};S.kalt={};S.tal={};S.frs={};delete S.route;
  for(let i=0;i<(S.meta.aff||0);i++)S.dust+=[60,160,320][i];delete S.meta.aff;S.treeV=9}

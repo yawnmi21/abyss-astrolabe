@@ -18,7 +18,7 @@ describe('星譜（技能牌組）', () => {
   it('輔助篩選標籤：每顆至少一個，每個標籤都不會太多', () => {
     const n = {}; for (const u of SUK) { const t = supTags(u); expect(t.length, u).toBeGreaterThan(0); for (const g of t) n[g] = (n[g] || 0) + 1; }
     expect(Math.max(...Object.values(n))).toBeLessThan(SUK.length / 4);
-    expect(supTags('ignite')).toEqual(['fire']); expect(supTags('haste')).toEqual(['spd']); expect(supTags('amp')).toEqual(['dmg']);
+    expect(supTags('ignite')).toEqual(['fire']); expect(supTags('haste')).toEqual(['spd']); expect(supTags('amp')).toEqual(['dmg']); expect(supTags('instup')).toContain('dmg');
   });
   it('打完一局星譜加經驗', () => {
     S.dk.ash = 1; const d = deck('ash'); d.sk = ALL.filter(k => !isSig(k)); d.su = SUK.slice();

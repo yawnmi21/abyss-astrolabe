@@ -2,7 +2,7 @@
 import '../state.js';
 import { imp, impCap, impCost, impUsed, lit, ringCap, route, save, setRoute } from '../save.js';
 import { mapDone } from '../maps.js';
-import { SKK, SU, SUK, supTags } from '../skills.js';
+import { HOLE, SKK, SU, SUK, holeOk, supTags } from '../skills.js';
 import { unl } from '../save.js';
 import { starters } from '../game.js';
 import { FORMT, ROLE } from '../notes.js';
@@ -10,12 +10,11 @@ import { GOAL_MAX, solve } from '../route.js';
 import { DOMAIN } from '../domain.js';
 import { canImp, freePts, impFull, impMax, impOk, keepValid, lightTo, lightUp, optCost, refund, refundOf, resetAll, resetCost, swap, swapOf, syncRun, talPts, trimImp } from '../talent.js';
 import { SEC, W8, secAng } from '../sectors.js';
-import { descStat, flv, fx, nb, num, plus } from '../text.js';
+import { TN, descStat, flv, fx, nb, num, plus } from '../text.js';
 import { BAND, CL, CORE, EDGES, HKN, MUT, N, ORB, RING_WHY, clMul, mastMul, stVal, TR, TYN, abMax, bfsPath, blockWhy, closed, kAlt, kOf, ndesc, nmOf, optLock, optsOf, clOf, lumOf, lumSel, resPct, tagOf } from '../tree.js';
 import { AFF, GLYPH, KSA, LUMB, LUMT, SECAFF, glyphR, holeMul } from '../talents.js';
-import { recalc } from '../game.js';
+import { recalc, supTxt } from '../game.js';
 import { fit } from './run.js';
-import { STAGS, TN } from './skill.js';
 import { $, artImg, ask, showOn } from '../util.js';
 
 // ================= 天賦樹畫面 =================
@@ -180,9 +179,9 @@ export function tInfo(){
  // 質變孔：插一個已解鎖技能的質變（同一個技能只能插一個孔）
  if(n.t==='mu'){const ms=S.msock[h]||{},own=SKK.filter(k=>MUT[k]&&unl(k));
   extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入質變</div><div class="bt">${own.map(k=>{const on=ms[n.id]===k,else1=!on&&Object.values(ms).includes(k);return`<button class="btn s${on?' p':''}" data-mu="${k}" ${else1?'disabled':''}>${MUT[k][0]}</button>`}).join('')}${ms[n.id]?'<button class="btn s" data-mu="">拔除</button>':''}</div>`}
- // 共鳴孔：插一個已解鎖的輔助
- if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(unl),tg=STAGS.filter(t=>t==='all'||own.some(u=>supTags(u).includes(t))),cur=tg.includes(TV.rt)?TV.rt:'all';
-  extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助 · 效果 ${resPct()}%</div><div class="chips" style="margin-top:8px;padding-bottom:2px">${tg.map(t=>`<button data-rt="${t}" class="${cur===t?'on':''}">${TN[t]}</button>`).join('')}</div><div class="bt">${own.filter(u=>cur==='all'||supTags(u).includes(cur)).map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`}
+ // 輔星孔：插一個已解鎖的輔助
+ if(n.t==='res'){const rk=S.rsock[h]||{},own=SUK.filter(u=>unl(u)&&holeOk(n.s,u)),tg=['all',...HOLE[n.s].filter(t=>own.some(u=>supTags(u).includes(t)))],cur=tg.includes(TV.rt)?TV.rt:'all';
+  extra+=`<div class="ty" style="color:#fff;margin-top:8px">插入輔助 · 效果 ${resPct()}%</div><div class="chips" style="margin-top:8px;padding-bottom:2px">${tg.map(t=>`<button data-rt="${t}" class="${cur===t?'on':''}">${TN[t]}</button>`).join('')}</div><div class="bt">${own.filter(u=>cur==='all'||supTags(u).includes(cur)).map(u=>{const on=rk[n.id]===u,else1=!on&&Object.values(rk).includes(u);return`<button class="btn s${on?' p':''}" data-rs="${u}" ${else1?'disabled':''}>${SU[u].nm}</button>`}).join('')}${rk[n.id]?'<button class="btn s" data-rs="">拔出</button>':''}</div>`;const u=rk[n.id];if(u)extra+=`<div class="ty" style="margin-top:8px">${SU[u].nm}：${fx(supTxt(u,1,resPct()/100))}</div>`}
  // 英雄印記
  if(canImp(n,h)||ist){const on=lit(h).includes(n.id),left=impCap(h)-impUsed(h),cap=impCap(h),cost=impCost(ist+1);
   // 下一星會變的數值；整數的要累積幾星才會變，就寫到會變的那一星
@@ -193,7 +192,7 @@ export function tInfo(){
   extra+=`<div class="ty" style="color:#ffd60a;margin-top:8px">印記 ${n.hk?ist:`${ist}/${impMax(n,h)}`} · 可用 ${left}/${cap}<br><span style="color:#c7c7cc">${sub}</span></div><div class="bt">${next&&on?`<button class="btn s p" id="iup" ${left<cost?'disabled':''}>強化 · 印記 −${cost}</button>`:''}${ist?`<button class="btn s" id="idn">收回 · 印記 +${impCost(ist)}</button>`:''}</div>`}
  // 星核孔：插入星核
  if(n.t==='glyph'){const gs=S.gsock[h]||{},own=Object.keys(S.glyphs).filter(g=>S.glyphs[g]>0);
-  extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核</div><div class="bt">${own.map(g=>{const G1=GLYPH[g],lv=S.glyphs[g],on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''} style="height:auto;min-height:34px;padding:4px 10px;text-align:left;line-height:1.35">${G1.nm} Lv${lv}<br><small style="opacity:.8">${nb(glyphText(g,lv))}</small></button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>`:`<div class="ty" style="margin-top:8px">尚無星核 · 於星核頁鑄造</div>`}
+  extra+=own.length?`<div class="ty" style="color:#fff;margin-top:8px">插入星核</div><div class="bt">${own.map(g=>{const on=gs[n.id]===g,else1=!on&&Object.values(gs).includes(g);return`<button class="btn s${on?' p':''}" data-gl="${g}" ${else1?'disabled':''}>${GLYPH[g].nm} Lv ${S.glyphs[g]}</button>`}).join('')}${gs[n.id]?'<button class="btn s" data-gl="">拔出</button>':''}</div>${gs[n.id]?`<div class="ty" style="margin-top:8px">${nb(glyphText(gs[n.id],S.glyphs[gs[n.id]]))}</div>`:''}`:`<div class="ty" style="margin-top:8px">尚無星核 · 於星核頁鑄造</div>`}
  // 星輝階：這一色目前到哪一階
  if(n.t==='small'||n.t==='root'){const c=n.t==='small'?lumSel(n,h):SECAFF[n.s],v=lumOf(al,h)[c];extra+=`<div class="ty" style="margin-top:8px"><span style="color:${AFF[c].c}">${AFF[c].n}星輝 ${v}</span></div>`+LUMT.map((t,j)=>`<div class="ty" style="${v>=t?'color:#fff':''}">${t} 點：${LUMB[c][j].map(([k,x])=>descStat(k,x)).join('・')}</div>`).join('')}
  el.style.display='block';

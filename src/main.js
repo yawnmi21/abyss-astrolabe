@@ -5,9 +5,9 @@ import './art.js';
 import { $, mmss } from './util.js';
 import './text.js';
 import './sectors.js';
-import { SK } from './skills.js';
+import { SK, holeOk } from './skills.js';
 import { opt, save } from './save.js';
-import './tree.js';
+import { N } from './tree.js';
 import { TQ, hooks, startRun, step, waiting } from './game.js';
 import { freePts, trimImp } from './talent.js';
 import { drawRun, hud, showOv } from './ui/run.js';
@@ -43,6 +43,7 @@ window.addEventListener('resize',()=>{treeDirty=true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(opt('bg')&&VIEW==='run'&&!waiting())openPause();save()});window.addEventListener('pagehide',save);
 document.addEventListener('gesturestart',e=>e.preventDefault());
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+for(const h in S.rsock)for(const i in S.rsock[h])if(!N[i]||!holeOk(N[i].s,S.rsock[h][i]))delete S.rsock[h][i];// 輔星孔不收的輔助退出來
 for(const h in S.imp)trimImp(h);// 沒點亮的節點不留印記
 showOv();requestAnimationFrame(frame);
 // 測試用：__probe(英雄, 秒數, 起始層) 快速模擬一局
