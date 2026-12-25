@@ -49,7 +49,7 @@ describe('技能平衡規則', () => {
   });
   it('多顆疊加：附屬性都算、定時施放次數相加、轉換取加成最高的屬性', () => {
     const ef = (id, sup) => { setup([id], sup); return G.slots[0].ef; };
-    expect(ef('homing', ['addfire', 'addcold']).addel).toEqual(['fire', 'cold']);
+    expect(ef('homing', ['addfire', 'addcold']).addel.map(x => x[0])).toEqual(['fire', 'cold']);
     expect(ef('nova', ['ttime', 'pulse2']).ttime).toBeCloseTo(1); expect(ef('nova', ['pulse2']).ttime).toBeCloseTo(1.5);
     for (const sup of [['frost', 'scorch'], ['scorch', 'frost']]) { setup(['homing'], sup); P.dmg_cold = 90; P.dmg_fire = 10; expect(eff(G.slots[0]).cvt).toBe('cold'); }
   });

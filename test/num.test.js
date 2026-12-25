@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { SK, SKK, SU, SUK, fits } from '../src/skills.js';
 import { N, ndesc, stVal, impMul } from '../src/tree.js';
 import { canImp, impMax } from '../src/talent.js';
-import { eff, hooks, newSlot, recalc, startRun, supTxt } from '../src/game.js';
+import { eff, hooks, kill, newSlot, recalc, spawn, startRun, step, supTxt } from '../src/game.js';
 import { descStat } from '../src/text.js';
 import { glyphNext, glyphText } from '../src/ui/tree.js';
 hooks.showOv = () => {};
@@ -24,8 +24,26 @@ describe('輔助升星', () => {
       const m = t.split('・').find(x => /^傷害 ×/.test(x)); expect(+m.match(/×([\d.]+)/)[1], u + st).toBeCloseTo(eff(s).more, 2);
     }
   });
-  it('除了只有開關的，3 星的說明都看得到變化', () => {
-    expect(SUK.filter(u => supTxt(u, 3) === SU[u].d).sort()).toEqual(['addchaos', 'addcold', 'addfire', 'addlight', 'addphys', 'cull', 'dcast', 'doom', 'forkp', 'home', 'lone', 'pulse', 'pulse2', 'ret', 'sanct', 'stack', 'still', 'undying'].sort());
+  it('每顆輔助升星都有變化，代價不會跟著變大', () => {
+    expect(SUK.filter(u => supTxt(u, 2) === SU[u].d || supTxt(u, 3) === supTxt(u, 2))).toEqual([]);
+    expect(supTxt('glass', 3)).toBe('傷害 ×2.2（1.6＋0.6）・受傷 +30%'); expect(supTxt('lifeburn', 3)).toContain('失去 1% 目前');
+    expect(supTxt('still', 2)).toBe('站定時：減傷 45%（30＋15）'); expect(supTxt('lone', 3)).toContain('×3（2＋1）'); expect(supTxt('addfire', 3)).toBe('多算一次火焰加成・傷害 ×1.3（1.15＋0.15）・擊中時：30%（15＋15）機率點燃');
+    expect(supTxt('pulse2', 3)).toContain('每 0.75 秒'); expect(supTxt('dcast', 2)).toContain('再施放一次・50% 機率多放一次'); expect(supTxt('dcast', 3)).toContain('再施放兩次（2'.replace('（2', '（1＋1）'));
+    expect(supTxt('echo', 1, 0.6)).toBe('60% 機率多放一次・傷害 ×0.82'); expect(supTxt('echo', 1, 1)).toBe(SU.echo.d);
+  });
+});
+describe('開關類輔助升星', () => {
+  const go = (id, u, cp) => { G = null; startRun(1, 0); G.silent = G.defer = G.still = true; const s = newSlot(id); s.sup = [u]; s.cp = { [u]: cp }; G.slots = [s]; recalc(); G.mvg = 0; return s; };
+  it('追蹤加傷害', () => { expect([1, 2, 4].map(c => { go('shot', 'home', c); return eff(G.slots[0]).more; })).toEqual([1, 1.25, 1.5]); });
+  it('靜止護盾、再起：真的少受傷、多回血', () => {
+    const hurt = c => { go('nova', 'still', c); G.slots[0].cd = 99; G.hp = G.mhp; const e = spawn('n', 5, 0); e.dmg = 100; e.hp = e.mhp = 1e9; const h = G.hp; step(1 / 60); return h - G.hp; };
+    const [a, b, c] = [1, 2, 4].map(hurt); expect(a).toBeGreaterThan(0); expect(b / a).toBeCloseTo(0.55 / 0.7, 1); expect(c / a).toBeCloseTo(0.4 / 0.7, 1);
+    const back = c => { go('nova', 'undying', c); G.slots[0].cd = 99; G.hp = -1; step(1 / 60); return G.hp / G.mhp; };
+    expect(back(1)).toBeCloseTo(0.5, 1); expect(back(2)).toBeCloseTo(0.75, 1); expect(back(4)).toBeCloseTo(1, 1);
+  });
+  it('末日：爆炸傷害跟著星級放大', () => {
+    const boom = c => { const s = go('weak', 'doom', c); s.cd = 99; const e = spawn('n', 60, 0), o = spawn('n', 80, 0); e.hp = 0; e.mhp = 1000; e.dm = s.ef.doom; e.cuT = G.t + 9; o.hp = o.mhp = 1e9; o.dr = 0; kill(e, null); step(1 / 60); return 1e9 - o.hp; };
+    const [a, b, c] = [1, 2, 4].map(boom); expect(a).toBeGreaterThan(0); expect(b / a).toBeCloseTo(1.5, 1); expect(c / a).toBeCloseTo(2, 1);
   });
 });
 describe('印記', () => {
