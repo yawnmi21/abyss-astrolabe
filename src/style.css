@@ -197,7 +197,7 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 .sr{flex:0 0 54px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:#d1d1d6;cursor:pointer;padding:2px 0;font:inherit}
 .sr i{width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:14px;color:var(--tc);border:1.5px solid color-mix(in srgb,var(--tc) 55%,transparent);background:rgba(255,255,255,.04);transition:transform .2s,box-shadow .2s}
 .sr span{font-size:10px;color:var(--t2);white-space:nowrap}
-.ck{display:inline-block;width:20px;height:20px;margin-left:8px;border-radius:50%;background:#30d158;color:#06210e;font:700 13px/20px system-ui;letter-spacing:0;text-align:center;text-decoration:none;text-shadow:none;vertical-align:4px}.sr i{position:relative}.sr .ck{position:absolute;right:-4px;bottom:-3px;width:14px;height:14px;margin:0;font-size:10px;line-height:14px}
+.ck{width:26px;height:26px;margin-left:8px;vertical-align:-2px;overflow:visible;fill:#ffd98a;stroke:#120d1f;stroke-width:2.4;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 0 4px rgba(255,200,90,.75))}.ck circle{fill:#fff;stroke:none}.sr i{position:relative}.sr .ck{position:absolute;right:-7px;top:-6px;width:19px;height:19px;margin:0}
 .sr.cl i{background:color-mix(in srgb,var(--tc) 22%,#111)}
 .sr.on i{transform:scale(1.15);box-shadow:0 0 14px var(--tc),inset 0 0 8px color-mix(in srgb,var(--tc) 50%,transparent);background:color-mix(in srgb,var(--tc) 30%,#111)}
 .sr.on span{color:#fff}

@@ -249,12 +249,14 @@ function abInfo(H){const cur=abPick(H),K=cur&&S.mk[H][cur],b=abMax(),bh=(S.abyss
  <div class="pcs">${PACT.map((c,i)=>{const on=pc.includes(i);if(K&&!on)return'';return`<button class="pc${on?' on':''}" data-pc="${i}" ${K||!on&&pc.length>=PACT_MAX?'disabled':''}>${c[0]}</button>`}).join('')}</div>`}
 function abCard(){const op=abyssOpen(),b=(S.abyss||{})[S.hero]||0;
  return`<div class="mc ab ${op?'':'lk'}" data-m="${AB}" style="--bg:#030106;--ac:#bf5af2;--ray:0"><div class="dep">？？？ 公尺</div><div class="no">∞</div><h3>歸墟之下</h3>${flv('歸墟之下')}<div class="bn">${op?(b?`最深 第 ${b} 層`:'尚無紀錄'):'？？？'}</div><div class="ms">每 ${MARK} 層標記一次</div>${op?'':`<div class="lkm">🔒 通關${MAPS[MAPN].nm}後開放</div>`}</div>`}
+// 通關標記：點亮的星，地圖卡與光譜共用
+const CLR='<svg class="ck" viewBox="0 0 24 24" role="img" aria-label="已通關"><path d="M12 .5C12.9 8 16 11.1 23.5 12 16 12.9 12.9 16 12 23.5 11.1 16 8 12.9 .5 12 8 11.1 11.1 8 12 .5Z"/><circle cx="12" cy="12" r="2.6"/></svg>';
 // 上一局沒打完：先繼續或結算，才能開新的一局
 const runBar=()=>{const r=S.run;if(!r)return'';const m=MAPS[r.m];return`<div class="rbar"><span><b>未完成的一局</b><small>${HE[r.h].nm} · ${m?`${m.nm} ${r.g.L-m.L0+1}/${m.n}`:`歸墟之下 · 第 ${r.g.L} 層`} · Lv ${r.g.lv}</small></span><button class="btn s" id="rq">結算</button><button class="btn s p" id="rc">繼續</button></div>`};
 function stageHtml(){
  const H=S.hero,c=mc(H);
  const cards=MAPS.slice(1).map((mp,i)=>{const k=i+1,op=mapOpen(k);
-  return`<div class="mc ${op?'':'lk'}" data-m="${k}" style="--bg:${mp.bg};--ac:${mp.ac};--ray:${(5-k)/4}"><div class="dep">${mp.dep}</div>${foe(k)}<h3>${mp.nm}${c[k]>=0?'<i class="ck" role="img" aria-label="已通關">✓</i>':''}</h3>${flv(mp.nm)}<div class="bn">首領 · ${op?mp.boss:'？？？'}</div><div class="ms">${mp.n} 層 · 約 ${mp.min} 分</div>
+  return`<div class="mc ${op?'':'lk'}" data-m="${k}" style="--bg:${mp.bg};--ac:${mp.ac};--ray:${(5-k)/4}"><div class="dep">${mp.dep}</div>${foe(k)}<h3>${mp.nm}${c[k]>=0?CLR:''}</h3>${flv(mp.nm)}<div class="bn">首領 · ${op?mp.boss:'？？？'}</div><div class="ms">${mp.n} 層 · 約 ${mp.min} 分</div>
   <div class="pr">${TIERS.map((T,t)=>`<i style="${c[k]>=t?`background:${T.c};box-shadow:0 0 6px ${T.c}`:''}"></i>`).join('')}</div>${op?'':`<div class="lkm">🔒 通關${MAPS[k-1].nm}後開放</div>`}</div>`}).join('');
  return`<div class="stg">${segH(0)}
  <div class="car" id="car">${cards}${abCard()}</div><div class="cdots">${[...MAPS.slice(1),0].map((_,i)=>`<i data-d="${i+1}"></i>`).join('')}</div>
@@ -274,7 +276,7 @@ function renderSel(){
   $('tinf').innerHTML=op?abInfo(H):`<div style="color:#ff9f0a">先通關 ${MAPS[MAPN].nm}</div>`;
   const g=$('go');g.disabled=!op;g.textContent=op?`${cur?`從第 ${cur+1} 層繼續`:'從第 1 層開始'}`:'未開放';return}
  const c=mc(H),op=cellOpen(H,m,t);
- const st=$('stars');st.innerHTML=TIERS.map((T,k)=>{const o=cellOpen(H,m,k);return`<button class="sr ${k===t?'on':''} ${c[m]>=k?'cl':''} ${o?'':'lk'}" data-t="${k}" style="--tc:${T.c}"><i>${o?T.k||'○':'🔒'}${c[m]>=k?'<u class="ck" role="img" aria-label="已通關">✓</u>':''}</i><span>${T.nm}</span></button>`}).join('');
+ const st=$('stars');st.innerHTML=TIERS.map((T,k)=>{const o=cellOpen(H,m,k);return`<button class="sr ${k===t?'on':''} ${c[m]>=k?'cl':''} ${o?'':'lk'}" data-t="${k}" style="--tc:${T.c}"><i>${o?T.k||'○':'🔒'}${c[m]>=k?CLR:''}</i><span>${T.nm}</span></button>`}).join('');
  const on=st.querySelector('.on');if(on)st.scrollTo({left:on.offsetLeft-st.offsetLeft-(st.clientWidth-on.offsetWidth)/2,behavior:'smooth'});
  st.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{sel.t=+b.dataset.t;if(cellOpen(H,sel.m,sel.t))S.pick[H]={...sel},save();renderSel()});
  const T=TIERS[t],pens=TIERS.slice(1,t+1).map((P,k)=>`<span style="color:${P.c}" class="${k+1===t?'nw':''}">${P.p}</span>`).join('');
