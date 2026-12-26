@@ -4,6 +4,7 @@ import { TH, mapClear, spawn, startRun } from '../src/game.js';
 import { BASE_SU, MAPN, MAPS, TIERS, cellOpen, cellReward, mc } from '../src/maps.js';
 import { SK, SU } from '../src/skills.js';
 import { isSig } from '../src/save.js';
+import { showOv } from '../src/ui/run.js';
 const MID = { meta: { dmg: 10, hp: 10, xp: 3, tsm: 4, tcl: 4, res: 4 }, glyphs: { blaze: 4, hole: 4, gale: 4 }, cleared: 3, xp: 90 };
 describe('地圖與光譜', () => {
   it('首通獎勵表涵蓋所有非本命主技能（隕石留給無盡）與非基本、非傳說輔助，各一次', () => {
@@ -41,4 +42,9 @@ describe('地圖與光譜', () => {
     expect(w.length).toBeGreaterThanOrEqual(2); for (const r of w) { expect(r.t).toBeGreaterThan(240); expect(r.t).toBeLessThan(420); }
     for (const m of [2, 3]) expect([1, 2, 3].filter(() => sim('blood', 1200, { ...MID, map: m }).win).length, 'M' + m).toBeGreaterThanOrEqual(2);
   }, 120000);
+});
+it('選關打勾跟著目前英雄：地圖通關過就勾，光譜勾到最高那一級', () => {
+  const h = S.hero, c = S.mc, q = S.sq; S.sq = []; S.mc = { lamp: [0, 2, 0, -1, -1, -1], ash: [0, -1, -1, -1, -1, -1] }; S.pick = {}; Element.prototype.scrollTo ||= () => {};
+  const n = H => { S.hero = H; showOv('stage'); return ['.mc h3 .ck', '.sr .ck'].map(x => document.querySelectorAll(x).length); };
+  expect(n('lamp')).toEqual([2, 3]); expect(n('ash')).toEqual([0, 0]); S.hero = h; S.mc = c; S.sq = q;
 });
