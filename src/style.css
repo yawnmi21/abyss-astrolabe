@@ -134,7 +134,7 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 #skoffer{position:absolute;z-index:4;left:12px;right:12px;top:50%;transform:translateY(-50%);max-width:440px;max-height:calc(100% - 24px);overflow:auto;margin:0 auto;background:rgba(12,16,26,.96);border-radius:18px;padding:14px;display:none;border:1px solid rgba(255,255,255,.12);box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
 #skoffer .oh,#skoffer .of{display:flex;align-items:center;gap:8px;min-height:28px}
 #skoffer .oh{margin-bottom:10px;font-size:16px}#skoffer .oh b{flex:1}
-#skoffer .of{margin-top:10px;justify-content:flex-end}#skoffer .of .ty{flex:1}
+#skoffer .of{margin-top:10px}#skoffer .of .btn{flex:1;min-width:0;padding:0 4px;white-space:nowrap}#skoffer .oh small{margin-left:8px;font-size:12px;font-weight:400;color:var(--t2)}
 #skoffer .sc{display:flex;flex-direction:column;gap:8px}
 #skoffer .skw{display:flex;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:#1b2130;overflow:hidden}
 #skoffer .skw:has(.rr){border-color:#2f6f8c}#skoffer .skw:has(.rl){border-color:#8c5a12}#skoffer .skw:has(.nw){border-color:#30d158}
@@ -149,12 +149,13 @@ select{background:var(--c2);color:#fff;border:0;border-radius:9px;height:34px;pa
 #skoffer .bx{flex:none;width:48px;border:0;border-left:1px solid rgba(255,255,255,.08);background:none;color:#8e8e93;font:inherit;font-size:11px;line-height:1.4;cursor:pointer}
 #skoffer .of .rr{border:1px solid rgba(255,255,255,.15);background:#2a2f40;color:#fff;border-radius:10px;min-height:36px;padding:0 14px;font:inherit;font-size:13px;cursor:pointer}
 #skoffer button:disabled{opacity:.4;cursor:default}
-#skoffer .sx u{text-decoration:none;color:#8e8e93;margin-left:8px;white-space:nowrap}#skoffer .sx u.on{color:#ffd60a;font-weight:600}
+#skoffer .sx u{text-decoration:none;color:#8e8e93;margin-left:8px;white-space:nowrap}#skoffer .sx u.on{color:#ffd60a;font-weight:600}#skoffer .rh2 u{margin:0 10px 0 0}
 #skoffer p{margin:-4px 0 12px;font-size:13px}#skoffer .by{color:#ffd60a;font-size:13px}#skoffer .of .go{background:#3d2208;border-color:rgba(255,159,10,.45);color:#ffb340}
 #offer .oc button.td{background:#0d2a36;border-color:rgba(100,210,255,.4)}#offer .oc button.td b{color:#64d2ff}
 .gb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gb button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#2c2c36;color:#d4b0ff;font:inherit;font-size:13px;cursor:pointer}
 .gb button.on{border-color:#bf5af2;background:#3a2650}.gb button b{color:#ffd60a;font-size:11px}
-.mvb{margin-top:8px}.rz{opacity:.5}.rz.on{opacity:1;color:#fff}.rz i{display:inline-block;width:18px;font-style:normal;font-weight:600}
+.skh{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.skh span{flex:1;min-width:0}.skh i{flex:none;font-style:normal;font-size:20px;color:var(--t2);transition:transform .15s}.skh[aria-expanded=true] i{transform:rotate(90deg)}
+.mvb{margin-top:10px;padding:8px 12px 10px;border-radius:10px;background:rgba(44,44,52,.55)}.mvb .fxl{color:#e5e5ea;font-size:13px}.rz{opacity:.5}.rz.on{opacity:1;color:#fff}.rz i{display:inline-block;width:18px;font-style:normal;font-weight:600}
 #tact{position:absolute;z-index:2;left:12px;right:12px;bottom:12px;max-width:440px;margin:0 auto;display:none;align-items:center;gap:10px;min-height:52px;padding:8px 8px 8px 14px;border-radius:14px;background:rgba(28,28,34,.94);border:1px solid rgba(255,255,255,.1);font-size:13px}
 #tact>span{flex:1;min-width:0}
 .dot{position:relative}.dot::after{content:'';position:absolute;top:6px;left:calc(50% + 11px);width:7px;height:7px;border-radius:4px;background:#ffd60a}
@@ -284,7 +285,6 @@ button.ire::after{content:'';position:absolute;inset:0}
 #offer .oc button{border-radius:12px;background:rgba(44,44,52,.8);border-color:var(--line)}
 #offer .oc button.rk{background:#2b1c12;border-color:rgba(255,159,10,.4)}#offer .oc button.td{background:#122631;border-color:rgba(100,210,255,.35)}
 #skoffer .skw{border-radius:12px;background:rgba(44,44,52,.55);border-color:var(--line)}
-#skoffer .of .ty{text-align:center}
 #hud .hr{height:36px;gap:6px}
 .hb{height:36px;min-width:44px;border-radius:12px;background:rgba(28,26,36,.82);border-color:var(--line);position:relative}
 .lay{height:36px;border-radius:12px;background:rgba(28,26,36,.82);border-color:var(--pline);padding:0 12px 0 6px}

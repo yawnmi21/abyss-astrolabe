@@ -4,7 +4,7 @@ import { ML, bestL, chase, deckPool, decks, fav, hlv, hown, imp, impCap, lit, op
 import { SEC } from './sectors.js';
 import { BMV, WEAK, actOf, bossAct, dodge, stagger, stepTl } from './boss.js';
 import { EVO, evoReady, evoWant, skn } from './evo.js';
-import { ABU, AFX, BAN, FREE_RR, GEM_LV, HE, MODS, NOCAST, PACT, PERM, PLACED, REF_MAX, RR_COST, SK, SKK, SLOT_LV, SU, SUK, TOWER, clash, deckLv, fits, holeOk } from './skills.js';
+import { ABU, AFX, BAN, FREE_RR, GEM_LV, HE, MODS, NOCAST, PACT, PERM, PLACED, REF_MAX, RR_COST, SELL, SK, SKK, SLOT_LV, SU, SUK, TOWER, clash, deckLv, fits, holeOk } from './skills.js';
 import { MAPN, MAPS, MARK, TIERS, TMAX, abBest, cellOpen, claim, mapDone, mc, tierName, topTier } from './maps.js';
 import { storyAdd } from './story.js';
 import { recordRun } from './feats.js';
@@ -254,11 +254,11 @@ export const ENC={
 export const PRICE={c:8,r:16,l:32};
 // 可以升星的輔助 [技能槽, 輔助]
 export const starable=()=>G.slots.flatMap(s=>s.sup.filter(u=>copies(s,u)<COPY).map(u=>[s,u]));
-export function meet(k){const l=Object.keys(ENC).filter(x=>x!=='altar'||starable().length);k=k||l[Math.floor(R()*l.length)];G.enc={k,o:k==='ship'?makeCards('ship'):null};if(hooks.drawSk)hooks.drawSk()}
+export function meet(k){const l=Object.keys(ENC).filter(x=>x!=='altar'||starable().length);k=k||l[Math.floor(R()*l.length)];const o=k==='ship'?makeCards(k):null;G.enc={k:o&&!o.length?'box':k,o};if(hooks.drawSk)hooks.drawSk()}
 export function leaveEnc(){G.enc=null;nextOffer()}
 export function buyGem(i){const e=G.enc,c=e&&e.o&&e.o[i];if(!c)return false;const p=PRICE[(SK[c.id]||SU[c.id]).r];if(G.xs<p)return false;G.xs-=p;e.o.splice(i,1);takeCard(c);
  // 買了之後，插不下的就下架
- e.o=e.o.filter(x=>x.k==='su'?supTo(x.id):G.slots.length<G.slotN||G.slots.some(s=>s.id===x.id)||swapSlot());if(!e.o.length)leaveEnc();else if(hooks.drawSk)hooks.drawSk();return true}
+ e.o=e.o.filter(x=>x.k==='su'?supTo(x.id):skOk(x.id));if(!e.o.length)leaveEnc();else if(hooks.drawSk)hooks.drawSk();return true}
 export function bleed(j){const t=G.enc&&G.enc.k==='altar'&&starable()[j];if(!t)return false;const[s,u]=t,a=starOf(s,u);while(starOf(s,u)===a)addCopy(s,u);G.alt=(G.alt||1)*0.85;recalc();tick(`${SU[u].nm} ${'★'.repeat(starOf(s,u))}`,'#ffd60a');leaveEnc();return true}
 export function openBox(){if(!G.enc||G.enc.k!=='box')return false;G.box=4;for(let j=0;j<4;j++)spawn('elite').bx=1;leaveEnc();return true}
 export function drawOffer(){const el=$('offer');const o=G&&G.offer;if(!o||G.silent||G.sko||G.enc){el.style.display='none';return}const m=MODS[o.i],x=ALT3[o.a||0];
@@ -479,14 +479,16 @@ export const supTo=id=>{const s=G.slots.filter(s=>s.sup.includes(id)&&copies(s,i
 export const moveTo=(from,id)=>G.slots.filter(s=>s!==from&&!s.sup.includes(id)&&s.sup.length<sockets(s)&&fits(id,s.id)&&!clash(id,s.sup));
 export function moveSup(from,id,to){if(!from.sup.includes(id)||!moveTo(from,id).includes(to))return false;from.sup=from.sup.filter(u=>u!==id);to.sup.push(id);const n=copies(from,id);if(from.cp)delete from.cp[id];(to.cp||(to.cp={}))[id]=n;recalc();return true}
 const addCopy=(s,id)=>{(s.cp||(s.cp={}))[id]=Math.min(COPY,copies(s,id)+1)};
-// 槽滿時新的主技能取代誰：不換本命與偏好，挑等級最低的
-export const swapSlot=()=>G.slots.map((s,i)=>[s,i]).filter(([s,i])=>i>0&&!s.evo&&!fav(s.id)).sort((a,b)=>a[0].lv-b[0].lv)[0];
+// 主技能拿得了：有空槽，或已裝備還沒滿級。槽滿後不給新的主技能，不會換掉原本的
+const skOk=id=>{const s=G.slots.find(s=>s.id===id);return s?s.lv<40:G.slots.length<G.slotN};
+// 槽滿時首領給的未解鎖主技能：只解鎖，不裝備
+export const onlyUnl=c=>c.k==='sk'&&!unl(c.id)&&!skOk(c.id);
 // 首領限定：還沒解鎖、但條件已達成的寶石；選了就永久解鎖
 const lockSk=()=>SKK.filter(k=>SK[k].dp&&!unl(k)&&mapDone(SK[k].dp)),lockSu=()=>SUK.filter(k=>!unl(k)&&(SU[k].dp?mapDone(SU[k].dp):SU[k].r==='l'&&!SU[k].ab));
 export function makeCards(src){
  const box=src==='box',boss=box||src==='boss',n=3+(src==='boss'&&R()*100<P.bossdrop?1:0),out=[],has=(k,id)=>out.some(c=>c.k===k&&c.id===id),need=G.slots.length<G.slotN;
  const own=id=>G.slots.some(s=>s.id===id),ok=id=>!G.ban.has(id)&&(!box||(SK[id]||SU[id]).r!=='c');
- const main=()=>{let p=SKK.filter(id=>unl(id)&&ok(id)&&!has('sk',id)&&(!need||!own(id))&&(need||own(id)||swapSlot()));if(boss&&R()<0.25){const l=lockSk().filter(id=>ok(id)&&!has('sk',id));if(l.length)p=l}
+ const main=()=>{let p=SKK.filter(id=>unl(id)&&ok(id)&&!has('sk',id)&&(!need||!own(id))&&skOk(id));if(boss&&R()<0.25){const l=lockSk().filter(id=>ok(id)&&!has('sk',id));if(l.length)p=l}
   if(p.length)out.push({k:'sk',id:rollW(p,boss)});return p.length};
  const sup=()=>{const f=id=>ok(id)&&!has('su',id)&&supTo(id);let p=SUK.filter(id=>unl(id)&&f(id));if(boss&&R()<0.4){const l=lockSu().filter(f);if(l.length)p=l}
   if(p.length)out.push({k:'su',id:rollW(p,boss)});return p.length};
@@ -498,30 +500,32 @@ export function makeCards(src){
  // 稀有的都拿完時，匣子改給首領的寶石
  return box&&!out.length?makeCards('boss'):out;
 }
-// 新主技能取代舊的時，留得下來的輔助
-const keepSup=(sup,id)=>sup.filter(u=>fits(u,id));
-// 拿了這張卡之後的共鳴顆數（升星、升級不增加顆數，取代會少掉舊的）
-export const resoAfter=c=>{if(c.k==='up'||c.k==='ev'||c.k==='su'&&supTo(c.id)?.up||c.k==='sk'&&G.slots.some(s=>s.id===c.id))return resoN(G.slots);
- const w=c.k==='sk'&&G.slots.length>=G.slotN&&swapSlot();return w?resoN(G.slots.map((s,i)=>i===w[1]?{id:c.id,sup:keepSup(s.sup,c.id)}:s)):resoN(G.slots,c.id)};
+// 拿了這張卡之後的共鳴顆數（升星、升級、只解鎖不增加顆數）
+export const resoAfter=c=>{if(c.k==='up'||c.k==='ev'||c.k==='su'&&supTo(c.id)?.up||c.k==='sk'&&(G.slots.some(s=>s.id===c.id)||!skOk(c.id)))return resoN(G.slots);
+ return resoN(G.slots,c.id)};
 const resoUp=c=>{const a=resoN(G.slots);return resoAfter(c).reduce((n,x,i)=>n+resoLv(x)-resoLv(a[i]),0)};
 // 自動選擇：偏好 → 補空槽 → 稀有度與天賦標籤；有生存代價的輔助要設成偏好才拿
 const cardVal=c=>{if(c.k==='ev')return 99;if(c.k==='up')return 3;if(c.k==='su'&&evoWant(freeHole).some(s=>EVO[s.id].su===c.id))return 12;const s=SK[c.id]||SU[c.id],f=fav(c.id)?3:0;
- if(c.k==='sk')return(G.slots.some(o=>o.id===c.id)?4:G.slots.length<G.slotN?10:f?5:0)+f+tagW(c.id);
+ if(c.k==='sk')return(G.slots.some(o=>o.id===c.id)?4:G.slots.length<G.slotN?10:0)+f+tagW(c.id);
  return s.risk&&!f?0:4+{c:0,r:0.5,l:1}[s.r]+f+tagW(c.id)*(s.tags?1:0.8)+resoUp(c)*1.5};
 const bestCard=cs=>cs.reduce((a,b)=>cardVal(b)>cardVal(a)?b:a);
 export function takeCard(c){
  if(c.k==='ev'){const s=G.slots.find(s=>s.id===c.id);s.evo=1;G.ev.push(c.id);toast(`${SK[c.id].nm} 進化為 ${skn(s)}`,'#ffd60a');if(hooks.evoFx)hooks.evoFx(SK[c.id].nm,skn(s));recalc();return}
+ if(onlyUnl(c)){unlock(c.id,SK[c.id].nm);return}
  if(c.k!=='up'){G.gem++;if(S.hero==='lamp')G.xs+=P.lamp_xs}
  const sk=SK[c.id],have=G.slots.find(s=>s.id===c.id);
  if(c.k!=='up'&&!unl(c.id))unlock(c.id,(sk||SU[c.id]).nm);
  if(c.k==='su'){const t=supTo(c.id);if(t&&t.up){addCopy(t.s,c.id);tick(`${SU[c.id].nm} ${'★'.repeat(starOf(t.s,c.id))}`,'#ffd60a')}else if(t){t.s.sup.push(c.id);tick(`${SU[c.id].nm} → ${SK[t.s.id].nm}`,'#bf5af2')}}
  else if(have){const v=c.k==='up'?2:3;have.lv=Math.min(40,have.lv+v);tick(`${sk.nm} 等級 +${v}`,'#5ac8fa')}
  else if(G.slots.length<G.slotN){G.slots.push(newSlot(c.id));toast(sk.nm,'#ff9f0a')}
- else{const w=swapSlot();if(w){const[old,i]=w,ns=newSlot(c.id);ns.lv=Math.max(ns.lv,Math.floor(old.lv/2));ns.sup=keepSup(old.sup,c.id);ns.cp=old.cp;G.slots[i]=ns;toast(`${sk.nm} 取代 ${SK[old.id].nm}`,'#ff9f0a')}}
  if(c.k==='su'&&P.lamp_star&&R()*100<P.lamp_star){const s=G.slots.find(s=>s.sup.includes(c.id)&&copies(s,c.id)<COPY);if(s){const n=copies(s,c.id)<2?2:COPY;(s.cp||(s.cp={}))[c.id]=n;tick(`${SU[c.id].nm} ${'★'.repeat(starOf(s,c.id))}`,'#ffd60a')}}
  recalc();
 }
-export function offerGem(src){if(G.defer){G.oq.push(src);return}if(handsOff()){const c=makeCards(src);if(c.length)takeCard(bestCard(c));return}G.oq.push(src);nextOffer()}
+// 沒有寶石可選或不想選時，換成星屑
+const sell=()=>{G.xs+=SELL;tick(`星屑 +${SELL}`,'#ffd60a')};
+export function sellSk(){if(!G.sko)return;G.sko=null;sell();nextOffer()}
+const autoCard=src=>{const c=makeCards(src);if(c.length)takeCard(bestCard(c));else sell()};
+export function offerGem(src){if(G.defer){G.oq.push(src);return}if(handsOff()){autoCard(src);return}G.oq.push(src);nextOffer()}
 // ---- 歸墟標記：每英雄每個標記存一份整局的狀態；時間、擊殺、獎勵不存，避免重複領 ----
 const KEEP=['lv','xp','slotN','gem','xs','rr','alt','kw','mg','lord','bst','emb','ekill','pn2','mods','mv','rw','shB','box'];
 // 到達時先記一次（中途關掉也不會丟），選完寶石與詞綴後的第一步再記成最後的樣子
@@ -543,7 +547,7 @@ export function resumeRun(quit){const r=S.run;if(!r)return;S.hero=r.h;
  useMark(r);G.t=r.rt;G.hp=Math.min(G.mhp,r.g.hp);
  if(quit){G.quit=1;endRun();return}
  G.oq=r.oq;S.run=r;save();nextOffer();if(r.of){G.offer=r.of;if(handsOff())pickMod(false);else drawOffer()}}
-export function nextOffer(){while(!G.sko&&!G.enc&&G.oq.length){const src=G.oq.shift(),o=makeCards(src);if(o.length)G.sko={o,src}}if(hooks.drawSk)hooks.drawSk();drawOffer()}
+export function nextOffer(){while(!G.sko&&!G.enc&&G.oq.length){const src=G.oq.shift(),o=makeCards(src);if(o.length)G.sko={o,src};else sell()}if(hooks.drawSk)hooks.drawSk();drawOffer()}
 export function pickSk(i){const s=G.sko;if(!s||!s.o[i])return;G.sko=null;sfx('pick');takeCard(s.o[i]);nextOffer()}
 // 重抽：每局免費 2 次，之後花星屑；封掉：這局不再出現，換一張新的
 export const freeRR=()=>FREE_RR+P.free_rr;
@@ -551,7 +555,7 @@ export const rrCost=()=>G.rr<freeRR()?0:RR_COST[Math.min(G.rr-freeRR(),RR_COST.l
 export function rerollSk(){const s=G.sko,c=rrCost();if(!s||G.p_norr||G.xs<c)return;G.xs-=c;G.rr++;s.o=makeCards(s.src);hooks.drawSk()}
 export function banSk(i){const s=G.sko,c=s&&s.o[i];if(!c||c.k==='up'||c.k==='ev'||G.xs<BAN)return;G.xs-=BAN;G.ban.add(c.id);const cur=new Set(s.o.map(o=>o.k+o.id)),n=makeCards(s.src).find(o=>!cur.has(o.k+o.id));if(n)s.o[i]=n;else s.o.splice(i,1);if(!s.o.length){G.sko=null;nextOffer()}else hooks.drawSk()}
 // 把等著選的寶石一次自動選完；開了自動選擇時連詞綴一起
-export function flushOffers(){if(!G||G.dead)return;if(G.sko){const c=G.sko.o;G.sko=null;takeCard(bestCard(c))}while(G.oq.length){const c=makeCards(G.oq.shift());if(c.length)takeCard(bestCard(c))}if(G.offer&&handsOff())pickMod(false);else drawOffer();if(hooks.drawSk)hooks.drawSk()}
+export function flushOffers(){if(!G||G.dead)return;if(G.sko){const c=G.sko.o;G.sko=null;takeCard(bestCard(c))}while(G.oq.length)autoCard(G.oq.shift());if(G.offer&&handsOff())pickMod(false);else drawOffer();if(hooks.drawSk)hooks.drawSk()}
 
 // 推薦路線：從起點貪婪挑分數最低（最划算）的節點，回傳依序要點的節點
 // 節點價值：對這位英雄有用的數值越多越好（本命技能的標籤、通用傷害、防禦）；點完一座星座也加分

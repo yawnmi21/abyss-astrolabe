@@ -1,7 +1,7 @@
 'use strict';
 import '../state.js';
 import { whereUnl } from '../maps.js';
-import { moveTo, recalc, sockets, supTxt } from '../game.js';
+import { cdOf, moveTo, recalc, sockets, supTxt } from '../game.js';
 import { RESO, RT, hits, resoLv, resoN, starOf } from '../reso.js';
 import { deckFull, decks, fav, isSig, save, unl } from '../save.js';
 import { resPct } from '../tree.js';
@@ -19,9 +19,10 @@ export function card(id,isMain){
  const bg=isMain?TAGC[s.tags[1]]:({c:'#8e8e93',r:'#5ac8fa',l:'#ff9f0a'})[s.r];
  return`<div class="cd r${s.r} ${u?'':'lock'}" data-id="${id}">${fav(id)?'<span class="st">★</span>':''}${isMain&&S.seal[id]?`<span class="cnt">刻印 ${S.seal[id]}</span>`:''}${ico(isMain?'skills':'supports',id,46)}<div class="nm">${u?s.nm:'？？？'}</div><div class="sub">${s.tags?s.tags.slice(0,2).map(t=>TAGN[t]).join('・'):'通用'}</div></div>`;
 }
-// 點輔助：看效果，並移到其他插得下的主技能
-const mvBox=(s,i)=>{const[a,u]=SKV.mv.split(':');if(+a!==i||!a||!s.sup.includes(u))return'';const st=starOf(s,u),to=moveTo(s,u);
- return`<div class="mvb"><small>${fx(supTxt(u,st))}</small>${to.length?`<small>移到</small><div class="gb">${to.map(t=>`<button data-mt="${G.slots.indexOf(t)}">${SK[t.id].nm}</button>`).join('')}</div>`:'<small>沒有可放的主技能</small>'}</div>`};
+// 點主技能：看效果與目前數值；點輔助：看效果，並移到其他插得下的主技能
+const skBox=s=>{const k=SK[s.id];return`<div class="mvb"><small>${k.tags.map(t=>TAGN[t]).join('、')}</small><small class="fxl">${fx(k.d)}</small><small>等級傷害 ×${num(s.lvm)}${k.cd&&!k.pas?`・冷卻 ${num(cdOf(s))} 秒`:''}</small></div>`};
+const mvBox=(s,i)=>{const[a,u]=SKV.mv.split(':');if(!a||+a!==i)return'';if(!u)return skBox(s);if(!s.sup.includes(u))return'';const st=starOf(s,u),to=moveTo(s,u);
+ return`<div class="mvb"><small class="fxl">${fx(supTxt(u,st))}</small>${to.length?`<small>移到</small><div class="gb">${to.map(t=>`<button data-mt="${G.slots.indexOf(t)}">${SK[t.id].nm}</button>`).join('')}</div>`:'<small>沒有可放的主技能</small>'}</div>`};
 // 共鳴進度：有寶石的才列，顆數多的在前
 const resoBox=()=>{const l=resoN(G.slots).map((n,i)=>[n,RESO[i]]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]);
  return`<div class="box"><h3>共鳴</h3>${l.map(([n,r])=>`<div class="li"><div class="m"><b style="color:${r.c}">${r.nm}</b> <span class="sub" style="display:inline">${r.tags.map(t=>TAGN[t]).join('、')} ${n} 顆</span>${flv(r.nm)}${r.d.map((d,j)=>`<small class="rz${j<resoLv(n)?' on':''}"><i>${RT[j]}</i>${d}</small>`).join('')}</div></div>`).join('')}</div>`};
@@ -37,7 +38,7 @@ const evoLine=s=>{const e=EVO[s.id];if(!e)return'';if(s.evo)return`<small>${fx(e
 // 寶石盤：暫停時看這局的技能、共鳴、詞綴
 export function boardHtml(){
  let h='';
- h+=`<div class="box"><h3>技能槽 ${G.slots.length}/${G.slotN}</h3>${G.slots.map((s,i)=>`<div class="li">${ico('skills',s.id,40)}<div class="m"><b class="${s.evo?'evn':''}">${skn(s)}</b> <span class="sub" style="display:inline">Lv ${s.lv} · 輔助孔 ${s.sup.length}/${sockets(s)}</span><div class="gb">${s.sup.map(u=>`<button data-mv="${i}:${u}" class="${SKV.mv===i+':'+u?'on':''}" aria-pressed="${SKV.mv===i+':'+u}">${SU[u].nm}${starOf(s,u)>1?` <b>${'★'.repeat(starOf(s,u))}</b>`:''}</button>`).join('')||'<span class="sub">沒有輔助</span>'}</div>${evoLine(s)}${mvBox(s,i)}</div></div>`).join('')}</div>`;
+ h+=`<div class="box"><h3>技能槽 ${G.slots.length}/${G.slotN}</h3>${G.slots.map((s,i)=>`<div class="li"><div class="m"><button class="skh" data-mv="${i}:" aria-expanded="${SKV.mv===i+':'}">${ico('skills',s.id,40)}<span><b class="${s.evo?'evn':''}">${skn(s)}</b><small>Lv ${s.lv} · 輔助孔 ${s.sup.length}/${sockets(s)}</small></span><i>›</i></button><div class="gb">${s.sup.map(u=>`<button data-mv="${i}:${u}" class="${SKV.mv===i+':'+u?'on':''}" aria-pressed="${SKV.mv===i+':'+u}">${SU[u].nm}${starOf(s,u)>1?` <b>${'★'.repeat(starOf(s,u))}</b>`:''}</button>`).join('')||'<span class="sub">沒有輔助</span>'}</div>${evoLine(s)}${mvBox(s,i)}</div></div>`).join('')}</div>`;
  h+=resoBox();
  if(G.mods.length)h+=`<div class="box"><h3>深淵詞綴</h3>${G.mods.map(m=>`<div class="li"><div class="m">${m}</div></div>`).join('')}</div>`;
  if((G.rs||[]).length)h+=`<div class="box"><h3>輔星孔 · 效果 ${resPct()}%</h3>${G.rs.map(u=>`<div class="li">${supIcon(u)}<div class="m">${SU[u].nm}<small>${fx(supTxt(u,1,resPct()/100))}${SU[u].tags?' · '+SU[u].tags.map(t=>TAGN[t]).join('、'):''}</small></div></div>`).join('')}</div>`;

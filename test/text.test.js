@@ -40,7 +40,7 @@ describe('文字規範', () => {
   });
   it('暫停頁：移輔助、結束這局要確認，獎勵照算', () => {
     S.hero = 'ash'; startRun(1, 0); const a = newSlot('nova'), b = newSlot('slash'); a.sup = ['wide']; G.slots = [a, b]; G.slotN = 3; recalc(); G.shards = 40; const had = S.shards, q = s => document.querySelector(s);
-    openPause(); q('#pz [data-mv]').click(); q('#pz [data-mt]').click(); expect([a.sup, b.sup]).toEqual([[], ['wide']]);
+    openPause(); q('#pz .skh').click(); expect(q('#pz .mvb').textContent).toContain('等級傷害'); q('#pz .gb [data-mv]').click(); q('#pz [data-mt]').click(); expect([a.sup, b.sup]).toEqual([[], ['wide']]);
     q('#pzq').click(); expect(G.dead).toBeFalsy(); q('.dlg .btn.s').click(); expect(q('.dlg')).toBeNull(); expect(G.dead).toBeFalsy();
     q('#pzq').click(); q('.dlg .btn:last-child').click(); expect(G.dead).toBe(true); expect(waiting()).toBe(false); expect(q('#ov .rh').textContent).toBe('撤離'); expect(S.shards).toBeGreaterThan(had); G = null;
   });

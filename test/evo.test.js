@@ -1,6 +1,6 @@
 // 技能進化：條件、給卡、每局 2 個、每種都真的變強
 import { beforeEach, describe, expect, it } from 'vitest';
-import { hooks, makeCards, newSlot, recalc, spawn, startRun, step, supTo, swapSlot, takeCard } from '../src/game.js';
+import { hooks, makeCards, newSlot, recalc, spawn, startRun, step, supTo, takeCard } from '../src/game.js';
 import { EVO, EVO_LV, EVO_MAX, evoReady, evoWant, skn } from '../src/evo.js';
 import { BASE_SU } from '../src/maps.js';
 import { SK, SU } from '../src/skills.js';
@@ -18,10 +18,9 @@ describe('進化條件', () => {
     s.lv = EVO_LV; expect(boardHtml()).toContain('天狼箭'); expect(makeCards('boss')[0]).toEqual({ k: 'ev', id: 'homing' });
     takeCard({ k: 'ev', id: 'homing' }); expect([s.evo, s.lv, s.sup, skn(s)]).toEqual([1, EVO_LV, ['brutal'], '天狼箭']); expect(makeCards('boss').some(c => c.k === 'ev')).toBe(false);
   });
-  it(`每局最多 ${EVO_MAX} 個；進化過的不會被取代；孔滿了不給卡`, () => {
+  it(`每局最多 ${EVO_MAX} 個；孔滿了不給卡`, () => {
     for (const k of ['orb', 'nova', 'rain']) put(k, 10, [EVO[k].su]);
     for (const k of ['orb', 'nova']) takeCard({ k: 'ev', id: k }); expect(evoReady()).toEqual([]);
-    G.slots.find(s => s.id === 'orb').lv = 1; expect(swapSlot()[0].id).toBe('rain');
     G.ev = []; const h = G.slots[0]; h.sup = ['amp', 'crit']; expect(evoWant(s => s.sup.length < 2).includes(h)).toBe(false);
   });
 });

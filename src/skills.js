@@ -309,8 +309,8 @@ export const DECK_N=3,DECK_XP=[0,3,8,15,25,40,60,85,115,150],DECK_MAX={sk:18,su:
 export const deckLv=d=>{let l=1;while(l<DECK_XP.length&&d.xp>=DECK_XP[l])l++;return l};
 // 收錄的寶石出現率：Lv 1 ×1.5 → Lv 10 ×2
 export const deckMul=d=>1.5+(deckLv(d)-1)/18;
-// 星屑（本局貨幣）：每局免費重抽 2 次，之後 10／20／40；封掉 5
-export const FREE_RR=2,RR_COST=[10,20,40],BAN=5;
+// 星屑（本局貨幣）：每局免費重抽 2 次，之後 10／20／40；封掉 5；不選這次的寶石換 5
+export const FREE_RR=2,RR_COST=[10,20,40],BAN=5,SELL=5;
 // 技能槽隨本局等級開啟；每 GEM_LV 級選一次寶石
 export const SLOT_LV=[3,8,15,24,34],GEM_LV=5;
 // s 是效果名稱，d(等級) 是數值

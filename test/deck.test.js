@@ -1,9 +1,9 @@
 // 星譜（技能牌組）、星譜等級、三選一、天賦路線加權
 import { describe, it, expect, beforeEach } from 'vitest';
-import { SK, SKK, SU, SUK, DECK_MAX, GEM_LV, SLOT_LV, deckLv, deckMul, supTags } from '../src/skills.js';
+import { SK, SKK, SU, SUK, DECK_MAX, GEM_LV, SELL, SLOT_LV, deckLv, deckMul, supTags } from '../src/skills.js';
 import { deck, deckAdd, deckFull, deckPool, decks, isSig, unl } from '../src/save.js';
 import { advice } from '../src/ui/run.js';
-import { banSk, endRun, hooks, levelUp, makeCards, offerGem, pickMod, pickSk, rerollSk, startRun, supSlot, tagW, waiting } from '../src/game.js';
+import { banSk, endRun, hooks, levelUp, makeCards, offerGem, pickMod, pickSk, rerollSk, sellSk, startRun, supSlot, tagW, takeCard, waiting } from '../src/game.js';
 hooks.showOv = () => {};
 const ALL = SKK.filter(k => !SK[k].ab);
 beforeEach(() => { S.hero = 'ash'; S.decks = {}; S.dk = {}; S.unl = [...ALL, ...SUK]; S.meta = {}; S.routes = {}; G = null; });
@@ -45,6 +45,21 @@ describe('星譜（技能牌組）', () => {
     G.xs = 35; rerollSk(); expect(G.xs).toBe(25); rerollSk(); expect(G.xs).toBe(5);
     const id = G.sko.o[0].id; banSk(0); expect(G.xs).toBe(0); expect(G.ban.has(id)).toBe(true);
     for (let i = 0; i < 200; i++) expect(makeCards('boss').some(c => c.id === id && c.k !== 'up')).toBe(false);
+    delete hooks.drawSk;
+  });
+  it('技能槽滿了不會換掉原本的；未解鎖的主技能只解鎖', () => {
+    S.hero = 'lamp'; S.fav = []; S.mc = { lamp: [0, 0, 0, 0, 0, 0] }; hooks.drawSk = () => {}; startRun(1, 0); G.slotN = 5;
+    for (const id of ['rain', 'orb', 'skel', 'totem']) takeCard({ k: 'sk', id });
+    const ids = () => G.slots.map(s => s.id).join(), b = ids(); expect(G.slots.length).toBe(5);
+    for (const src of ['lv', 'boss', 'box', 'ship']) for (let i = 0; i < 200; i++) for (const c of makeCards(src)) if (c.k === 'sk') expect(b).toContain(c.id);
+    takeCard({ k: 'sk', id: 'shot' }); expect(ids()).toBe(b);
+    S.unl = S.unl.filter(k => k !== 'whirl'); let seen = 0; for (let i = 0; i < 2000; i++) if (makeCards('boss').some(c => c.id === 'whirl')) seen++;
+    expect(seen).toBeGreaterThan(0); takeCard({ k: 'sk', id: 'whirl' }); expect(unl('whirl')).toBe(true); expect(ids()).toBe(b);
+    delete hooks.drawSk; S.mc = {};
+  });
+  it('可以換成星屑；沒有寶石可選時也給星屑', () => {
+    hooks.drawSk = () => {}; startRun(1, 0); offerGem('lv'); const n = G.slots.length; sellSk(); expect([G.xs, G.sko, G.slots.length, waiting()]).toEqual([SELL, null, n, false]);
+    G.ban = new Set([...SKK, ...SUK]); for (const s of G.slots) s.lv = 40; offerGem('lv'); expect([G.xs, G.sko]).toEqual([SELL * 2, null]);
     delete hooks.drawSk;
   });
 });
