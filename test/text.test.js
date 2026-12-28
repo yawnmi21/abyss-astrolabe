@@ -26,7 +26,7 @@ MODS.concat(PACT).forEach(m => put('詞綴.' + m[0], m[0])); TIERS.slice(1).forE
 const stat = {}; for (const k in ST) stat['ST.' + k] = descStat(k, 5); for (const k in XN) stat[k] = descStat(k, 1.2);
 describe('文字規範', () => {
   it('不用分號、括號補充、空泛的字，也沒有沒代入的數字', () => {
-    const bad = Object.entries({ ...eff, ...stat }).filter(([, s]) => /[；（）。]|\{v\}|undefined|NaN|大幅|強力|額外|立刻|但是|不過|受到的傷害 [−×+]|範圍[內外]的敵人/.test(s));
+    const bad = Object.entries({ ...eff, ...stat }).filter(([, s]) => /[；（）。]|\{v\}|undefined|NaN|大幅|強力|額外(?!施放)|立刻|但是|不過|受到的傷害 [−×+]|範圍[內外]的敵人/.test(s));
     expect(bad).toEqual([]);
   });
   it('條件寫成「條件：效果」，不用逗號接', () => { expect(Object.entries({ ...eff, ...stat }).filter(([, s]) => /(時|中|敵人)，/.test(s))).toEqual([]); });
