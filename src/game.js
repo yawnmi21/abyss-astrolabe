@@ -148,6 +148,8 @@ export function eff(sl,ex){
  if(P.ksf_proj&&sk.tags[0]==='proj'){e.proj+=3;e.all=1}
  return e;
 }
+// 血誓每一格都在消退，滿層時也只有 99.95；看層數一律無條件進位
+export const vowN=()=>Math.ceil(G.bst||0);
 // 血誓者「誓軀」：每 10 層血誓加一次最大生命
 const vowHp=()=>P.vow_hp/100*(G.vk||0);
 // 擊殺回復每秒的上限：2% 最大生命，血誓者的回復加成會一起放寬
@@ -786,9 +788,9 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
  if(S.hero==='sleep'){const n=mareN();hm*=1+P.mare_all*Math.min(20,n)/100;tk*=1-Math.min(0.45,n*((tr(2)?5:0)+P.mare_dr)/100)}
  if(S.hero==='walk'){const n=marks(),q=P.f_fade?g.t%12:99;hm*=(1+n*((tr(2)?15:0)+P.wk_dmg)/100)*(q<6?2:1);tk*=1-Math.min(0.6,n*((tr(2)?5:0)+P.wk_dr)/100);g.hid=q<2}
  // 血誓者：血誓每層傷害更多、受傷更少；背水看失去的生命
- if(S.hero==='blood'){g.bst=Math.max(0,(g.bst||0)-(Math.max(0,3-P.vow_keep)+(P.f_sea?g.bst*0.1:0)-(g.bossUp?P.vow_boss:0))*dt);if(!P.f_sea)g.bst=Math.min(g.bst,100+P.blood_cap);if(g.bst>(g.mBst||0))g.mBst=g.bst;
+ if(S.hero==='blood'){g.bst=Math.max(0,(g.bst||0)-(Math.max(0,3-P.vow_keep)+(P.f_sea?g.bst*0.1:0)-(g.bossUp?P.vow_boss:0))*dt);if(!P.f_sea)g.bst=Math.min(g.bst,100+P.blood_cap);g.mBst=Math.max(g.mBst||0,vowN());
   hm*=(1+g.bst*VOW/100)*(1+((tr(1)?0.5:0)+P.low_max/100)*(P.f_low?1:1-g.hp/g.mhp))*(1+P.vow_pay/100);tk*=1-Math.min(0.25,g.bst*0.002);
-  const vk=Math.min(20,Math.floor(g.bst/10));if(P.vow_hp&&vk!==g.vk){const o=1+vowHp();g.vk=vk;const f=(1+vowHp())/o;g.mhp*=f;g.hp*=f}
+  const vk=Math.min(20,Math.floor(vowN()/10));if(P.vow_hp&&vk!==g.vk){const o=1+vowHp();g.vk=vk;const f=(1+vowHp())/o;g.mhp*=f;g.hp*=f}
   if(P.last_stand&&g.hp<g.mhp*0.3&&(g.lsT||0)<=g.t){g.lsT=g.t+20;g.inv=g.t+P.last_stand;toast('絕境','#ff375f')}}
  tk*=P.x_taken*(1-Math.min(20,g.sdr||0)/100)*(1+(g.vul||0)/100);if(!g.mvg)tk*=1-0.3*g.slots.reduce((a,s)=>Math.max(a,s.ef.still||0),0);if(!g.surge)tk*=1-Math.min(50,P.calm_dr)/100;
  g.hm=hm;
@@ -801,7 +803,7 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
   if(S.hero==='walk'&&g.E.length&&(g.awT=(g.awT||0)+dt)>=10){g.awT=0;for(let j=marks();j--;){const e=g.E[Math.floor(R()*g.E.length)];g.Del.push({x:e.x,y:e.y,r:75,t:0.3+j*0.06,b:SK.poison.base*8,sl,c:'#5f86ff',nf:1})}}
   if(S.hero==='sleep'&&(g.awT=(g.awT||0)+dt)>=20){g.awT=0;for(const e of g.E)if(e.hp>0&&e.k!==2)doze(e,2);if(!g.silent)g.Fx.push({k:'lvl',x:0,y:0,r:420,c:'#7fd3ff',t:0,l:0.8})}
   if(S.hero==='twin'&&(g.awT=(g.awT||0)+dt)>=10){g.awT=0;for(let j=0;j<16;j++)proj(sl,j*Math.PI/8,520,1.0,{pr:99,bm:3});if(!g.silent)g.Fx.push({k:'lvl',x:0,y:0,r:200,c:'#ffd60a',t:0,l:0.5})}
-  if(S.hero==='blood'&&(g.bst||0)>=(P.f_sea?200:100+P.blood_cap)&&(g.awT=(g.awT||0)+dt)>=2){g.awT=0;g.bst*=P.f_sea?0.8:0.5;around(0,0,180,e=>hit(e,SK.slash.base*12,sl,sl.ef));if(!g.silent){g.Fx.push({k:'ring',x:0,y:0,r:180,c:'#ff375f',t:0,l:0.4,f:1});g.shake=Math.max(g.shake,10)}}}
+  if(S.hero==='blood'&&vowN()>=(P.f_sea?200:100+P.blood_cap)&&(g.awT=(g.awT||0)+dt)>=2){g.awT=0;g.bst*=P.f_sea?0.8:0.5;around(0,0,180,e=>hit(e,SK.slash.base*12,sl,sl.ef));if(!g.silent){g.Fx.push({k:'ring',x:0,y:0,r:180,c:'#ff375f',t:0,l:0.4,f:1});g.shake=Math.max(g.shake,10)}}}
  // 生成：深淵潮每 90 秒的最後 30 秒
  const per=g.T>=8?60:90,surge=(g.t%per)>=per-(g.T>=8?25:30);if(surge&&!g.surge)toast('深淵潮','#ff453a',1);g.surge=surge;
  const[cr,cw]=crowd(g.d,g.T,g.mv.cnt);g.cw=cw;g.spawnAcc+=dt*cr*(surge?1+Math.min(1,(g.d/3)**2):1);

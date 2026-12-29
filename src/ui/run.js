@@ -1,6 +1,6 @@
 'use strict';
 import '../state.js';
-import { ENC, LAMP, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, embCap, flushOffers, freeRR, hooks, lampN, leaveEnc, mareCap, mareN, markCap, marks, openBox, onlyUnl, phLen, pickSk, rerollSk, resoAfter, resumeRun, rrCost, setArena, sockets, starable, startRun, supTo, supTxt, sellSk, toast, tr, xpNeed, zone } from '../game.js';
+import { ENC, LAMP, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, embCap, flushOffers, freeRR, hooks, lampN, leaveEnc, mareCap, mareN, markCap, marks, openBox, onlyUnl, phLen, pickSk, rerollSk, resoAfter, resumeRun, rrCost, setArena, sockets, starable, startRun, supTo, supTxt, sellSk, toast, tr, vowN, xpNeed, zone } from '../game.js';
 import { deckAdd, deckSlot, fav, hlv, opt, save, spdList, unl } from '../save.js';
 import { BAN, HE, PACT, PACT_MAX, SELL, SK, SU, SUK } from '../skills.js';
 import { abMax } from '../tree.js';
@@ -169,7 +169,7 @@ export function hud(){
  if(S.hero==='sleep'&&tr(1))sub.push(`<span style="color:#7fd3ff">${P.f_lord?`夢主 ×${G.lord||0}`:`夢魘 ${mareN()}/${mareCap()}`}</span>`);
  if(S.hero==='walk'&&tr(1))sub.push(`<span style="color:#8fabff">刻痕 ${marks()}/${markCap()}</span>`);
  if(S.hero==='ash')sub.push(P.f_ever?'<b style="color:#ff9f0a">長明</b>':G.burn?`<b style="color:#ff9f0a">焚身 ${Math.ceil(G.burn)}</b>`:`餘燼 ${G.emb}/${embCap()}`);
- if(S.hero==='blood'&&tr(2))sub.push(`<span style="color:#ff375f">血誓 ${Math.floor(G.bst||0)}</span>`);
+ if(S.hero==='blood'&&tr(2))sub.push(`<span style="color:#ff375f">血誓 ${vowN()}</span>`);
  if(S.hero==='twin')sub.push(P.f_sun?'☀ 永晝':P.f_moon?'☾ 永夜':G.sunOn&&G.moonOn?'日月同輝':(G.sunOn?'☀ 日相 ':G.moonOn?'☾ 月相 ':'☾ 等待 ')+Math.ceil(phLen()-(G.pt||0)));
  if(G.surge)sub.push('<b style="color:#ff453a">深淵潮</b>');
  if(G.ero>0)sub.push(`<b style="color:#ff453a">侵蝕 ${Math.round(G.ero*8)}%</b>`);

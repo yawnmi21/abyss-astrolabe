@@ -34,6 +34,11 @@ describe('英雄任務', () => {
     S.abyss = { lamp: 30 }; S.hq = { lamp: { evo: 1, mreso: 3, b2: 9, ft: [0, 1, 2] } }; S.mc = { lamp: [0, 0, 0, 0, 0, 5] }; claimFeats(); expect(S.fg.filter(x => x.startsWith('q_lampd'))).toEqual([]);
     S.hq.lamp.b2 = 10; claimFeats(); expect(S.fg.filter(x => x.startsWith('q_lampd')).length).toBe(3);
   });
+  it('血誓者沒走血海也疊得到 100 層，滿層會引爆血爆', () => {
+    S.hero = 'blood'; S.hown = ['blood']; S.hxp = { blood: 900 }; startRun(4); G.silent = true; G.god = 1; let boom = 0, a = 0;
+    for (let i = 0; i < 60 * 200; i++) { P.awk = i > 6000 ? 1 : 0; step(1 / 60); if ((G.awT || 0) < a) boom++; a = G.awT || 0; }
+    expect(P.f_sea).toBeFalsy(); endRun(); expect(S.hq.blood.mbst).toBe(100); expect(boom).toBeGreaterThan(0);
+  });
   it('每位英雄的單局紀錄真的會動', () => {
     for (const [h, k, p] of [['ash', 'mburn'], ['blood', 'mbst'], ['twin', 'mph'], ['sleep', 'mmare'], ['walk', 'mmark']]) { S.hero = h; S.hown = [h]; S.hxp = { [h]: 900 }; startRun(1); G.silent = true; G.god = 1; recalc(); for (let i = 0; i < 60 * 150; i++) step(1 / 60); endRun(); expect(S.hq[h][k], h).toBeGreaterThan(0); }
   });
