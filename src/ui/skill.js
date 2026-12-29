@@ -27,7 +27,7 @@ const mvBox=(s,i)=>{const[a,u]=SKV.mv.split(':');if(!a||+a!==i)return'';if(!u)re
 const resoBox=()=>{const l=resoN(G.slots).map((n,i)=>[n,RESO[i]]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]);
  return`<div class="box"><h3>共鳴</h3>${l.map(([n,r])=>`<div class="li"><div class="m"><b style="color:${r.c}">${r.nm}</b> <span class="sub" style="display:inline">${r.tags.map(t=>TAGN[t]).join('、')} ${n} 顆</span>${flv(r.nm)}${r.d.map((d,j)=>`<small class="rz${j<resoLv(n)?' on':''}"><i>${RT[j]}</i>${d}</small>`).join('')}</div></div>`).join('')}</div>`};
 // 戰報：每個技能的傷害佔比、受傷來源
-const DOTN={_ig:'點燃',_ps:'中毒',_bd:'流血',_th:'反傷',_ex:'連環爆炸'},HURT={contact:'怪物貼身',ranged:'遠程怪',bomb:'自爆怪',boss:'首領',fire:'火池'};
+const DOTN={_ig:'點燃',_ps:'中毒',_bd:'流血',_th:'反傷',_ex:'連環爆炸'},HURT={contact:'怪物貼身',ranged:'遠程怪',bomb:'自爆怪',boss:'首領',elite:'精英招式',fire:'火池'};
 const share=(o,n)=>{const l=Object.entries(o).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),t=l.reduce((a,x)=>a+x[1],0),r=l.slice(0,n).map(([k,v])=>[k,v,v/t*100]);const m=l.slice(n).reduce((a,x)=>a+x[1],0);if(m)r.push(['',m,m/t*100]);return r};
 const pct=p=>p<1?'<1%':Math.round(p)+'%';
 export function reportHtml(ds,di,ev=[]){const d=share(ds,5),h=share(di,3);if(!d.length)return'';

@@ -11,7 +11,7 @@ import { $, artImg, artURL, fmt, ico, mmss } from '../util.js';
 import { TAGN, flv, fx, num, plus } from '../text.js';
 import { nextSteps } from '../next.js';
 import { stage, stageN, FEATS, claimFeats, seen } from '../feats.js';
-import { BMV } from '../boss.js';
+import { BMV, MVN, OWN } from '../boss.js';
 import { reportHtml } from './skill.js';
 import { EVO, evoWant, skn } from '../evo.js';
 import { ELC, afterBoss, drawBg, drawBits, drawFall, drawFx, drawGround, drawLight, drawPj, drawScars, drawTop, enemyImg, tune } from './fx.js';
@@ -35,10 +35,11 @@ const gl=(c,x,y,r,a)=>{cx.globalAlpha=a;cx.drawImage(glow(c),x-r,y-r,r*2,r*2)};
 // 首領預兆：外框標出範圍，裡面的紅色填滿時就打下來
 function drawTl(z,sc){const k=1-z.t/z.T;cx.save();cx.translate(z.x,z.y);cx.strokeStyle=z.bolt?'#ffd60a':'#ff4d6a';cx.fillStyle=z.bolt?'#ffd60a':'#ff2d55';cx.lineWidth=2/sc;
  if(z.k==='c'){cx.globalAlpha=0.14;cx.beginPath();cx.arc(0,0,z.r,0,7);cx.fill();cx.globalAlpha=0.9;cx.stroke();cx.globalAlpha=0.32;cx.beginPath();cx.arc(0,0,z.r*k,0,7);cx.fill()}
+ else if(z.k==='o'){const q=(a,b)=>{cx.beginPath();cx.arc(0,0,b,0,6.2832);cx.moveTo(a,0);cx.arc(0,0,a,0,6.2832,true)};cx.globalAlpha=0.14;q(z.r,z.r2);cx.fill();cx.globalAlpha=0.9;cx.stroke();cx.globalAlpha=0.32;q(z.r2-(z.r2-z.r)*k,z.r2);cx.fill()}
  else{const L=Math.hypot(z.dx,z.dy);cx.rotate(Math.atan2(z.dy,z.dx));cx.globalAlpha=0.14;cx.fillRect(0,-z.r,L,z.r*2);cx.globalAlpha=0.9;cx.strokeRect(0,-z.r,L,z.r*2);cx.globalAlpha=0.32;cx.fillRect(0,-z.r,L*k,z.r*2)}
  cx.restore();cx.globalAlpha=1}
-// 首領頭上的字與殼：破綻、詠唱、閉殼
-const bossSay=e=>e.wkT>G.t?['破綻','#6ee7a0']:e.act===3&&e.cs?['詠唱','#ffd60a']:e.shl>0?['閉殼','#9fc4e8']:null;
+// 首領腳下的字：破綻，或正在用的招式名
+const bossSay=e=>e.wkT>G.t?['破綻','#6ee7a0']:e.shl>0?['閉殼','#9fc4e8']:e.cur?[MVN[e.cur],'#ffd60a']:null;
 export function drawEnemy(e,sc){
  if(e.ty==='lure'){cx.globalCompositeOperation='lighter';gl('#ffe08a',e.x,e.y,46+6*Math.sin(G.t*6),0.8);gl('#ffffff',e.x,e.y,14,1);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.fillStyle='rgba(0,0,0,.75)';cx.fillRect(e.x-14,e.y-24,28,4);cx.fillStyle='#ffe08a';cx.fillRect(e.x-14,e.y-24,28*Math.max(0,e.hp/e.mhp),4);return}
  if(e.k){cx.globalCompositeOperation='lighter';gl(e.k===2?'#ff2d55':'#d4a514',e.x,e.y,e.r*2.6,e.k===2?0.5+0.2*Math.sin(G.t*6):0.35);cx.globalCompositeOperation='source-over';cx.globalAlpha=1}
@@ -90,13 +91,13 @@ export function drawRun(rdt){
  cx.strokeStyle='rgba(255,255,255,.035)';cx.lineWidth=1/sc;for(const r of[140,280]){cx.beginPath();cx.arc(-G.ax,-G.ay,r,0,7);cx.stroke()}
  cx.restore();
  cx.globalCompositeOperation='lighter';
- for(const z of G.Hz)gl('#ff4a14',z.x,z.y,z.r*1.35,0.5*Math.min(1,z.t)*(0.85+0.15*Math.sin(t*9+z.x)));
+ for(const z of G.Hz)gl(z.mud?'#3f7fa8':'#ff4a14',z.x,z.y,z.r*1.35,0.5*Math.min(1,z.t)*(0.85+0.15*Math.sin(t*9+z.x)));
  for(const gq of G.Gr)gl(gq.c?'#ff6e28':gq.bh?'#bf5af2':'#8c5adc',gq.x,gq.y,gq.r*1.25,0.35+0.08*Math.sin(t*5+gq.x));
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
  for(const gq of G.Gr)if(gq.bh){cx.fillStyle='#000';cx.beginPath();cx.arc(gq.x,gq.y,gq.r*0.22,0,7);cx.fill();cx.strokeStyle='#bf5af2';cx.lineWidth=2/sc;for(let j=0;j<3;j++){const an=t*4+j*2.09;cx.beginPath();cx.arc(gq.x,gq.y,gq.r*(0.4+0.2*j),an,an+1.6);cx.stroke()}}
  for(const d of G.Del){const k=Math.max(0,1-d.t/0.8);if(d.sp){cx.fillStyle=d.c;cx.globalAlpha=0.25+0.5*k;cx.beginPath();cx.moveTo(d.x-d.r*0.5,d.y+d.r*0.4);cx.lineTo(d.x,d.y-d.r*(0.3+0.9*k));cx.lineTo(d.x+d.r*0.5,d.y+d.r*0.4);cx.fill();continue}cx.strokeStyle=d.c;cx.lineWidth=2/sc;cx.globalAlpha=0.5+0.5*k;cx.beginPath();cx.arc(d.x,d.y,d.r,0,7);cx.stroke();cx.fillStyle=d.c;cx.globalAlpha=0.12+0.2*k;cx.beginPath();cx.arc(d.x,d.y,d.r*k,0,7);cx.fill();
   if(!d.nf&&!d.pz&&d.sl.id!=='quake')drawFall(cx,d)}cx.globalAlpha=1;
- cx.strokeStyle='rgba(255,120,40,.55)';cx.lineWidth=1.5/sc;for(const z of G.Hz){cx.globalAlpha=Math.min(1,z.t);cx.beginPath();cx.arc(z.x,z.y,z.r,0,7);cx.stroke()}cx.globalAlpha=1;
+ cx.strokeStyle='rgba(255,120,40,.55)';cx.lineWidth=1.5/sc;for(const z of G.Hz){cx.strokeStyle=z.mud?'rgba(120,190,230,.6)':'rgba(255,120,40,.55)';cx.globalAlpha=Math.min(1,z.t);cx.beginPath();cx.arc(z.x,z.y,z.r,0,7);cx.stroke()}cx.globalAlpha=1;
  // 光環：英雄身邊一圈淡淡的光
  const AC={fireaura:'255,122,69',frostaura:'159,232,255',stormaura:'255,214,10'};
  for(const sl of G.slots)if(sl.ar&&AC[sl.id]){const p=0.5+0.5*Math.sin(G.t*3);cx.fillStyle=`rgba(${AC[sl.id]},${0.05+0.03*p})`;cx.strokeStyle=`rgba(${AC[sl.id]},${0.25+0.15*p})`;cx.lineWidth=2/sc;cx.beginPath();cx.arc(0,0,sl.ar,0,7);cx.fill();cx.stroke()}
@@ -147,7 +148,7 @@ export function drawRun(rdt){
  if(G.trans>0){const k=G.trans/1.4;cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=Math.sin(k*Math.PI)*0.6;cx.fillStyle='#000';cx.fillRect(0,0,w,h);cx.globalAlpha=Math.min(1,k);cx.strokeStyle='#bf5af2';cx.lineWidth=3;const R0=Math.hypot(w,h)/2;for(let j=0;j<4;j++){const r=(j*R0/4+(1-k)*R0)%R0;cx.beginPath();cx.arc(w/2,h/2,R0-r,0,7);cx.stroke()}cx.globalAlpha=1}
  cx.setTransform(DPR,0,0,DPR,0,0);
  // 午夜帶：只有英雄周圍看得清楚
- if(MAPS[G.m]&&MAPS[G.m].dark){const r0=(G.E.some(e=>e.act===3&&e.cs)?150:230)*sc,hx=w/2-G.ax*sc,hy=h/2-G.ay*sc,v=cx.createRadialGradient(hx,hy,r0*0.55,hx,hy,r0*1.6);v.addColorStop(0,'rgba(0,0,8,0)');v.addColorStop(1,'rgba(0,0,8,.82)');cx.fillStyle=v;cx.fillRect(0,0,w,h)}
+ if(MAPS[G.m]&&MAPS[G.m].dark){const r0=(G.E.some(e=>e.cur===3)?150:230)*sc,hx=w/2-G.ax*sc,hy=h/2-G.ay*sc,v=cx.createRadialGradient(hx,hy,r0*0.55,hx,hy,r0*1.6);v.addColorStop(0,'rgba(0,0,8,0)');v.addColorStop(1,'rgba(0,0,8,.82)');cx.fillStyle=v;cx.fillRect(0,0,w,h)}
  // 螢幕邊緣：低血量紅暈、深淵潮紅框
  const lowHp=G.hp<G.mhp*0.35;
  if(lowHp||G.surge){const v=cx.createRadialGradient(w/2,h/2,Math.min(w,h)*0.35,w/2,h/2,Math.max(w,h)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,lowHp?`rgba(255,20,50,${0.35+0.15*Math.sin(t*8)})`:'rgba(255,40,40,.18)');cx.fillStyle=v;cx.fillRect(0,0,w,h)}
@@ -204,7 +205,7 @@ function dexHtml(){
  const sec=(t,l)=>`<div class="box"><h3>${t} ${l.filter(x=>x[2]).length}/${l.length}</h3><div class="dx">${l.map(([nm,d,on])=>`<div class="${on?'on':''}"><b>${on?nm:'？？？'}</b><small>${d}</small></div>`).join('')}</div></div>`;
  const got=FEATS.reduce((a,f)=>a+stageN(f),0);
  return`<div class="box"><h3>成就 ${got} 階</h3>${FEATS.map(row).join('')}</div>`+
-  sec('首領',MAPS.slice(1).map((m,i)=>[m.boss,seen('boss').includes(i+1)?BMV[i+1].mv:m.nm,seen('boss').includes(i+1)]))+
+  sec('首領',MAPS.slice(1).map((m,i)=>[m.boss,seen('boss').includes(i+1)?(i===4?'變換型態・':'')+OWN[(i+1)%5].map(x=>MVN[x]).join('・'):m.nm,seen('boss').includes(i+1)]))+
   sec('進化',Object.entries(EVO).map(([k,e])=>[e.nm,unl(k)?SK[k].nm:'未解鎖的主技能',seen('evo').includes(k)]))+
   sec('七顆共鳴',RESO.map(r=>[r.nm,r.tags.map(t=>TAGN[t]).join('、'),seen('reso').includes(r.id)]))}
 
@@ -215,7 +216,7 @@ function need(H,m,t){const c=mc(H),o=[];
  else{if(c[m]<t-1)o.push(`${MAPS[m].nm} · ${tierName(t-1)}`);if(m>1&&c[m-1]<t)o.push(`${MAPS[m-1].nm} · ${tierName(t)}`)}
  return o.join('、')}
 // 倒下時：針對傷最多的來源，列出已解鎖、這局沒帶的輔助
-const FIX={contact:['frz','chill','sdr'],ranged:['sdr','leech'],bomb:['sdr','leech'],boss:['boss','sdr'],fire:['sdr','sreg']};
+const FIX={contact:['frz','chill','sdr'],ranged:['sdr','leech'],bomb:['sdr','leech'],boss:['boss','sdr'],elite:['boss','sdr'],fire:['sdr','sreg']};
 export function advice(L){const l=Object.entries(L.di||{}).filter(x=>FIX[x[0]]&&x[1]>0).sort((a,b)=>b[1]-a[1]);if(L.win||L.quit||!l.length)return'';
  const c=FIX[l[0][0]].flatMap(m=>SUK.filter(u=>unl(u)&&!(L.su||[]).includes(u)&&SU[u].m[m]&&!SU[u].risk));
  return[...new Set(c)].slice(0,3).map(u=>SU[u].nm).join('、')}
