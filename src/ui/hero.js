@@ -7,6 +7,7 @@ import { MAPN, MAPS, mapDone, mc, topTier } from '../maps.js';
 import { talPts } from '../talent.js';
 import { HE, PT_LV, SK } from '../skills.js';
 import { TAGN, fx } from '../text.js';
+import { baseStat, statHtml } from '../stats.js';
 import { showOv } from './run.js';
 import { QDEEP, QDEEP_DUST, QDUST, QUEST, qDone, qv } from '../feats.js';
 import { $, ask, ico } from '../util.js';
@@ -33,7 +34,7 @@ export function rHero(){
  <div class="hrow">${Object.keys(HE).map(x=>`<button data-see="${x}" class="${x===k?'on':''} ${hown(x)?'':'off'}" style="--hc:${HE[x].c}" aria-label="${HE[x].nm}">${hown(x)?ico('heroes',x+'_portrait',46):LOCK}${x===S.hero?'<i></i>':''}</button>`).join('')}</div>
  <div class="box hinf" style="--hc:${h.c}"><h3>特質</h3><dl class="pts">${(own?h.pt:[h.pt[h.main||0]]).map(([t,x],i)=>own&&i>=traitN(k)?`<dt class="pl">${t}</dt><dd class="pl">Lv ${PT_LV[i]} 開放</dd>`:`<dt>${t}</dt><dd>${fx(x)}</dd>`).join('')}</dl>
   ${own?stats(k):`<div class="need"><span class="${ok?'ok':''}">通關${MAPS[m].nm}</span><span class="${S.shards>=cost?'ok':''}">碎片 ${Math.min(S.shards,cost).toLocaleString()} / ${cost.toLocaleString()}</span></div>`}</div>
- ${own?quests(k):''}<div class="hgo">${go}</div>`;
+ ${own?statHtml(baseStat(k))+quests(k):''}<div class="hgo">${go}</div>`;
 }
 $('he').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.see){see=d.see;rHero()}

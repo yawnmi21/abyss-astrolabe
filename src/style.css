@@ -347,3 +347,10 @@ button.ire::after{content:'';position:absolute;inset:0}
 .rbar{display:flex;align-items:center;gap:8px;margin-top:8px;padding:10px 12px;border:1px solid rgba(255,214,10,.4);border-radius:12px;background:rgba(28,26,36,.9)}.rbar span{flex:1;min-width:0}.rbar small{display:block;color:var(--t2);font-size:12px;margin-top:2px}
 .cd .ci{position:absolute;top:0;right:0;width:40px;height:40px;border:0;background:none;color:var(--t2);font:italic 700 14px Georgia,serif;cursor:pointer}
 .gain{text-align:left;--hc:var(--t2);margin-top:12px;padding:12px 14px;background:var(--c2);border-radius:10px;font-size:13px}.gain dt{font-weight:400}.res .r2 .btn.s{padding:0 12px}#sheet summary{color:#e5e5ea;cursor:pointer;min-height:28px}#sheet small{color:var(--t2)}
+/* 能力值表 */
+.stb .kv{margin-top:8px}.stb .kv div span{color:var(--rr)}
+.stx summary{padding:0 14px;min-height:44px;line-height:44px;font-size:13px;color:var(--t2);cursor:pointer;border-top:1px solid var(--line)}
+.stx h4{margin:0;padding:8px 14px 2px;font-size:12px;font-weight:500;color:#a8a4c0}
+.stx dl{display:grid;grid-template-columns:1fr auto;gap:5px 14px;margin:0;padding:2px 14px 10px;font-size:13px;line-height:1.5}
+.stx dt{color:#e5e5ea}.stx dd{margin:0;text-align:right;color:#fff;font-variant-numeric:tabular-nums}.stx dd span{color:var(--rr);white-space:nowrap}
+.stx dl.cn{grid-template-columns:auto minmax(0,1fr)}
