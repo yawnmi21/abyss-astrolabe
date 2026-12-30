@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { N, CL, EDGES, clOf, lumOf } from '../src/tree.js';
-import { recalc, startRun } from '../src/game.js';
+import { newSlot, recalc, sockets, startRun } from '../src/game.js';
+import { SK, SKK } from '../src/skills.js';
 import { recommend } from '../src/game.js';
 describe('天賦樹', () => {
+  it('輔助孔：每個星門、每座標籤星座點了都多一孔，不會被上限吃掉', () => {
+    const go = (ids, id = 'homing') => { S.hero = 'lamp'; S.tal = { lamp: ids }; G = null; startRun(1, 0); G.slots = [newSlot(id)]; recalc(); const n = sockets(G.slots[0]); G = null; return n; };
+    const gates = N.filter(n => n.t === 'gate').map(n => n.id); for (let i = 0; i <= gates.length; i++) expect(go(gates.slice(0, i))).toBe(2 + i);
+    for (const c of CL) { const t = c.st.map(x => x[0]).find(k => k.startsWith('tsk_')); if (t) expect(go([...gates, ...c.m], SKK.find(k => SK[k].tags.includes(t.slice(4))))).toBe(8); }
+  });
   it('全部連通、名字不重複', () => {
     const seen = new Set([0]), q = [0];
     for (let i = 0; i < q.length; i++) for (const y of N[q[i]].adj) if (!seen.has(y)) { seen.add(y); q.push(y); }

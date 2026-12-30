@@ -102,7 +102,8 @@ export function calcP(){
 }
 // 標籤星座的加成：技能每個標籤各算一次
 const tagB=(sl,pre)=>SK[sl.id].tags.reduce((a,t)=>a+(P[pre+t]||0),0);
-export const sockets=sl=>Math.max(1,Math.min(6,2+P.socket+(sl?tagB(sl,'tsk_'):0))-(G&&G.p_sock?1:0));
+// 不設上限：五個星門加標籤星座最多 10 個左右，設了上限後面點的就沒作用
+export const sockets=sl=>Math.max(1,2+P.socket+(sl?tagB(sl,'tsk_'):0)-(G&&G.p_sock?1:0));
 // 第二批輔助：vs_* 是對有某狀態的敵人更多傷害；igm／psm／bdm 是持續傷害倍率
 const VSK=['vs_ch','vs_ig','vs_sh','vs_ps','vs_frz','vs_cu','vs_bd','vs_any','vs_full','igm','psm','bdm','prng','lowm','stl','cfx'];
 const MULK=new Set(['more','cd','near','far','exec','boss','mv',...VSK]),INTK=new Set(['proj','pierce','chain','orb','minion','lv']);

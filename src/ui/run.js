@@ -180,7 +180,7 @@ export function hud(){
  $('h-sub').innerHTML=sub.map(x=>`<span>${x}</span>`).join('');
  let html='';for(let i=0;i<6;i++){const sl=G.slots[i];
   if(sl){
-   html+=`<div class="sq${sl.evo?' evo':''}" data-i="${i}">${skIcon(sl.id)}<span class="dots">${sl.sup.map(u=>starOf(sl,u)>1?'<span style="color:#ffd60a">●</span>':'●').join('')}<span style="color:#48484a">${'●'.repeat(Math.max(0,sockets(sl)-sl.sup.length))}</span></span><span class="lv">${sl.lv}</span></div>`}
+   html+=`<div class="sq${sl.evo?' evo':''}" data-i="${i}">${skIcon(sl.id)}<span class="dots">${sl.sup.length}/${sockets(sl)}</span><span class="lv">${sl.lv}</span></div>`}
   else if(i<G.slotN)html+='<div class="sq e">空</div>'}
  if(html!==slotSig){slotSig=html;$('slots').innerHTML=html}
 }
