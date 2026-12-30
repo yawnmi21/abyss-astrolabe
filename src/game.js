@@ -20,6 +20,8 @@ import { $, R } from './util.js';
 export const hooks={};
 // ================= 戰鬥 =================
 export const LAYER=60;
+// 首領在場時時間停住：畫面上的時間、深淵潮、難度都不走；技能與狀態照常用 G.t
+export const clock=()=>G.t-(G.bT||0);
 // 戰場：固定面積的長方形，長寬比跟著螢幕走，所以不同裝置的難度一樣
 export const AREA=540*960;
 export function setArena(asp){const g=G;asp=Math.min(2.2,Math.max(0.45,asp||0.5625));const w=Math.sqrt(AREA*asp);if(g.aw&&Math.abs(w-g.aw)<4)return;g.aw=w;g.ah=AREA/w}
@@ -309,7 +311,7 @@ export function spawn(kind,x,y){
  const q=g.cw||1;if(!e.k){e.w=q;e.hp*=q;e.xp*=q;e.dmg*=Math.sqrt(q)}else if(e.k===1)e.hp*=Math.sqrt(q);
  // 精英每隻一招，深淵帶與歸墟第 10 層起兩招都會；血量跟著難度加，不然還沒出招就倒了
  if(e.k===1){e.mvs=mp?mp.L0>=7:g.L>=10;e.mvs=e.mvs?(R()<0.5?[15,16]:[16,15]):[R()<0.5?15:16];e.bt=1;e.hp*=1+0.12*hard()}
- if(e.k===2)e.hp*=bossHp();
+ if(e.k===2){e.hp*=bossHp();e.dmg*=1.4}
  if(!e.k&&T>=6&&R()<0.15)addAf(e,AFX[[0,1,3][Math.floor(R()*3)]]);
  if(T>=9){e.shd=e.mshd=e.hp*0.35}
  e.mhp=e.hp;clampE(g,e,e.r);g.E.push(e);if(e.k&&!g.silent){g.Fx.push({k:'portal',x:e.x,y:e.y,r:e.k===2?90:45,c:e.k===2?'#ff2d55':'#d4a514',t:0,l:0.9,f:1});if(e.k===2)g.shake=Math.max(g.shake,10)}return e;
@@ -540,14 +542,14 @@ export function offerGem(src){if(G.defer){G.oq.push(src);return}if(handsOff()){a
 const KEEP=['lv','xp','slotN','gem','xs','rr','alt','kw','mg','lord','bst','emb','ekill','pn2','mods','mv','rw','shB','box'];
 // 到達時先記一次（中途關掉也不會丟），選完寶石與詞綴後的第一步再記成最後的樣子
 function saveMark(){const o={};for(const k of KEEP)if(G[k]!==undefined)o[k]=G[k];
- (S.mk[S.hero]||(S.mk[S.hero]={}))[G.L-1]=JSON.parse(JSON.stringify({g:o,sl:G.slots.map(s=>({id:s.id,lv:s.lv,evo:s.evo,sup:s.sup,cp:s.cp})),ban:[...G.ban],pact:G.pact,t:G.t+(G.t0||0)}));
+ (S.mk[S.hero]||(S.mk[S.hero]={}))[G.L-1]=JSON.parse(JSON.stringify({g:o,sl:G.slots.map(s=>({id:s.id,lv:s.lv,evo:s.evo,sup:s.sup,cp:s.cp})),ban:[...G.ban],pact:G.pact,t:clock()+(G.t0||0)}));
  (S.abS||(S.abS={}))[S.hero]=G.L-1;save()}
 // 局外改過天賦、孔變少時，多的輔助不帶
 function useMark(K){const c=JSON.parse(JSON.stringify(K));Object.assign(G,c.g);G.ban=new Set(c.ban);G.t0=c.t;
  G.slots=c.sl.filter(s=>SK[s.id]).map(s=>({...newSlot(s.id),...s,evo:s.evo&&EVO[s.id]?1:0,sup:s.sup.filter(u=>SU[u])}));G.ev=G.slots.filter(s=>s.evo).map(s=>s.id);
  recalc();for(const s of G.slots)s.sup.length=Math.min(s.sup.length,sockets(s));for(let j=0;j<(G.box||0);j++)spawn('elite').bx=1}
 // ---- 中途存檔：每層開始記下整局（含獎勵），關掉頁面後可以從這一層的開頭繼續；結束時清掉，不會重複領 ----
-const RUNK=[...KEEP,'L','kills','shards','dust','gmat','bossKill','newUnl','ds','di','bks','cz','lvAt','d0','dl','hp','met','nBurn','mBst','nMare','mkd','vk','cheated','otp','oic'];
+const RUNK=[...KEEP,'L','bT','kills','shards','dust','gmat','bossKill','newUnl','ds','di','bks','cz','lvAt','d0','dl','hp','met','nBurn','mBst','nMare','mkd','vk','cheated','otp','oic'];
 function saveRun(){if(G.silent)return;const g=G,o={};for(const k of RUNK)if(g[k]!==undefined)o[k]=g[k];
  S.run=JSON.parse(JSON.stringify({h:S.hero,m:g.m,T:g.T,mk:g.mk0,dk:g.dki,pact:g.pact||[],rt:g.t,t:g.t0||0,of:g.offer,oq:[...g.sko?[g.sko.src]:[],...g.oq],g:o,ban:[...g.ban],
   sl:g.slots.map(s=>({id:s.id,lv:s.lv,evo:s.evo,sup:s.sup,cp:s.cp,kc:s.kc}))}));save()}
@@ -772,16 +774,16 @@ function cast0(sl,i){
 }
 
 export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun()}
- const g=G;g.t+=dt;g.lt+=dt;const hp0=g.hp;
+ const g=G;g.t+=dt;g.lt+=dt;if(g.bossUp)g.bT=(g.bT||0)+dt;const hp0=g.hp;
  // 歸墟基石：蝕命每秒扣 1% 生命；時之裂隙每 20 秒把生命拉回 5 秒前
  if(P.ksa3)g.hp-=g.mhp*0.01*dt;
  if(P.ksa6){g.hh=g.hh||[];if((g.hhT=(g.hhT||0)+dt)>=1){g.hhT=0;g.hh.push(g.hp/g.mhp);if(g.hh.length>5)g.hh.shift()}if((g.rift=(g.rift||0)+dt)>=20){g.rift=0;const v=g.hh[0]*g.mhp;if(v>g.hp){g.hp=v;if(!g.silent)g.Fx.push({k:'portal',x:0,y:0,r:60,c:'#5cf0e6',t:0,l:0.6})}}}
- // 每層 LAYER 秒後出現首領，擊敗才會下潛；首領出現 40 秒還沒擊敗，難度開始持續上升
+ // 每層 LAYER 秒後出現首領，擊敗才會下潛；首領在場時不再生成敵人，難度也不上升
  if(!g.bossUp&&g.lt>=LAYER){g.bossUp=1;if(P.boss_stop)g.stT=g.t+Math.min(8,P.boss_stop);const fin=g.Lend&&g.L>=g.Lend;g.bossN=fin&&g.T>=10||g.p_twin?2:1;
   const nm=fin&&MAPS[g.m].boss;
   for(const s of g.slots)if(s.ef.tboss)for(let k=0;k<3;k++)g.kq.push(s);
   for(let i=0;i<g.bossN;i++){const b=spawn('boss');b.lb=1;b.act=fin&&MAPS[g.m].fin?0:actOf(g.m,g.L);b.mvs=movesOf(b.act,fin);b.bt=firstMv()+i*2;if(nm)b.nm=i?nm+'・影':nm;if(fin&&MAPS[g.m].fin&&!i){b.fin=1;b.hp=b.mhp*=1.5}}{const a=g.E.find(e=>e.lb),T=nm?(g.bossN>1?nm+' ×2':nm):'首領現身';if(hooks.bossFx)hooks.bossFx(T,a&&a.act&&BMV[a.act]?BMV[a.act].mv:nm?'最終首領':'擊敗才能下潛');else toast(T,'#ff453a',1)}sfx('boss')}
- g.d=(g.L-1-g.dl)+0.5*Math.min(1,g.lt/LAYER)+Math.max(0,g.lt-LAYER-30)*0.04;
+ g.d=(g.L-1-g.dl)+0.5*Math.min(1,g.lt/LAYER);
  if(g.trans>0)g.trans-=dt;
  // 英雄機制
  if(S.hero==='ash'){if(P.f_ever){g.burn=1;g.emb=P.emb_keep}else if(g.burn>0&&(g.burn-=dt)<=0){g.burn=0;g.emb=P.emb_keep+(P.f_ash?5:0)}
@@ -796,7 +798,7 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
  if(S.hero==='sleep'){const n=mareN();hm*=1+P.mare_all*Math.min(20,n)/100;tk*=1-Math.min(0.45,n*((tr(2)?5:0)+P.mare_dr)/100)}
  if(S.hero==='walk'){const n=marks(),q=P.f_fade?g.t%12:99;hm*=(1+n*((tr(2)?15:0)+P.wk_dmg)/100)*(q<6?2:1);tk*=1-Math.min(0.6,n*((tr(2)?5:0)+P.wk_dr)/100);g.hid=q<2}
  // 血誓者：血誓每層傷害更多、受傷更少；背水看失去的生命
- if(S.hero==='blood'){g.bst=Math.max(0,(g.bst||0)-(Math.max(0,3-P.vow_keep)+(P.f_sea?g.bst*0.1:0)-(g.bossUp?P.vow_boss:0))*dt);if(!P.f_sea)g.bst=Math.min(g.bst,100+P.blood_cap);g.mBst=Math.max(g.mBst||0,vowN());
+ if(S.hero==='blood'){g.bst=Math.max(0,(g.bst||0)-(g.bossUp?-P.vow_boss:Math.max(0,3-P.vow_keep)+(P.f_sea?g.bst*0.1:0))*dt);if(!P.f_sea)g.bst=Math.min(g.bst,100+P.blood_cap);g.mBst=Math.max(g.mBst||0,vowN());
   hm*=(1+g.bst*VOW/100)*(1+((tr(1)?0.5:0)+P.low_max/100)*(P.f_low?1:1-g.hp/g.mhp))*(1+P.vow_pay/100);tk*=1-Math.min(0.25,g.bst*0.002);
   const vk=Math.min(20,Math.floor(vowN()/10));if(P.vow_hp&&vk!==g.vk){const o=1+vowHp();g.vk=vk;const f=(1+vowHp())/o;g.mhp*=f;g.hp*=f}
   if(P.last_stand&&g.hp<g.mhp*0.3&&(g.lsT||0)<=g.t){g.lsT=g.t+20;g.inv=g.t+P.last_stand;toast('絕境','#ff375f')}}
@@ -813,11 +815,11 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
   if(S.hero==='twin'&&(g.awT=(g.awT||0)+dt)>=10){g.awT=0;for(let j=0;j<16;j++)proj(sl,j*Math.PI/8,520,1.0,{pr:99,bm:3});if(!g.silent)g.Fx.push({k:'lvl',x:0,y:0,r:200,c:'#ffd60a',t:0,l:0.5})}
   if(S.hero==='blood'&&vowN()>=(P.f_sea?200:100+P.blood_cap)&&(g.awT=(g.awT||0)+dt)>=2){g.awT=0;g.bst*=P.f_sea?0.8:0.5;around(0,0,180,e=>hit(e,SK.slash.base*12,sl,sl.ef));if(!g.silent){g.Fx.push({k:'ring',x:0,y:0,r:180,c:'#ff375f',t:0,l:0.4,f:1});g.shake=Math.max(g.shake,10)}}}
  // 生成：深淵潮每 90 秒的最後 30 秒
- const per=g.T>=8?60:90,surge=(g.t%per)>=per-(g.T>=8?25:30);if(surge&&!g.surge)toast('深淵潮','#ff453a',1);g.surge=surge;
- const[cr,cw]=crowd(g.d,g.T,g.mv.cnt);g.cw=cw;g.spawnAcc+=dt*cr*(surge?1+Math.min(1,(g.d/3)**2):1);
+ const per=g.T>=8?60:90,surge=!g.bossUp&&(clock()%per)>=per-(g.T>=8?25:30);if(surge&&!g.surge)toast('深淵潮','#ff453a',1);g.surge=surge;
+ const[cr,cw]=crowd(g.d,g.T,g.mv.cnt);g.cw=cw;if(!g.bossUp)g.spawnAcc+=dt*cr*(surge?1+Math.min(1,(g.d/3)**2):1);
  // 場上滿了：新來的併進現有的敵人，變大變強，最多併 6 次
  while(g.spawnAcc>=1){g.spawnAcc--;if(g.E.length<CAP)spawn();else{const o=g.E[Math.floor(R()*g.E.length)];if(!o.k&&o.hp>0&&o.ty!=='lure'&&(o.mg||0)<6){const f=1/(1+(o.mg||0));o.mg=(o.mg||0)+1;o.hp+=o.mhp*f;o.mhp*=1+f;o.xp*=1+f;o.w*=1+f;o.dmg*=1.12;o.r+=2.3}}}
- if((g.eliteT-=dt)<=0){g.eliteT=20/(1+g.mv.elite);spawn('elite')}
+ if(!g.bossUp&&(g.eliteT-=dt)<=0){g.eliteT=20/(1+g.mv.elite);spawn('elite')}
  if(g.Fx.length>220)g.Fx.splice(0,g.Fx.length-220);
  if(!g.still)heroMove(dt);
  buildGrid();
@@ -833,7 +835,7 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
   if(e.rtT>g.t&&(e.rtK=(e.rtK||0)+dt)>=0.5){e.rtK=0;if(e.rtS.as||g.slots.includes(e.rtS)){hit(e,SK.rot.base*0.5,e.rtS,e.rtS.ef);if(e.hp<=0)continue}}
   if(stopT||e.frz>g.t||e.slp>g.t)continue;
   if(e.fin&&!(e.wkT>g.t))finBoss(e,dt);
-  if(e.k===2&&!e.enr&&e.age>(g.T>=5?25:40)){e.enr=1;e.dmg*=2;e.spd*=1.5;toast('首領狂暴','#ff453a',1)}
+  if(e.k===2&&!e.enr&&e.age>(g.T>=5?45:60)){e.enr=1;e.dmg*=2;e.spd*=1.5;toast('首領狂暴','#ff453a',1)}
   if(e.enr&&(e.sum=(e.sum||0)+dt)>5){e.sum=0;adds(6)}
   if(e.k&&bossAct(e,dt))continue;
   const d=Math.hypot(e.x,e.y)||1;if(d<160)sur++;
@@ -1008,6 +1010,6 @@ export function endRun(){
  // 牌組經驗：用這副牌組打完一局 +1，每 5 分鐘再 +1
  let dkU=null;if(g.dki>=0){const d=decks(h)[g.dki],l0=deckLv(d);d.xp+=1+Math.floor(g.t/300);dkU={i:g.dki,lv:deckLv(d),up:deckLv(d)>l0}}
  g.sko=g.enc=null;g.oq=[];if(hooks.drawSk)hooks.drawSk();
- LAST={sl:g.slots.map(s=>s.id),su:[...new Set(g.slots.flatMap(s=>s.sup))],ft,mkd:g.mkd,ds:g.ds,di:g.di,ev:g.ev,dkU,t:g.t,layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,boss:g.bossKill,unl:g.newUnl,rec,quit:g.quit,cause:g.win||g.quit?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,ntr:HE[h].pt.slice(otr,traitN(h)).map(x=>x[0]),tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
+ LAST={sl:g.slots.map(s=>s.id),su:[...new Set(g.slots.flatMap(s=>s.sup))],ft,mkd:g.mkd,ds:g.ds,di:g.di,ev:g.ev,dkU,t:clock(),layer,lv:g.lv,k:g.kills,sh,dust:g.dust,gmat:g.gmat,boss:g.bossKill,unl:g.newUnl,rec,quit:g.quit,cause:g.win||g.quit?'':CAUSE[cz],win:g.win,m:g.m,T:g.T,ab,abp,pn:g.pn,hup:hlv(h)>ohl,ntr:HE[h].pt.slice(otr,traitN(h)).map(x=>x[0]),tp:talPts(h)-otp,ipt:impCap(h)-(g.oic||0)};
  save();hooks.showOv();
 }

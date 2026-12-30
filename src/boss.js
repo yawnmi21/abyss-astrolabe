@@ -19,8 +19,8 @@ export const MVN=[null,'衝撞','誘餌燈','詠唱','閉殼','潮環','裂浪',
 export const OWN=[[13,14],[1,5,6],[2,7,8],[3,9,10],[4,11,12]];
 // 難度 0–5：光譜幾級就是幾，歸墟每 4 層算一級。首領與精英的生命、第一招與出招間隔都看它
 export const hard=()=>G.m?Math.min(5,G.T):Math.min(5,G.L/4);
-// 首領生命倍率：前面加得快（低光譜的首領才來得及出招），後面放緩，最多約 ×2.6
-export const bossHp=()=>1+0.7*Math.sqrt(hard());
+// 首領生命倍率：無光 ×3，光譜前面加得快、後面放緩，最多約 ×7.7。首領戰沒有小怪分攤傷害，血要夠厚才打得完一輪招式
+export const bossHp=()=>3*(1+0.7*Math.sqrt(hard()));
 export const firstMv=()=>Math.max(1.5,3-0.5*hard());
 const gap=e=>e.k===1?5:Math.max(3,4.5-0.5*hard());
 // 首領這一層會用的招：平常兩招，地圖最後一層全用；歸墟每 10 層多混一招別人的

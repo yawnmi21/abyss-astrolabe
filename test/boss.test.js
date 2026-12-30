@@ -1,6 +1,6 @@
 // 首領招式：預兆、傷害、弱點、英雄會閃
 import { beforeEach, describe, expect, it } from 'vitest';
-import { buildGrid, heroMove, hit, hooks, newSlot, recalc, spawn, startRun, step } from '../src/game.js';
+import { buildGrid, clock, heroMove, hit, hooks, newSlot, recalc, spawn, startRun, step } from '../src/game.js';
 import { MVN, OWN, actOf, bossAct, bossHp, dodge, firstMv, movesOf, stagger, stepTl } from '../src/boss.js';
 let b;
 beforeEach(() => { hooks.showOv = () => {}; S.hero = 'lamp'; S.tal = {}; S.imp = {}; S.meta = {}; S.hxp = {}; S.autoP = true; G = null; startRun(1); G.silent = true; G.E = []; b = spawn('boss', 200, 0); b.act = 0; b.bt = 0; });
@@ -24,6 +24,12 @@ describe('首領招式', () => {
   it('閉殼：直接傷害 −60%，召喚與區域不受影響；5 秒後張口', () => {
     b.act = 4; run(0.1); const sh = ['shot', 'spike', 'wisps'].map(dmg); b.shl = 0; const no = ['shot', 'spike', 'wisps'].map(dmg);
     expect(sh.map((v, i) => +(v / no[i]).toFixed(2))).toEqual([0.4, 1, 1]); b.shl = 1; run(5.2); expect(b.wkT).toBeGreaterThan(G.t); expect(G.E.length).toBeGreaterThan(3);
+  });
+  it('首領在場：不生小怪與精英、時間與難度停住；倒下後繼續', () => {
+    startRun(1); G.silent = true; G.lt = 59.99; step(1 / 60); const boss = G.E.find(e => e.lb); expect(boss).toBeTruthy(); G.E = [boss]; Object.assign(boss, { hp: 1e12, mhp: 1e12, dmg: 0, bt: 1e9 }); G.slots = []; recalc();
+    const t = clock(), d = G.d; G.eliteT = 1; for (let i = 0; i < 600; i++) { G.hp = G.mhp; step(1 / 60); }
+    expect(G.E).toEqual([boss]); expect(clock()).toBeCloseTo(t); expect(G.d).toBeCloseTo(d, 1); expect(G.surge).toBe(false);
+    boss.lb = 0; boss.hp = 0; G.bossUp = 0; G.lt = 0; for (let i = 0; i < 300; i++) { G.hp = G.mhp; step(1 / 60); } expect(G.E.length).toBeGreaterThan(1); expect(clock()).toBeCloseTo(t + 5);
   });
   it('首領倒下，預兆跟著消失', () => { b.act = 1; run(0.2); expect(G.Tl.length).toBe(1); b.hp = 0; stepTl(1 / 60); expect(G.Tl).toEqual([]); });
   it('英雄會自己走出直線與圓圈', () => {
@@ -52,7 +58,7 @@ describe('首領招式', () => {
     startRun(2); expect(movesOf(2, false).length).toBe(2); expect(movesOf(2, true)).toEqual(OWN[2]); expect(movesOf(0, true)).toEqual([13, 14]);
     startRun(0); G.L = 5; expect(movesOf(1, false).length).toBe(2); G.L = 35; const l = movesOf(1, false); expect(l.length).toBe(5); expect(new Set(l).size).toBe(5);
   });
-  it('光譜越高：首領生命越多、越早出招；無光不變', () => { startRun(5, 0); expect([bossHp(), firstMv()]).toEqual([1, 3]); startRun(5, 10); expect(bossHp()).toBeGreaterThan(2.5); expect(firstMv()).toBe(1.5); });
+  it('光譜越高：首領生命越多、越早出招；無光不變', () => { startRun(5, 0); expect([bossHp(), firstMv()]).toEqual([3, 3]); startRun(5, 10); expect(bossHp()).toBeGreaterThan(7.5); expect(firstMv()).toBe(1.5); });
   it('精英：淺層一招、深淵帶兩招；同時最多兩隻出招；受傷記在精英', () => {
     startRun(1); G.silent = true; expect(spawn('elite').mvs.length).toBe(1); startRun(4); G.silent = true; expect(spawn('elite').mvs.length).toBe(2);
     G.E = []; for (let i = 0; i < 5; i++) Object.assign(spawn('elite', 100 + i * 10, 0), { bt: 0, mvs: [16] }); for (const e of G.E) bossAct(e, 1 / 60); expect(G.E.filter(e => e.cur).length).toBe(2);
