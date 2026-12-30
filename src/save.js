@@ -78,7 +78,7 @@ export const routes=h=>S.routes[h]||(S.routes[h]=[[],[],[]]);
 export const route=()=>routes(S.hero)[S.rsel[S.hero]||0];
 export const setRoute=a=>{routes(S.hero)[S.rsel[S.hero]||0]=a};
 // 設定：沒改過的用預設值。snd 音效 0～3；其他 0 關 1 開（fx 是 0 精簡 1 完整）
-const OPT={snd:1,vib:1,shk:1,dn:1,fx:1,bg:1};
+const OPT={snd:1,vib:1,shk:1,dn:1,fx:1,bg:1,mv:1};
 export const opt=k=>S.set[k]??OPT[k];
 export const unl=id=>S.unl.includes(id)||isSig(id);
 export const fav=id=>S.fav.includes(id);

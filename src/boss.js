@@ -19,7 +19,7 @@ export const MVN=[null,'衝撞','誘餌燈','詠唱','閉殼','潮環','裂浪',
 export const OWN=[[13,14],[1,5,6],[2,7,8],[3,9,10],[4,11,12]];
 // 難度 0–5：光譜幾級就是幾，歸墟每 4 層算一級。首領與精英的生命、第一招與出招間隔都看它
 export const hard=()=>G.m?Math.min(5,G.T):Math.min(5,G.L/4);
-// 首領生命倍率：無光 ×3，光譜前面加得快、後面放緩，最多約 ×7.7。首領戰沒有小怪分攤傷害，血要夠厚才打得完一輪招式
+// 首領生命倍率：無光 ×3，光譜前面加得快、後面放緩，最多約 ×7.7。首領戰小怪很少、分攤不了傷害，血要夠厚才打得完一輪招式
 export const bossHp=()=>3*(1+0.7*Math.sqrt(hard()));
 export const firstMv=()=>Math.max(1.5,3-0.5*hard());
 const gap=e=>e.k===1?5:Math.max(3,4.5-0.5*hard());
@@ -47,7 +47,7 @@ const aim=(e,L,t,dm)=>{const g=G,k=RD()*0.7,ax=(g.vx||0)*k-e.x,ay=(g.vy||0)*k-e.
 const dashing=(e,dt)=>{
  if(e.dsh){const k=Math.min(dt,e.dsh.t);e.x+=e.dsh.vx*k;e.y+=e.dsh.vy*k;if((e.dsh.t-=dt)<=0){e.dsh=null;return true}return false}
  if((e.cs-=dt)<=0){e.cs=0;e.dsh={vx:e.aim[0]/0.25,vy:e.aim[1]/0.25,t:0.25}}return false};
-const fan=e=>{const a0=Math.atan2(-e.y,-e.x);for(let j=-2;j<=2;j++)G.Bo.push({x:e.x,y:e.y,vx:Math.cos(a0+j*0.28)*160,vy:Math.sin(a0+j*0.28)*160,dmg:e.dmg*0.6})};
+const fan=e=>{const a0=Math.atan2(-e.y,-e.x);for(let j=-2;j<=2;j++)G.Bo.push({x:e.x,y:e.y,vx:Math.cos(a0+j*0.28)*160,vy:Math.sin(a0+j*0.28)*160,dmg:e.dmg*0.42})};
 // 站著等預兆落完再停住 st 秒；dur 要比預兆久一點，不然停住時會把還沒落下的一起清掉
 const cast=(go,dur,st,tick)=>({go(e,d){e.cs=dur;e.bn=0;go(e,d)},run(e,dt){e.cs-=dt;if(tick)tick(e,dur-e.cs,dt);if(e.cs<=0)stagger(e,st);return true}});
 // 每招：go 起手、run 每一幀（回傳 true 代表站著不動）、far 超過這個距離就先不出

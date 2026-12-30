@@ -37,7 +37,7 @@ describe('本命星域', () => {
     go('ash', D.filter(n => n.hr === 0 && !n.hb).map(n => n.id), { emb: 5 }); step(1 / 60); expect(G.slots[0].ob.length).toBeGreaterThanOrEqual(7);
   });
   it('日蝕雙生：輪替、永晝、永夜', () => {
-    go('twin', [at('a', 0), at('b', 0)]); step(1 / 60); expect(G.sunOn).toBe(1); expect(G.hm).toBeCloseTo(2); const p = P.proj; run(10.1, () => { G.hp = G.mhp; }); expect(G.moonOn).toBe(1); expect(G.sunOn).toBe(0); expect(P.proj).toBe(p - 1);
+    go('twin', [at('a', 0), at('b', 0)]); step(1 / 60); expect(G.sunOn).toBe(1); expect(G.hm).toBeCloseTo(2.8); const p = P.proj; run(10.1, () => { G.hp = G.mhp; }); expect(G.moonOn).toBe(1); expect(G.sunOn).toBe(0); expect(P.proj).toBe(p - 1);
     go('twin', D.filter(n => n.hr === 0 && !n.hb).map(n => n.id)); run(11, () => { G.hp = G.mhp; }); expect(G.sunOn).toBe(1); expect(G.moonOn).toBe(0);
     go('twin', D.filter(n => n.hr === 1 && !n.hb).map(n => n.id)); step(1 / 60); expect(G.sunOn).toBe(0); expect(G.moonOn).toBe(1);
   });

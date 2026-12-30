@@ -16,7 +16,7 @@ describe('特質', () => {
   it('還沒開的特質沒有作用', () => {
     go('ash', 0); G.emb = 4; G.ekill = 99; expect(embCap()).toBe(5); go('ash', 3); expect(embCap()).toBe(10);
     go('walk', 0); expect(marks()).toBe(0); go('walk', 3); expect(marks()).toBeGreaterThan(0); step(1 / 60); const a = G.hm; go('walk', 8); step(1 / 60); expect(G.hm).toBeGreaterThan(a);
-    go('lamp', 3); G.gem = 10; step(1 / 60); const b = G.hm; go('lamp', 8); G.gem = 10; step(1 / 60); expect(G.hm / b).toBeCloseTo(1.4);
+    go('lamp', 3); G.gem = 10; step(1 / 60); const b = G.hm; go('lamp', 8); G.gem = 10; step(1 / 60); expect(G.hm / b).toBeCloseTo(2);
     go('twin', 0); for (let i = 0; i < 700; i++) { step(1 / 60); expect(G.sunOn).toBe(0); } expect(G.moonOn).toBe(1); recalc();
   });
   it('英雄頁只寫開放等級；結算會提示新開的特質', () => {

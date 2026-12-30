@@ -7,6 +7,7 @@ import { abMax } from '../tree.js';
 import { MAPN, MAPS, MARK, TIERS, TMAX, abMarks, abPick, abyssOpen, cellOpen, cellReward, claimed, mapOpen, mc, rewardText, tierName } from '../maps.js';
 import { STORY, storySeen } from '../story.js';
 import { RESO, copies, resoLv, resoN, starOf } from '../reso.js';
+import { drawDrag } from './drag.js';
 import { $, artImg, artURL, fmt, ico, mmss } from '../util.js';
 import { TAGN, flv, fx, num, plus } from '../text.js';
 import { nextSteps } from '../next.js';
@@ -152,7 +153,7 @@ export function drawRun(rdt){
  // 螢幕邊緣：低血量紅暈、深淵潮紅框
  const lowHp=G.hp<G.mhp*0.35;
  if(lowHp||G.surge){const v=cx.createRadialGradient(w/2,h/2,Math.min(w,h)*0.35,w/2,h/2,Math.max(w,h)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,lowHp?`rgba(255,20,50,${0.35+0.15*Math.sin(t*8)})`:'rgba(255,40,40,.18)');cx.fillStyle=v;cx.fillRect(0,0,w,h)}
- drawTop(cx,w,h,rdt);
+ drawTop(cx,w,h,rdt);drawDrag(cx);
 }
 // 夢魘：黑色圓球加兩顆白眼睛；夢主越吃越大
 function drawMare(m,sc){const r=P.f_lord?11+(G.lord||0)*0.35:6.5;cx.save();cx.fillStyle='#0a0814';cx.strokeStyle='#7fd3ff';cx.lineWidth=1.5/sc;cx.beginPath();cx.arc(m.x,m.y,r,0,7);cx.fill();cx.stroke();cx.fillStyle='#fff';for(const s of[-1,1]){cx.beginPath();cx.arc(m.x+s*r*0.36,m.y-r*0.1,r*0.2,0,7);cx.fill()}cx.restore()}

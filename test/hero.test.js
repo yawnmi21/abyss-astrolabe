@@ -61,7 +61,7 @@ describe('沉眠者', () => {
   });
   it('夢魘：睡著死掉才有，最多 6 隻、會消失；每隻減傷', () => {
     start([]); const a = foe(); a.hp = 1; P.slp_ch = -99; hit(a, 1e6, G.slots[0], G.slots[0].ef); expect(mareN()).toBe(0);
-    for (let i = 0; i < 9; i++) slay(); expect(mareN()).toBe(6); recalc(); expect(mareN()).toBe(6); G.t += 0; for (const m of G.Mn) if (m.k === 'mare') m.l = 0.001; step(1 / 60); expect(mareN()).toBe(0);
+    for (let i = 0; i < 9; i++) slay(); expect(mareN()).toBe(6); recalc(); expect(mareN()).toBe(6); step(1 / 60); expect(G.hm).toBeCloseTo(1.48); for (const m of G.Mn) if (m.k === 'mare') m.l = 0.001; step(1 / 60); expect(mareN()).toBe(0);
   });
   it('百夢最多 40 隻；夢主只有一隻、越吃越強', () => {
     start(route(1)); for (let i = 0; i < 60; i++) slay(); expect(mareCap()).toBe(40); expect(mareN()).toBe(40);
@@ -90,7 +90,7 @@ describe('深淵行者', () => {
 });
 describe('提燈人', () => {
   it('燈火：拿寶石才算，升級卡不算', () => {
-    go([]); step(1 / 60); expect(G.hm).toBeCloseTo(1); S.unl = ['nova', 'wide']; G.slotN = 3; takeCard({ k: 'sk', id: 'nova' }); takeCard({ k: 'su', id: 'wide' }); takeCard({ k: 'up', id: 'nova' }); expect(G.gem).toBe(2); step(1 / 60); expect(G.hm).toBeCloseTo(1.08); G.gem = 99; step(1 / 60); expect(G.hm).toBeCloseTo(1.6);
+    go([]); step(1 / 60); expect(G.hm).toBeCloseTo(1); S.unl = ['nova', 'wide']; G.slotN = 3; takeCard({ k: 'sk', id: 'nova' }); takeCard({ k: 'su', id: 'wide' }); takeCard({ k: 'up', id: 'nova' }); expect(G.gem).toBe(2); step(1 / 60); expect(G.hm).toBeCloseTo(1.2); G.gem = 99; step(1 / 60); expect(G.hm).toBeCloseTo(2.5);
   });
   it('拾星：最多的共鳴多算 1 顆；換英雄就沒有', () => {
     go([]); put(['homing', ['pierce', 'split']]); const a = resoN(G.slots); S.hero = 'ash'; const b = resoN(G.slots); S.hero = 'lamp'; expect(Math.max(...a)).toBe(Math.max(...b) + 1); expect(a.filter((x, i) => x !== b[i]).length).toBe(1);

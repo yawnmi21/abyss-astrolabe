@@ -19,7 +19,7 @@ import { $, R } from './util.js';
 
 export const hooks={};
 // ================= 戰鬥 =================
-export const LAYER=60;
+export const LAYER=60,BOSS_CROWD=0.25;
 // 首領在場時時間停住：畫面上的時間、深淵潮、難度都不走；技能與狀態照常用 G.t
 export const clock=()=>G.t-(G.bT||0);
 // 戰場：固定面積的長方形，長寬比跟著螢幕走，所以不同裝置的難度一樣
@@ -42,6 +42,8 @@ export function heroMove(dt){
  const M=120,W=g.aw/2,H=g.ah/2;
  if(hx<-W+M)fx+=(-W+M-hx)/M*2;if(hx>W-M)fx-=(hx-W+M)/M*2;if(hy<-H+M)fy+=(-H+M-hy)/M*2;if(hy>H-M)fy-=(hy-H+M)/M*2;
  fx-=hx/W*0.35;fy-=hy/H*0.35;
+ // 玩家按住拖曳時照玩家的方向走，放開就回到自動
+ if(g.mvd)[fx,fy]=g.mvd;
  const m=Math.hypot(fx,fy),k=Math.min(1,dt*7),tx=m>0.08?fx/m*sp*Math.min(1,m):0,ty=m>0.08?fy/m*sp*Math.min(1,m):0;
  g.vx+=(tx-g.vx)*k;g.vy+=(ty-g.vy)*k;
  // 沉錨留下的泥沙：走得慢
@@ -370,7 +372,7 @@ const nr=P.nr_wide?200:130;
  if(d<nr)m*=P.x_near*ef.near;if(e.ch>0&&P.chill_shatter)m*=1+P.chill_shatter/100;if(d>260)m*=P.x_far*ef.far;if(e.hp<e.mhp*.3)m*=ef.exec;if(e.k>0)m*=ef.boss;
  if(ef.nihil&&R()*100<ef.nihil)e.nhT=G.t+3;if(e.nhT>G.t)m*=1.5;
  if(e.wkT>G.t)m*=WEAK;else if(e.shl>0&&fm!=='area'&&fm!=='minion')m*=0.4;
- if(e.slp>G.t)m*=(1.4+P.slp_dmg/100)*(P.f_slp?1.8:1);
+ if(e.slp>G.t)m*=(1.5+P.slp_dmg/100)*(P.f_slp?1.8:1);
  if(e.cuT>G.t)m*=(e.cuE||1.3)*(P.f_wsp?1.5:1);if(e.mkT>G.t)m*=1+0.6*(1+P.curse_eff/100);
  if(ef.abd&&G.m===0)m*=1+ef.abd/100*Math.max(0,G.L-MARK);
  // 第二批輔助：附加屬性、對狀態敵人、低血、站立、成長
@@ -454,7 +456,7 @@ export function kill(e,ef){
  if(P.ksa4&&ef&&ef.sl&&SK[ef.sl.id].tags[0]==='minion')for(const s of g.slots)if(s!==ef.sl&&s.cd>0)s.cd-=0.3;
  if(ef&&ef.feast&&g.khb<kcap()){const v=g.mhp*ef.feast/100;g.khb+=v;heal(v)}
  if(hooks.killFx)hooks.killFx(e);burst(e.x,e.y,e.c,e.k?24:5);if(!g.silent){g.Fx.push({k:'pop',x:e.x,y:e.y,r:e.r*2.2,c:e.c,t:0,l:e.k?0.45:0.22,f:1});if(e.k===2)g.shake=Math.max(g.shake,14)}
- if(G.T>=4&&e.k!==2&&(e.k===1||R()<0.06&&g.Hz.length<25))g.Hz.push({x:e.x,y:e.y,r:e.k?50:32,t:3,dmg:e.dmg*1.2});
+ if(G.T>=4&&e.k!==2&&(e.k===1||R()<0.06&&g.Hz.length<25))g.Hz.push({x:e.x,y:e.y,r:e.k?50:32,t:3,dmg:e.dmg*0.84});
  if(e.af==='分裂'||e.af2==='分裂'||e.k===1&&g.T>=3)adds(3,'fast',e.x,e.y);
  if(e.k===1){g.shards+=2;g.xs++;if(e.bx&&--g.box<=0)offerGem('box')}
  if(e.k===2){const a=e.act||(e.act===0?5:0);if(a)g.bks[a]=(g.bks[a]||0)+1}
@@ -791,11 +793,11 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
  if(S.hero==='twin')phase(dt);
  g.khb=Math.max(0,(g.khb||0)-kcap()*dt);g.lb=Math.max(0,(g.lb||0)-g.mhp*0.04*dt);
  let hm=1,tk=1;
- if(S.hero==='ash'){tk*=1-Math.min(0.6,0.05*(P.f_pass?embOrb():g.emb));if(g.burn){hm*=(P.f_ever?2:P.f_ash?6:2)+P.burn_more/100;tk*=1-Math.min(80,P.burn_dr)/100}}
+ if(S.hero==='ash'){tk*=1-Math.min(0.6,0.04*(P.f_pass?embOrb():g.emb));if(g.burn){hm*=(P.f_ever?2:P.f_ash?6:2)+P.burn_more/100;tk*=1-Math.min(80,P.burn_dr)/100}}
  let md=0;// 月相的減傷
- if(S.hero==='twin'){const k=P.twin_both?0.8:1;if(g.sunOn)hm*=(1+((P.f_sun?0.9:0.6)+P.sun_more/100)*k)*(1+P.sun_ramp*(g.sk||0)/100);if(g.moonOn){md=Math.min(0.8,((P.f_moon?0.5:0.25)+P.moon_dr/100)*k);tk*=1-md}if(P.f_sun)tk*=1.25;if(P.f_moon)hm*=1.35;hm*=1+P.ph_ramp*Math.min(10,g.pn2||0)/100}
- if(S.hero==='lamp'&&tr(2)){hm*=(1+lampN()*(4+P.lamp_gem)/100)*(P.f_undy&&g.lpB>g.t?1.3:1);tk*=1-0.015*lampN()}
- if(S.hero==='sleep'){const n=mareN();hm*=1+P.mare_all*Math.min(20,n)/100;tk*=1-Math.min(0.45,n*((tr(2)?5:0)+P.mare_dr)/100)}
+ if(S.hero==='twin'){const k=P.twin_both?0.8:1;if(g.sunOn)hm*=(1+((P.f_sun?1.8:1.4)+P.sun_more/100)*k)*(1+P.sun_ramp*(g.sk||0)/100);if(g.moonOn){md=Math.min(0.8,((P.f_moon?0.7:0.5)+P.moon_dr/100)*k);tk*=1-md}if(P.f_sun)tk*=1.25;if(P.f_moon)hm*=2;hm*=1+P.ph_ramp*Math.min(10,g.pn2||0)/100}
+ if(S.hero==='lamp'&&tr(2)){hm*=(1+lampN()*(10+P.lamp_gem)/100)*(P.f_undy&&g.lpB>g.t?1.3:1);tk*=1-0.035*lampN()}
+ if(S.hero==='sleep'){const n=mareN(),q=Math.min(10,n);hm*=1+(P.mare_all*Math.min(20,n)+(tr(2)?8*q:0))/100;tk*=1-Math.min(0.6,q*((tr(2)?5:0)+P.mare_dr)/100)}
  if(S.hero==='walk'){const n=marks(),q=P.f_fade?g.t%12:99;hm*=(1+n*((tr(2)?15:0)+P.wk_dmg)/100)*(q<6?2:1);tk*=1-Math.min(0.6,n*((tr(2)?5:0)+P.wk_dr)/100);g.hid=q<2}
  // 血誓者：血誓每層傷害更多、受傷更少；背水看失去的生命
  if(S.hero==='blood'){g.bst=Math.max(0,(g.bst||0)-(g.bossUp?-P.vow_boss:Math.max(0,3-P.vow_keep)+(P.f_sea?g.bst*0.1:0))*dt);if(!P.f_sea)g.bst=Math.min(g.bst,100+P.blood_cap);g.mBst=Math.max(g.mBst||0,vowN());
@@ -816,7 +818,8 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
   if(S.hero==='blood'&&vowN()>=(P.f_sea?200:100+P.blood_cap)&&(g.awT=(g.awT||0)+dt)>=2){g.awT=0;g.bst*=P.f_sea?0.8:0.5;around(0,0,180,e=>hit(e,SK.slash.base*12,sl,sl.ef));if(!g.silent){g.Fx.push({k:'ring',x:0,y:0,r:180,c:'#ff375f',t:0,l:0.4,f:1});g.shake=Math.max(g.shake,10)}}}
  // 生成：深淵潮每 90 秒的最後 30 秒
  const per=g.T>=8?60:90,surge=!g.bossUp&&(clock()%per)>=per-(g.T>=8?25:30);if(surge&&!g.surge)toast('深淵潮','#ff453a',1);g.surge=surge;
- const[cr,cw]=crowd(g.d,g.T,g.mv.cnt);g.cw=cw;if(!g.bossUp)g.spawnAcc+=dt*cr*(surge?1+Math.min(1,(g.d/3)**2):1);
+ const[cr,cw]=crowd(g.d,g.T,g.mv.cnt);g.cw=cw;// 首領戰只來少量小怪：靠擊殺累積的效果不會斷，場面還是以首領為主
+ g.spawnAcc+=dt*cr*(g.bossUp?BOSS_CROWD:surge?1+Math.min(1,(g.d/3)**2):1);
  // 場上滿了：新來的併進現有的敵人，變大變強，最多併 6 次
  while(g.spawnAcc>=1){g.spawnAcc--;if(g.E.length<CAP)spawn();else{const o=g.E[Math.floor(R()*g.E.length)];if(!o.k&&o.hp>0&&o.ty!=='lure'&&(o.mg||0)<6){const f=1/(1+(o.mg||0));o.mg=(o.mg||0)+1;o.hp+=o.mhp*f;o.mhp*=1+f;o.xp*=1+f;o.w*=1+f;o.dmg*=1.12;o.r+=2.3}}}
  if(!g.bossUp&&(g.eliteT-=dt)<=0){g.eliteT=20/(1+g.mv.elite);spawn('elite')}
@@ -841,7 +844,7 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
   const d=Math.hypot(e.x,e.y)||1;if(d<160)sur++;
   const stop=14+e.r;
   if(P.ks_thorn&&d<=stop+2){dotHit(e,g.mhp*0.4*dt*(1+P.dmg/100),'_th');e.fl=.05;if(e.hp<=0){kill(e,null);continue}}
-  if(e.ty==='rng'&&d<230&&(e.fcd-=dt)<=0){e.fcd=2.5;const bs=g.T>=7?240:170;g.Bo.push({x:e.x,y:e.y,vx:-e.x/d*bs,vy:-e.y/d*bs,dmg:e.dmg*1.2})}
+  if(e.ty==='rng'&&d<230&&(e.fcd-=dt)<=0){e.fcd=2.5;const bs=g.T>=7?240:170;g.Bo.push({x:e.x,y:e.y,vx:-e.x/d*bs,vy:-e.y/d*bs,dmg:e.dmg*0.84})}
   // 自爆怪貼身後點燃 0.5 秒引信，原地爆炸；英雄走開就能躲掉
   if(e.fz!=null){if((e.fz-=dt)<=0){if(d<e.r+44){const v=e.dmg*3;dmgIn+=v;hb('bomb',v)}e.hp=0;g.shake=Math.max(g.shake,8);g.Fx.push({k:'ring',x:e.x,y:e.y,r:44,c:'#ff9f0a',t:0,l:0.3,f:1});burst(e.x,e.y,'#ff9f0a',8)}continue}
   if(d>stop){const v=e.spd*es*(e.ch>0?0.7:1)*(P.mu_weak&&e.cuT>g.t?0.6:1)*(P.ps_slow&&e.psT>g.t?1-Math.min(0.4,P.ps_slow*e.psN/100):1)*(e.ty==='rng'&&d<230?0.6:1)*dt;const mv=Math.min(v,d-stop);e.x-=e.x/d*mv;e.y-=e.y/d*mv}
@@ -980,7 +983,7 @@ function finBoss(e,dt){const g=G,ph=e.hp>e.mhp*0.66?0:e.hp>e.mhp*0.33?1:2;
  if(ph!==e.ph){if(e.ph!=null){toast('首領變換型態','#ff453a',1);stagger(e,2);g.shake=Math.max(g.shake,12);g.Fx.push({k:'portal',x:e.x,y:e.y,r:120,c:'#ff2d55',t:0,l:1,f:1})}e.ph=ph}
  // 出招時彈幕先停，不讓兩邊疊在一起
  if(e.cur||(e.fa=(e.fa||1)-dt)>0)return;
- const shot=(a,s)=>g.Bo.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,dmg:e.dmg*0.6});
+ const shot=(a,s)=>g.Bo.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,dmg:e.dmg*0.42});
  if(ph===0){e.fa=2.4;const a0=R()*6.28;for(let j=0;j<14;j++)shot(a0+j*6.283/14,150)}
  else if(ph===1){e.fa=3.2;const a0=R()*6.28;for(let j=0;j<10;j++)shot(a0+j*6.283/10,170);adds(6,'fast',e.x,e.y)}
  else{e.fa=0.2;e.sp=(e.sp||0)+0.45;for(let j=0;j<3;j++)shot(e.sp+j*2.094,160)}

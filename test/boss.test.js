@@ -25,11 +25,11 @@ describe('首領招式', () => {
     b.act = 4; run(0.1); const sh = ['shot', 'spike', 'wisps'].map(dmg); b.shl = 0; const no = ['shot', 'spike', 'wisps'].map(dmg);
     expect(sh.map((v, i) => +(v / no[i]).toFixed(2))).toEqual([0.4, 1, 1]); b.shl = 1; run(5.2); expect(b.wkT).toBeGreaterThan(G.t); expect(G.E.length).toBeGreaterThan(3);
   });
-  it('首領在場：不生小怪與精英、時間與難度停住；倒下後繼續', () => {
+  it('首領在場：只來少量小怪、沒有精英，時間與難度停住；倒下後繼續', () => {
     startRun(1); G.silent = true; G.lt = 59.99; step(1 / 60); const boss = G.E.find(e => e.lb); expect(boss).toBeTruthy(); G.E = [boss]; Object.assign(boss, { hp: 1e12, mhp: 1e12, dmg: 0, bt: 1e9 }); G.slots = []; recalc();
     const t = clock(), d = G.d; G.eliteT = 1; for (let i = 0; i < 600; i++) { G.hp = G.mhp; step(1 / 60); }
-    expect(G.E).toEqual([boss]); expect(clock()).toBeCloseTo(t); expect(G.d).toBeCloseTo(d, 1); expect(G.surge).toBe(false);
-    boss.lb = 0; boss.hp = 0; G.bossUp = 0; G.lt = 0; for (let i = 0; i < 300; i++) { G.hp = G.mhp; step(1 / 60); } expect(G.E.length).toBeGreaterThan(1); expect(clock()).toBeCloseTo(t + 5);
+    const n = G.E.length - 1; expect(n).toBeGreaterThan(0); expect(G.E.some(e => e.k === 1)).toBe(false); expect(clock()).toBeCloseTo(t); expect(G.d).toBeCloseTo(d, 1); expect(G.surge).toBe(false);
+    boss.lb = 0; boss.hp = 0; G.bossUp = 0; G.lt = 0; G.E = []; G.eliteT = 99; for (let i = 0; i < 300; i++) { G.hp = G.mhp; step(1 / 60); } expect(G.E.length).toBeGreaterThan(n); expect(clock()).toBeCloseTo(t + 5);
   });
   it('首領倒下，預兆跟著消失', () => { b.act = 1; run(0.2); expect(G.Tl.length).toBe(1); b.hp = 0; stepTl(1 / 60); expect(G.Tl).toEqual([]); });
   it('英雄會自己走出直線與圓圈', () => {
