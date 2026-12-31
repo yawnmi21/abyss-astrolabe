@@ -1,6 +1,6 @@
 'use strict';
 import './state.js';
-import { ML, bestL, chase, deckPool, decks, fav, hlv, hown, imp, impCap, lit, opt, save, traitN, unl } from './save.js';
+import { ML, bestL, chase, deckPool, decks, fav, hlv, hown, imp, impCap, lit, opt, save, spdMax, traitN, unl } from './save.js';
 import { SEC } from './sectors.js';
 import { BMV, WEAK, actOf, bossAct, bossHp, dodge, firstMv, hard, movesOf, stagger, stepTl } from './boss.js';
 import { EVO, evoReady, evoWant, skn } from './evo.js';
@@ -465,7 +465,7 @@ export function kill(e,ef){
  if(e.lb&&--g.bossN<=0){if(g.Lend&&g.L>=g.Lend)mapClear();else nextLayer()}
 }
 export function nextLayer(){
- const g=G;g.L++;g.lt=0;g.bossUp=0;if(g.m===0){if(g.L>=30)for(const k of ABU)unlock(k,(SK[k]||SU[k]).nm);if(g.L%5===0&&g.L>=20&&g.L<=40)storyAdd('a'+g.L)}if(P.ksa5||g.p_noheal){g.hp=g.mhp;g.hpRef=1}g.lvAt[g.L]=g.lv;if(!g.m&&(g.L-1)%MARK===0){saveMark();g.mkW=1;g.mkd=g.L-1}g.dice=R()*1.5;g.dtg=Math.floor(R()*60);
+ const g=G,sp=spdMax();g.L++;g.lt=0;g.bossUp=0;if(spdMax()>sp){if(S.spd>3)S.spd=spdMax();toast(`倍速 ×${spdMax()} 開放`,'#ffd60a');if(hooks.spd)hooks.spd()}if(g.m===0){if(g.L>=30)for(const k of ABU)unlock(k,(SK[k]||SU[k]).nm);if(g.L%5===0&&g.L>=20&&g.L<=40)storyAdd('a'+g.L)}if(P.ksa5||g.p_noheal){g.hp=g.mhp;g.hpRef=1}g.lvAt[g.L]=g.lv;if(!g.m&&(g.L-1)%MARK===0){saveMark();g.mkW=1;g.mkd=g.L-1}g.dice=R()*1.5;g.dtg=Math.floor(R()*60);
  g.dust+=Math.round((2+g.L)*g.rw*(g.m?1+0.6*(g.m-1):1));
  if(g.offer)pickMod(false);g.trans=1.4;
  toast(g.m?`${MAPS[g.m].nm} ${g.L-MAPS[g.m].L0+1}/${MAPS[g.m].n}`:`歸墟之下 · 第 ${g.L} 層 · ${biome(g.L)[0]}`,'#bf5af2');offerMod();recalc();saveRun();g.rnW=1;if(P.dice_tag)tick('本層加成 → '+SK[g.slots[g.dtg%g.slots.length].id].nm,'#ffa95c');

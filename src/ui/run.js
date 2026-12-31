@@ -315,7 +315,7 @@ export const pickRun=()=>go(pick());
 export function syncBtns(){$('b-spd').textContent='×'+S.spd;$('b-auto').textContent='自選'}
 $('b-spd').onclick=()=>{const l=spdList();S.spd=l[(l.indexOf(S.spd)+1)%l.length]||1;save();syncBtns()};
 $('b-auto').onclick=()=>{S.autoP=!S.autoP;save();if(S.autoP)flushOffers()};
-if(!spdList().includes(S.spd))S.spd=1;syncBtns();
+S.spd=Math.max(1,...spdList().filter(x=>x<=S.spd));hooks.spd=syncBtns;syncBtns();
 
 // 從別頁回到選關畫面時重畫，做完的提示才會消失；戰鬥中、結算與星誌不動
 hooks.restage=()=>{if(ovMode==='stage'&&$('v-run').classList.contains('ovon'))showOv('stage')};

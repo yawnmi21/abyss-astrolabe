@@ -1,7 +1,7 @@
 // 天賦點、永久點亮、退點計費、藍圖、倍速解鎖、舊存檔轉換
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { autoImp, hooks, recommend, startRun } from '../src/game.js';
-import { hlv, impCap, impUsed, lit, lvInfo, lvNeed, route, setRoute, spdList } from '../src/save.js';
+import { autoImp, hooks, nextLayer, recommend, startRun } from '../src/game.js';
+import { hlv, impCap, impUsed, lit, lvInfo, lvNeed, route, setRoute, spdList, spdMax } from '../src/save.js';
 import { extraPts, freePts, impOk, keepValid, lightTo, lightUp, lvPts, refund, refundOf, resetAll, resetCost, swap, swapOf, talPts, trimImp } from '../src/talent.js';
 import { N, bfsPath } from '../src/tree.js';
 hooks.showOv = () => {};
@@ -52,9 +52,15 @@ describe('點亮與退點', () => {
     expect(w.n).toBe(a.length - 20); expect(w.cost).toBe(w.n * 6); expect(swap()).toBe(true); expect(lit('ash').length).toBe(20); expect(freePts('ash')).toBe(w.n);
   });
 });
-it('倍速跟著地圖開放，最高 3 倍', () => {
+it('倍速跟著地圖開放，到 3 倍', () => {
   const m = k => { S.mc = { ash: [0, ...[1, 2, 3, 4, 5].map(i => (i <= k ? 0 : -1))] }; return spdList(); };
   expect(m(0)).toEqual([1]); expect(m(1)).toEqual([1, 1.5]); expect(m(3)).toEqual([1, 1.5, 2]); expect(m(5)).toEqual([1, 1.5, 2, 3]);
+});
+it('歸墟之下通過第 16 層起，每層最高倍速 +0.1；過層當下就開放，用最高檔時自動跟上', () => {
+  S.mc = { ash: [0, 0, 0, 0, 0, 0] }; const m = L => { S.abyss = { ash: L }; return spdMax(); };
+  expect([m(16), m(17), m(18), m(40)]).toEqual([3, 3.1, 3.2, 5.4]);
+  S.abyss = {}; S.spd = 3; startRun(0); G.silent = true; G.L = 16; nextLayer(); expect(spdMax()).toBe(3.1); expect(S.spd).toBe(3);
+  S.spd = 3.1; nextLayer(); expect(S.spd).toBe(3.2); S.spd = 1;
 });
 it('舊存檔：天賦點全退回並送免費重置，取消的強化退星塵，開局寶石補齊', async () => {
   const old = { hero: 'ash', treeV: 8, impV: 2, d4V: 1, metaV: 2, mapV: 1, hxp: { ash: 200 }, mc: { ash: [0, 0, 0, -1, -1, -1] }, unl: ['chain', 'elem'], meta: { pts: 2, pity: 1, aff: 2, dmg: 3 }, dust: 100, spd: 8, frs: { ash: 1 }, routes: { ash: [[5, 6, 7], [], []] }, imp: { ash: { 5: 1 } }, decks: { ash: [{ sk: [], su: Array.from({ length: 50 }, (_, i) => 'x' + i), xp: 5 }] }, dk: {} };
