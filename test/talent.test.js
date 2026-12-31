@@ -58,7 +58,7 @@ it('倍速跟著地圖開放，到 3 倍', () => {
 });
 it('歸墟之下通過第 16 層起，每層最高倍速 +0.1；過層當下就開放，用最高檔時自動跟上', () => {
   S.mc = { ash: [0, 0, 0, 0, 0, 0] }; const m = L => { S.abyss = { ash: L }; return spdMax(); };
-  expect([m(16), m(17), m(18), m(40)]).toEqual([3, 3.1, 3.2, 5.4]);
+  expect([m(16), m(17), m(18), m(35), m(36), m(60)]).toEqual([3, 3.1, 3.2, 4.9, 5, 5]);
   S.abyss = {}; S.spd = 3; startRun(0); G.silent = true; G.L = 16; nextLayer(); expect(spdMax()).toBe(3.1); expect(S.spd).toBe(3);
   S.spd = 3.1; nextLayer(); expect(S.spd).toBe(3.2); S.spd = 1;
 });

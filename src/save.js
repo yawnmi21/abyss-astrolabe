@@ -108,6 +108,6 @@ export const impCost=k=>Math.max(1,Math.ceil(k/3));
 const impSum=st=>{let c=0;for(let k=1;k<=st;k++)c+=impCost(k);return c};
 export const impUsed=h=>Object.values(imp(h)).reduce((a,b)=>a+impSum(b),0);
 export const bestL=h=>S.best[h]||0;
-// 倍速跟著通關進度開放；歸墟之下通過第 16 層起每層再 +0.1，只列出目前最高的那一檔。這局打到的層數要等結束才寫進紀錄，所以另外看
-export const spdList=()=>{const n=Math.max(0,G&&!G.m?G.L:0,...Object.values(S.abyss||{}))-1-MARK;return[1,...[[1,1.5],[3,2],[5,3]].filter(([m])=>mapDone(m)).map(x=>x[1]),...n>0?[(30+n)/10]:[]]};
+// 倍速跟著通關進度開放；歸墟之下通過第 16 層起每層再 +0.1，最高 5 倍（第 35 層）；只列出目前最高的那一檔。這局打到的層數要等結束才寫進紀錄，所以另外看
+export const spdList=()=>{const n=Math.max(0,G&&!G.m?G.L:0,...Object.values(S.abyss||{}))-1-MARK;return[1,...[[1,1.5],[3,2],[5,3]].filter(([m])=>mapDone(m)).map(x=>x[1]),...n>0?[Math.min(50,30+n)/10]:[]]};
 export const spdMax=()=>Math.max(...spdList());
