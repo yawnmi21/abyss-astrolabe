@@ -87,7 +87,7 @@ function pj(el){let c=PJ[el];if(c)return c;const[k,x]=mk(96,48),m=ELC[el];PJ[el]
  return k}
 const BLD=(()=>{let c;return()=>{if(c)return c;const[k,x]=mk(64,64);c=k;x.translate(32,32);x.fillStyle='#e9eefb';x.strokeStyle='#fff';x.lineWidth=2;for(let i=0;i<3;i++){x.rotate(TAU/3);x.beginPath();x.moveTo(0,-4);x.quadraticCurveTo(16,-24,28,-6);x.quadraticCurveTo(14,-10,4,4);x.closePath();x.fill();x.stroke()}return c}})();
 const PZ={fireball:1.55,spear:1.6,icelance:1.3,barrage:.7,shadowknife:1.05,venom:.85};
-export function drawPj(cx,gl){for(const p of G.Pj){const el=elOf(p.sl),z=(PZ[p.sl.id]||1)*(p.sl.evo?1.3:1),v=Math.hypot(p.vx,p.vy);
+export function drawPj(cx,gl){for(const p of G.Pj){const el=elOf(p.sl),z=(PZ[p.sl.id]||1)*(p.sl.evo?1.3:1)*(1+Math.min(1.6,(p.sl.ef.psz||0)/10)),v=Math.hypot(p.vx,p.vy);
  if(p.sl.evo)gl('#ffe08a',p.x,p.y,18*z,.45);
  cx.save();cx.translate(p.x,p.y);cx.globalAlpha=1;
  if(p.bo||p.sl.id==='boomer'){gl(ELC[el],0,0,18*z,.35);cx.globalAlpha=1;cx.rotate(G.t*22);cx.drawImage(BLD(),-15*z,-15*z,30*z,30*z)}

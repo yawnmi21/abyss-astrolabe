@@ -124,10 +124,10 @@ export const SU={
  grav:{nm:'重力',r:'r',tags:['area'],m:{pull:1,more:1.1},d:'把周圍敵人拉向中心・傷害 ×1.1'},
  linger:{nm:'殘留',r:'c',tags:['area'],m:{linger:1},d:'爆炸後留下 1.5 秒地面・每秒 30% 傷害'},
  pulse:{nm:'脈衝',r:'c',tags:['ring','area'],m:{pulse:1},d:'爆發後 0.4 秒：再爆發一次・50% 傷害'},
- giant:{nm:'巨大化',r:'c',tags:['area','ring','orbit','aura'],m:{area:60,spd:-20},d:'範圍 +60%・技能速度 −20%'},
+ giant:{nm:'巨大化',r:'c',tags:['area','ring','orbit','aura'],m:{area:100,spd:-20},d:'範圍 +100%・技能速度 −20%'},
  // 通用
  quick:{nm:'迅捷',r:'c',m:{cd:0.7,more:0.85},d:'冷卻時間 ×0.7・傷害 ×0.85'},
- stack:{nm:'疊勢',r:'l',m:{stack:1,more:1.15},d:'這局每施放一次：傷害 +1%・傷害 ×1.15'},
+ stack:{nm:'疊勢',r:'l',m:{stack:1,more:1.15},d:'這局每施放一次：傷害 +1%・最多 60 次・傷害 ×1.15'},
  cull:{nm:'斬殺',r:'l',m:{cull:1,more:1.25},d:'傷害 ×1.25・擊中時：斬殺生命低於 10% 的敵人・首領除外'},
  nihil:{nm:'虛無之觸',r:'l',ab:1,m:{nihil:12,more:1.2},d:'傷害 ×1.2・擊中時：12% 機率陷入虛無 3 秒・敵人受傷 +50%'},
  abd:{nm:'深淵回聲',r:'l',ab:1,m:{abd:4},d:'歸墟第 15 層起，每深一層：傷害 +4%'},
@@ -166,7 +166,7 @@ export const SU={
  bossup:{nm:'破甲',r:'c',dp:4,k:'num',m:{boss:1.35,crit:5},d:'精英與首領：傷害 ×1.35・暴擊率 +5%'},
  multi:{nm:'多重投射',r:'r',dp:5,k:'form',tags:['proj'],m:{proj:4,more:0.65},d:'投射物 +4・傷害 ×0.65'},
  bigshot:{nm:'巨型投射物',r:'c',dp:1,k:'form',tags:['proj'],m:{psz:8,more:1.1},d:'投射物變大・傷害 ×1.1'},
- longshot:{nm:'遠射',r:'c',dp:2,k:'form',tags:['proj'],m:{prng:1.5,far:1.2},d:'飛行距離 +50%・遠處敵人：傷害 ×1.2'},
+ longshot:{nm:'遠射',r:'c',dp:2,k:'form',tags:['proj'],m:{prng:1.5,far:1.4},d:'飛行距離 +50%・遠處敵人：傷害 ×1.4'},
  pierceall:{nm:'貫穿',r:'r',dp:3,k:'form',tags:['proj'],m:{pierce:5,more:1.2},d:'穿透 +5・傷害 ×1.2'},
  allshot:{nm:'環射',r:'r',dp:4,k:'form',tags:['proj'],m:{proj:4,all:1,more:1.05},d:'投射物 +4・傷害 ×1.05・朝四面八方射出'},
  echoproj:{nm:'連射',r:'r',dp:5,k:'form',tags:['proj'],m:{cast:1,more:0.72},d:'施放兩次・傷害 ×0.72'},
@@ -212,7 +212,7 @@ export const SU={
  ignup:{nm:'烈焰灼燒',r:'c',dp:5,k:'ail',tags:['fire'],m:{igm:1.6,ign:10},d:'點燃傷害 ×1.6・擊中時：10% 機率點燃'},
  ignmax:{nm:'焚盡',r:'r',dp:1,k:'ail',m:{ign:60,more:1.05},d:'擊中時：60% 機率點燃・傷害 ×1.05'},
  wildfire:{nm:'野火',r:'r',dp:2,k:'ail',m:{igsp:1,ign:25},d:'點燃的敵人死亡時：傳給 3 名敵人・擊中時：25% 機率點燃'},
- deepcold:{nm:'深寒',r:'c',dp:3,k:'ail',tags:['cold'],m:{chill:60},d:'擊中時：60% 機率冰緩'},
+ deepcold:{nm:'深寒',r:'c',dp:3,k:'ail',tags:['cold'],m:{vs_ch:1.35},d:'冰緩的敵人：傷害 ×1.35'},
  freeze:{nm:'凍結',r:'r',dp:4,k:'ail',m:{frz:15},d:'擊中時：15% 機率凍住 1 秒・首領除外'},
  icecrack:{nm:'冰裂',r:'r',dp:5,k:'ail',m:{frsh:1,frz:8},d:'凍住的敵人死亡時：碎裂波及周圍・擊中時：8% 機率凍住'},
  overvolt:{nm:'過電',r:'c',dp:1,k:'ail',tags:['light'],m:{shock:60},d:'擊中時：60% 機率感電'},
@@ -252,8 +252,8 @@ export const SU={
  debt:{nm:'血債',r:'r',risk:1,dp:5,k:'cost',m:{hpPen:10,more:1.35},d:'傷害 ×1.35・最大生命 −10%'},
  lore:{nm:'學識',r:'c',dp:1,k:'eco',m:{xpk:30},d:'擊殺時：經驗 +30%'},
  sage:{nm:'博學',r:'r',dp:2,k:'eco',m:{xpk:60,more:0.9},d:'擊殺時：經驗 +60%・傷害 ×0.9'},
- grow:{nm:'成長',r:'r',dp:3,k:'eco',m:{grow:1},d:'每擊殺 100 名敵人：傷害 +1%'},
- thrive:{nm:'茁壯',r:'l',dp:4,k:'eco',m:{grow:3},d:'每擊殺 100 名敵人：傷害 +3%'},
+ grow:{nm:'成長',r:'r',dp:3,k:'eco',m:{grow:1},d:'每擊殺 100 名敵人：傷害 +1%・最多 +50%'},
+ thrive:{nm:'茁壯',r:'l',dp:4,k:'eco',m:{grow:3},d:'每擊殺 100 名敵人：傷害 +3%・最多 +50%'},
  shardk:{nm:'碎晶',r:'r',dp:5,k:'eco',m:{shk:2},d:'擊殺時：2% 機率多得 1 碎片'},
  aurawide:{nm:'廣域光環',r:'c',dp:1,k:'aura',tags:['aura'],m:{area:50,more:0.9},d:'範圍 +50%・傷害 ×0.9'},
  aurafast:{nm:'光環脈動',r:'r',dp:2,k:'aura',tags:['aura'],m:{spd:40},d:'跳動速度 +40%'},
@@ -274,8 +274,8 @@ export const needCast=u=>CASTK.some(k=>k in SU[u].m);
 // 砲塔類：場上常駐，一次放滿；冷卻時間的加減改算在射擊間隔
 export const TOWER=new Set(['turret','ballista','spider','totem']);
 // 標籤對得上、但插了沒作用的組合
-const CHL=['nova','icelance','frostorb','golem','frostchain','frostcleave','frostaura'],SHK=['ballorb','spear','turret','thunderstomp'],THRU=['boomer','icelance','spear'],GND=['trail','blackhole','poison'];
-const NOFIT={pierce:THRU,pierceall:THRU,chainp:THRU,ret:['boomer','fireball'],home:['homing'],grav:['trail','blackhole'],linger:GND,scorchearth:GND,pulse:[...GND,'dash'],chill:CHL,deepcold:CHL,aurachill:CHL,shock:SHK,overvolt:SHK,dcast:['dash'],cursedeep:['mark','rot'],over:['critbolt','deathburst'],store:['critbolt','deathburst','combo'],retal:['critbolt','deathburst','combo'],
+const CHL=['nova','icelance','frostorb','golem','frostchain','frostcleave','frostaura','frostarmor'],SHK=['ballorb','spear','turret','thunderstomp'],THRU=['boomer','icelance','spear'],GND=['trail','blackhole','poison'];
+const NOFIT={pierce:THRU,pierceall:THRU,chainp:THRU,ret:['boomer','fireball'],home:['homing'],grav:['trail','blackhole'],linger:GND,scorchearth:GND,pulse:[...GND,'dash'],chill:CHL,aurachill:CHL,freeze:['frostarmor'],shock:SHK,overvolt:SHK,dcast:['dash'],cursedeep:['mark','rot'],over:['critbolt','deathburst'],store:['critbolt','deathburst','combo'],retal:['critbolt','deathburst','combo'],
  legion:['mirror'],ward:['mirror'],swarm:['mirror'],army:['mirror'],elite:['mirror','turret','ballista','spider','totem','golem','fireelem']};
 // 跟技能上已插的輔助互斥：穩定無法暴擊，暴擊類就白插；孤高要獨自一顆
 const CRITS=['crit','lethal','hawk','assassin','claw','tcrit'];

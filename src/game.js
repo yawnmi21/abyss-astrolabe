@@ -407,7 +407,7 @@ const nr=P.nr_wide?200:130;
  // 第二批技能自帶的狀態
  const sid=sl.id;
  if(sid==='icelance'||sid==='frostcleave'){if(sid==='icelance'&&e.ch>0&&e.k!==2){e.frE=own(e.frE,e.frz>G.t,ef,'frsh');e.frz=G.t+0.8}e.ch=2*(1+P.dur/100)}
- else if(sid==='thunderstomp'||sid==='spear'||sid==='ballorb'||sid==='turret')e.sh=3*(1+P.dur/100);
+ else if(sid==='thunderstomp'||sid==='spear'||sid==='ballorb'||sid==='turret'){e.shE=own(e.shE,e.sh>0,ef,'shsp');e.sh=3*(1+P.dur/100)}
  else if(sid==='frostchain'||sid==='frostorb')e.ch=2*(1+P.dur/100);
  else if(sid==='venom'||sid==='spider')psn(e,v,ef);
  if(P.ksa2&&(e.ig>0)+(e.ch>0)+(e.sh>0)>=2){e.ig=e.ch=e.sh=0;G.expQ.push(e)}
@@ -647,7 +647,7 @@ export function fireTrig(sl,x,y,e){
  const n=ef.retrig&&R()*100<ef.retrig?2:1;let ok=false;
  for(let k=0;k<n;k++)switch(sl.id){
   case 'counter':{const r=sk.rad*am;around(0,0,r,o=>{hit(o,sk.base,sl,ef);ok=true});if(P.mu_counter)for(let j=0;j<8;j++)proj(sl,j*Math.PI/4,420,0.6,{bm:0.5,pr:1});if(!G.silent)G.Fx.push({k:'ring',x:0,y:0,r,c:'#ffb3a8',t:0,l:0.25,f:1});break}
-  case 'frostarmor':{const r=sk.rad*am;around(0,0,r,o=>{o.ch=3;if(o.k!==2)o.frz=G.t+1;hit(o,sk.base,sl,ef);ok=true});if(!G.silent)G.Fx.push({k:'ring',x:0,y:0,r,c:'#9fe8ff',t:0,l:0.35,f:1});break}
+  case 'frostarmor':{const r=sk.rad*am;around(0,0,r,o=>{o.ch=3;if(o.k!==2){o.frE=own(o.frE,o.frz>G.t,ef,'frsh');o.frz=G.t+1}hit(o,sk.base,sl,ef);ok=true});if(!G.silent)G.Fx.push({k:'ring',x:0,y:0,r,c:'#9fe8ff',t:0,l:0.35,f:1});break}
   case 'deathburst':{const r=sk.rad*am;around(x,y,r,o=>{hit(o,sk.base,sl,ef);ok=true});if(!G.silent)G.Fx.push({k:'pop',x,y,r,c:'#ff9f0a',t:0,l:0.25,f:1});break}
   case 'critbolt':{if(!e)break;const hs=new Set(),pts=[[e.x,e.y]];let t=e,c=sk.n0+ef.chain+P.chain;
    while(t&&c-->0){hs.add(t);pts.push([t.x,t.y]);hit(t,sk.base,sl,ef);ok=true;t=nearest(t.x,t.y,200,hs)}if(!G.silent&&pts.length>1)G.Fx.push({k:'line',pts,c:'#ffd60a',t:0,l:0.18});break}
@@ -688,7 +688,7 @@ function cast0(sl,i){
  // 光環：每次施放就是一次跳動
  case 'fireaura':case 'frostaura':{const r=sk.rad*am*(1+P.aura_r/100);sl.ar=r;let n=0;around(0,0,r,e=>{if(sl.id==='frostaura')e.ch=Math.max(e.ch,0.8);if(sl.id==='fireaura'&&P.mu_fireaura){e.ig=3;e.igd=Math.max(e.igd||0,sk.base*sl.lvm*0.6)}hit(e,sk.base,sl,ef);if(sl.evo&&sl.id==='frostaura'&&(sl.nc||0)%6===5&&e.k!==2)e.frz=Math.max(e.frz||0,G.t+0.8);n++});
   if(n&&sl.evo&&(sl.nc||0)%6===5)G.Del.push({x:0,y:0,r:r*1.2,t:0.1,b:sk.base*4,sl,c:sl.id==='frostaura'?'#9fe8ff':'#ff7a45',pz:1});sanct(ef,n);return n>0}
- case 'stormaura':{const r=sk.rad*am*(1+P.aura_r/100);sl.ar=r;const c=[];around(0,0,r,e=>c.push(e));if(!c.length)return false;const n=Math.min(c.length,sk.n0+ef.chain+Math.floor(ef.proj/2));
+ case 'stormaura':{const r=sk.rad*am*(1+P.aura_r/100);sl.ar=r;const c=[];around(0,0,r,e=>c.push(e));if(!c.length)return false;const n=Math.min(c.length,times(sk.n0*Math.max(1,am)));// 範圍變大，同時電擊的敵人也變多
   for(let j=0;j<n;j++){const e=c.splice(c.reduce((b,o,k)=>o.hp<c[b].hp?k:b,0),1)[0];hit(e,sk.base,sl,ef);if(!G.silent)G.Fx.push({k:'line',pts:[[0,0],[e.x*0.5+(R()-.5)*30,e.y*0.5+(R()-.5)*30],[e.x,e.y]],c:'#ffd60a',t:0,l:0.15})}sanct(ef,n);return true}
  // 詛咒
  case 'weak':case 'rot':{const r=sk.rad*am,T=G.t+sk.dur*(1+P.dur/100)*(1+(ef.cdur||0)/100)*cdm;let n=0;
@@ -704,7 +704,7 @@ function cast0(sl,i){
    if(P.mu_chain){const x2=nearest(px,py,120,hitS);if(x2){hitS.add(x2);hit(x2,sk.base*0.7,sl,ef);G.Fx.push({k:'line',pts:[[px,py],[x2.x,x2.y]],c:'#9fd8ff',t:0,l:0.18})}}
    t=nearest(px,py,170,hitS);if(again&&(!t||!n)){again=0;n=n1;hitS=new Set([hitS.size>1?[...hitS].pop():null]);t=nearest(px,py,170,hitS)}}
   G.Fx.push({k:'line',pts,c:'#9fd8ff',t:0,l:0.18});return true}
- case 'nova':{const r=sk.rad*am;around(0,0,r,e=>{hit(e,sk.base,sl,ef);if(sl.evo&&e.k!==2)e.frz=Math.max(e.frz||0,G.t+0.5)});if(sl.evo)G.Del.push({x:0,y:0,r,t:0.35,b:sk.base,sl,c:'#e6fbff',pz:1});if(P.mu_nova)for(let j=0;j<6;j++){const a=j*Math.PI/3+R();G.Pj.push({x:0,y:0,vx:Math.cos(a)*420,vy:Math.sin(a)*420,l:0.7,pr:1,cn:0,sl,hit:new Set(),bm:0.5})}G.Fx.push({k:'ring',x:0,y:0,r,c:'#9fe8ff',t:0,l:0.35});afterBlast(0,0,r,sk.base,sl);return true}
+ case 'nova':{const r=sk.rad*am;around(0,0,r,e=>{hit(e,sk.base,sl,ef);if(sl.evo&&e.k!==2){e.frE=own(e.frE,e.frz>G.t,ef,'frsh');e.frz=Math.max(e.frz||0,G.t+0.5)}});if(sl.evo)G.Del.push({x:0,y:0,r,t:0.35,b:sk.base,sl,c:'#e6fbff',pz:1});if(P.mu_nova)for(let j=0;j<6;j++){const a=j*Math.PI/3+R();G.Pj.push({x:0,y:0,vx:Math.cos(a)*420,vy:Math.sin(a)*420,l:0.7,pr:1,cn:0,sl,hit:new Set(),bm:0.5})}G.Fx.push({k:'ring',x:0,y:0,r,c:'#9fe8ff',t:0,l:0.35});afterBlast(0,0,r,sk.base,sl);return true}
  case 'slash':{const r=sk.rad*am;if(sl.evo)G.Del.push({x:0,y:0,r:r*1.4,t:0.2,b:sk.base*0.6,sl,c:'#ff8f7a',pz:1});around(0,0,r,e=>hit(e,sk.base,sl,ef));if(P.mu_slash){around(0,0,r*1.8,e=>{if(Math.hypot(e.x,e.y)>r)hit(e,sk.base*0.5,sl,ef)});G.Fx.push({k:'arc',x:0,y:0,r:r*1.8,c:'#ffb3a8',t:0,l:0.2})}G.Fx.push({k:'arc',x:0,y:0,r,c:'#ffb3a8',t:0,l:0.2});return true}
  case 'rain':{const n=(sk.n0+ef.proj)*(sl.evo?2:1);if(!G.E.length)return false;for(let j=0;j<n;j++){const e=G.E[Math.floor(R()*G.E.length)];if(e.hp>0)G.Del.push({x:e.x,y:e.y,r:sk.rad*am,t:0.5,b:sk.base,sl,c:'#ff9f0a',fire:P.mu_rain>0})}return true}
  case 'meteor':{const e=nearest(0,0,420);if(!e)return false;G.Del.push({x:e.x,y:e.y,r:sk.rad*am,t:0.8,b:sk.base,sl,c:'#ff453a'});
@@ -738,7 +738,7 @@ function cast0(sl,i){
  case 'homing':case 'icelance':case 'fireball':case 'venom':case 'spear':case 'barrage':case 'shadowknife':{
   const t=nearest(0,0,sl.id==='spear'?560:440);if(!t)return false;const a0=Math.atan2(t.y,t.x),xp=P.proj+ef.proj;
   const C={homing:[sk.n0+xp+(S.hero==='lamp'&&tr(1)?2:0),1.6,420,1.6,{hm:1}],icelance:[sk.n0+xp,0.15*(xp),620,0.9,{pr:999}],fireball:[sk.n0+xp,0.2*xp,420,1.2,{ex:(sk.rad||55)*am,pr:P.pierce+ef.pierce}],
-   venom:[sk.n0+xp,0.9,460,0.8,{}],spear:[sk.n0+xp,0.12*xp,950,0.75,{pr:999}],barrage:[1+Math.floor(xp/2),0.25,600,0.8,{}],shadowknife:[sk.n0+xp,0.5,520,0.8,{sk:1}]}[sl.id];
+   venom:[sk.n0+xp,0.9,460,0.8,{}],spear:[sk.n0+xp,0.12*xp,950,0.75,{pr:999}],barrage:[1+times(xp/2),0.25,600,0.8,{}],shadowknife:[sk.n0+xp,0.5,520,0.8,{sk:1}]}[sl.id];
   const n=C[0],spr=ef.all?6.283*(n-1)/n:C[1];for(let j=0;j<n;j++){const a=a0+(n>1?-spr/2+spr*j/(n-1):(sl.id==='barrage'?(R()-.5)*0.2:0));proj(sl,a,C[2],C[3],Object.assign({},C[4]))}return true}
  // 第二批：光束、連鎖
  case 'searbeam':{const t=nearest(0,0,280);if(!t){sl.bt=null;return false}if(t===sl.bt)sl.br=Math.min(3,(sl.br||1)+0.1);else{sl.bt=t;sl.br=1}const L=280*am,d=Math.hypot(t.x,t.y)||1,ux=t.x/d,uy=t.y/d;around(ux*L/2,uy*L/2,L/2,e=>{const q=e.x*ux+e.y*uy;if(q>=0&&q<=L&&Math.abs(e.x*uy-e.y*ux)<14*am+e.r)hit(e,sk.base*sl.br,sl,ef)});
@@ -755,7 +755,7 @@ function cast0(sl,i){
  case 'prism':{const t=nearest(0,0,340);if(!t)return false;hit(t,sk.base,sl,ef);const hs=new Set([t]),pts=[[0,0],[t.x,t.y]];
   for(let j=0;j<sk.n0+P.chain+ef.chain;j++){const o=nearest(t.x,t.y,220,hs);if(!o)break;hs.add(o);hit(o,sk.base*0.7,sl,ef);if(!G.silent)G.Fx.push({k:'line',pts:[[t.x,t.y],[o.x,o.y]],c:'#fff6c0',t:0,l:0.18})}
   G.Fx.push({k:'line',pts,c:'#ffd60a',t:0,l:0.2});return true}
- case 'hook':{let n=sk.n0+Math.floor((P.chain+ef.chain)/2),ok=false;const hs=new Set();
+ case 'hook':{let n=sk.n0+times((P.chain+ef.chain)/2),ok=false;const hs=new Set();
   while(n-->0){let t=null,bd=0;for(const e of G.E){if(e.hp<=0||hs.has(e))continue;const d=Math.hypot(e.x,e.y);if(d>90&&d<340&&(!t||d<bd)){t=e;bd=d}}if(!t)t=nearest(0,0,340,hs);if(!t)break;hs.add(t);ok=true;
    const tx=t.x,ty=t.y,d=Math.hypot(tx,ty)||1,k=Math.max(0,(d-40)/d);hit(t,sk.base,sl,ef);around(tx,ty,45,e=>{if(e!==t)hit(e,sk.base*0.5,sl,ef);if(e.k!==2&&e.hp>0){e.x-=tx*k;e.y-=ty*k}});
    if(!G.silent)G.Fx.push({k:'chn',pts:[[0,0],[tx,ty]],c:'#d1d1d6',t:0,l:0.2})}return ok}
@@ -805,7 +805,7 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
   hm*=(1+g.bst*VOW/100)*(1+((tr(1)?0.5:0)+P.low_max/100)*(P.f_low?1:1-g.hp/g.mhp))*(1+P.vow_pay/100);tk*=1-Math.min(0.25,g.bst*0.002);
   const vk=Math.min(20,Math.floor(vowN()/10));if(P.vow_hp&&vk!==g.vk){const o=1+vowHp();g.vk=vk;const f=(1+vowHp())/o;g.mhp*=f;g.hp*=f}
   if(P.last_stand&&g.hp<g.mhp*0.3&&(g.lsT||0)<=g.t){g.lsT=g.t+20;g.inv=g.t+P.last_stand;toast('絕境','#ff375f')}}
- tk*=P.x_taken*(1-Math.min(20,g.sdr||0)/100)*(1+(g.vul||0)/100);if(!g.mvg)tk*=1-0.3*g.slots.reduce((a,s)=>Math.max(a,s.ef.still||0),0);if(!g.surge)tk*=1-Math.min(50,P.calm_dr)/100;
+ tk*=P.x_taken*(1-Math.min(25,g.sdr||0)/100)*(1+(g.vul||0)/100);if(!g.mvg)tk*=1-0.3*g.slots.reduce((a,s)=>Math.max(a,s.ef.still||0),0);if(!g.surge)tk*=1-Math.min(50,P.calm_dr)/100;
  g.hm=hm;
  // 英雄覺醒（歸墟之下第 25 層）
  if(P.awk){const sl=g.slots.find(s=>s.id===HE[S.hero].sig)||g.slots[0];
@@ -874,7 +874,7 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
  if(P.cd_pulse&&(g.cpT=(g.cpT||0)+dt)>=8){g.cpT=0;for(const s of g.slots)if(s.cd>0)s.cd-=P.cd_pulse}
  if(!g.god)g.hp-=taken;g.dmgIn=taken;
  g.thr=g.thr*0.98+0.02*(taken/dt/g.mhp);
- heal(g.mhp*(0.006+(regenEff()+(g.moonOn?P.moon_regen:0)+Math.min(1.5,g.sreg||0))/100)*P.x_regen*(g.T>=2?0.7:1)*Math.max(0,1-ero*0.08)*dt);
+ heal(g.mhp*(0.006+(regenEff()+(g.moonOn?P.moon_regen:0)+Math.min(2,g.sreg||0))/100)*P.x_regen*(g.T>=2?0.7:1)*Math.max(0,1-ero*0.08)*dt);
  // 提燈人「回光」：每層一次；「不滅燈」改成每 30 秒一次
  if(S.hero==='lamp'&&g.hp>0&&g.hp<g.mhp*0.3&&(P.f_undy?(g.lpT||0)<=g.t:g.lpL!==g.L)){g.lpL=g.L;g.lpT=g.t+30;g.lpB=g.t+10;heal(g.mhp*(0.3+P.lamp_heal/100));if(P.lamp_inv)g.inv=g.t+P.lamp_inv;toast('回光','#ffd60a')}
  if(g.hp<=0&&P.cheat_death&&!g.cheated){g.cheated=true;g.hp=g.mhp*0.5*(g.chp||1);toast('不死之誓','#ff453a')}
@@ -882,14 +882,15 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
  if(g.hp<=0){endRun();return}
  // 技能
  g.slots.forEach((sl,i)=>{
-  if(sl.id==='orb'){const sk=SK.orb,ef=sl.ef;const n=sk.n0+ef.orb+P.orb_bonus+embOrb();const am=Math.sqrt(Math.max(.25,1+(P.area+ef.area)/100));const rr=20+(sk.rad*am*(P.mu_orb?1.8:1)-20)*(0.5+0.5*Math.sin(g.t*2)),spd=3.4*(1+(spdB()+spE(ef))/100)*(P.mu_orb?0.7:1);
-   sl.ob=[];for(let j=0;j<(sl.evo?n*2:n);j++){const out=j>=n,a=(out?-1:1)*g.t*spd+j*6.283/n,q=out?rr*0.6+sk.rad*am*0.9:rr;const ox=Math.cos(a)*q,oy=Math.sin(a)*q;sl.ob.push([ox,oy]);
+  if(sl.id==='orb'){const sk=SK.orb,ef=sl.ef;const n=sk.n0+ef.orb+P.orb_bonus+embOrb();const am=Math.sqrt(Math.max(.25,1+(P.area+ef.area)/100));const rr=20+(sk.rad*am*(P.mu_orb?1.8:1)-20)*(0.5+0.5*Math.sin(g.t*2)),spd=3.4*(1+(spdB()+spE(ef))/100)/ef.cd*(P.mu_orb?0.7:1);
+   sl.ob=[];sl.oz=am;for(let j=0;j<(sl.evo?n*2:n);j++){const out=j>=n,a=(out?-1:1)*g.t*spd+j*6.283/n,q=out?rr*0.6+sk.rad*am*0.9:rr;const ox=Math.cos(a)*q,oy=Math.sin(a)*q;sl.ob.push([ox,oy]);
     around(ox,oy,18*am,e=>{const hk=out?1000+i*64+j:i*16+j;if((e.hc[hk]||0)<g.t){e.hc[hk]=g.t+0.45*ef.cd;hit(e,out?sk.base*0.6:sk.base,sl,ef)}})}
    return}
   // 第二批軌道技能：[半徑倍率, 轉速, 命中半徑, 同一敵人命中間隔]
+  // 冷卻時間改算在轉速：同一敵人的命中間隔比一圈短，只改間隔沒有作用；暗月會一直蓋著敵人，間隔才有用
   const OB={bladestorm:[1,6,12,0.3],frostorb:[1,2.4,16,0.45],ballorb:[1,2,18,0.4],voidmoon:[1,0.9,44,0.35]}[sl.id];
-  if(OB){const sk=SK[sl.id],ef=sl.ef,am=Math.sqrt(Math.max(.25,1+(P.area+ef.area)/100)),n=sk.n0+ef.orb+P.orb_bonus,rr=sk.rad*am,sm=1+(spdB()+spE(ef))/100,spd=OB[1]*sm;
-   sl.ob=[];sl.oc=sl.id;for(let j=0;j<n;j++){const a=g.t*spd+j*6.283/n,ox=Math.cos(a)*rr,oy=Math.sin(a)*rr;sl.ob.push([ox,oy]);
+  if(OB){const sk=SK[sl.id],ef=sl.ef,am=Math.sqrt(Math.max(.25,1+(P.area+ef.area)/100)),n=sk.n0+ef.orb+P.orb_bonus,rr=sk.rad*am,sm=1+(spdB()+spE(ef))/100,spd=OB[1]*sm/(sl.id==='voidmoon'?1:ef.cd);
+   sl.ob=[];sl.oz=am;sl.oc=sl.id;for(let j=0;j<n;j++){const a=g.t*spd+j*6.283/n,ox=Math.cos(a)*rr,oy=Math.sin(a)*rr;sl.ob.push([ox,oy]);
     if(sl.id==='voidmoon')around(ox,oy,90*am,e=>{if(e.k===2)return;const dx=ox-e.x,dy=oy-e.y,d=Math.hypot(dx,dy)||1;if(d>10){const v=Math.min(d,90*dt);e.x+=dx/d*v;e.y+=dy/d*v}});
     around(ox,oy,OB[2]*am,e=>{const hk=i*16+j;if((e.hc[hk]||0)<g.t){e.hc[hk]=g.t+OB[3]*ef.cd/(sl.id==='voidmoon'?sm:1);hit(e,sk.base,sl,ef);
      if(sl.id==='ballorb'){const o=nearest(e.x,e.y,150,new Set([e]));if(o){hit(o,sk.base*0.6,sl,ef);if(!g.silent)g.Fx.push({k:'line',pts:[[e.x,e.y],[o.x,o.y]],c:'#ffd60a',t:0,l:0.15})}}}})}
@@ -919,7 +920,7 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
    const tg=nearest(o.x,o.y,o.tt==='ballista'?460:300);if(!tg)continue;const tg2=o.sl.evo&&nearest(o.x,o.y,300,new Set([tg]));const a=Math.atan2(tg.y-o.y,tg.x-o.x),xp=Math.floor((P.proj+o.sl.ef.proj)/2);
    if(o.tt==='turret'){o.cd=0.45/as;for(const a of tg2?[Math.atan2(tg.y-o.y,tg.x-o.x),Math.atan2(tg2.y-o.y,tg2.x-o.x)]:[Math.atan2(tg.y-o.y,tg.x-o.x)])for(let j=0;j<=xp;j++)proj(o.sl,a+(j-xp/2)*0.15,560,0.6,{x:o.x,y:o.y,bm:o.bm,pr:P.pierce+o.sl.ef.pierce,cn:2+P.chain+o.sl.ef.chain})}
    else{o.cd=0.9/as;for(let j=0;j<=xp;j++)proj(o.sl,a+(j-xp/2)*0.1,720,0.75,{x:o.x,y:o.y,bm:o.bm,pr:999})}continue}
-  if(o.rf){if(o.cd<=0){o.cd=0.18/(1+(spdB()+spE(o.sl.ef))/100);const n=3+Math.floor((P.proj+o.sl.ef.proj)/2);const tg=nearest(o.x,o.y,260);if(!tg){const d=Math.hypot(o.x,o.y);if(d>60){o.x-=o.x/d*80*dt;o.y-=o.y/d*80*dt}}for(let j=0;j<n;j++){proj(o.sl,tg&&!o.sl.ef.all?Math.atan2(tg.y-o.y,tg.x-o.x)+(R()-.5)*0.3:R()*Math.PI*2,380,0.7,{x:o.x,y:o.y})}}continue}
+  if(o.rf){if(o.cd<=0){o.cd=0.18/(1+(spdB()+spE(o.sl.ef))/100);const n=3+times((P.proj+o.sl.ef.proj)/2);const tg=nearest(o.x,o.y,260);if(!tg){const d=Math.hypot(o.x,o.y);if(d>60){o.x-=o.x/d*80*dt;o.y-=o.y/d*80*dt}}for(let j=0;j<n;j++){proj(o.sl,tg&&!o.sl.ef.all?Math.atan2(tg.y-o.y,tg.x-o.x)+(R()-.5)*0.3:R()*Math.PI*2,380,0.7,{x:o.x,y:o.y})}}continue}
   const qx=o.x-o.ox,qy=o.y-o.oy,d=Math.hypot(qx,qy);if(d>50){o.x-=qx/d*90*dt;o.y-=qy/d*90*dt}
   if(o.cd<=0){const tg=nearest(o.x,o.y,320);if(tg){o.cd=0.7*o.sl.ef.cd/(1+(spdB()+spE(o.sl.ef))/100);const a=Math.atan2(tg.y-o.y,tg.x-o.x);for(const s of[-0.2,0,0.2])proj(o.sl,a+s,420,0.8,{x:o.x,y:o.y,bm:o.bm,pr:2+P.pierce+o.sl.ef.pierce})}}}
  g.Tt=g.Tt.filter(o=>o.t>0&&g.slots.includes(o.sl));
