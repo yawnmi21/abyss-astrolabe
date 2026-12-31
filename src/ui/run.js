@@ -16,7 +16,7 @@ import { stage, stageN, FEATS, claimFeats, seen } from '../feats.js';
 import { BMV, MVN, OWN } from '../boss.js';
 import { reportHtml } from './skill.js';
 import { EVO, evoWant, skn } from '../evo.js';
-import { ELC, soft, afterBoss, drawBg, drawBits, drawFall, drawFx, drawGround, drawLight, drawPj, drawScars, drawTop, enemyImg, tune } from './fx.js';
+import { BLEND, ELC, soft, afterBoss, drawBg, drawBits, drawFall, drawFx, drawGround, drawLight, drawPj, drawScars, drawTop, enemyImg, tune } from './fx.js';
 const MNR={golem:11,fireelem:8,wolves:6.5,wisp:4,spi:3.5};
 
 // ================= 戰鬥畫面 =================
@@ -115,28 +115,28 @@ export function drawRun(rdt){
   // 中毒：層數越多綠圈越粗
   if(e.psT>G.t){cx.strokeStyle='rgba(126,224,129,.7)';cx.lineWidth=(1+e.psN*0.35)/sc;cx.beginPath();cx.arc(e.x,e.y,e.r+4,0,7);cx.stroke()}}
  cx.strokeStyle='#fff';cx.lineWidth=1.2/sc;for(const m of G.Mn){if(m.k==='mare'){drawMare(m,sc);continue}cx.fillStyle=m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:soft('#6cf2a0');cx.beginPath();cx.arc(m.x,m.y,MNR[m.k]||5.5,0,7);cx.fill();cx.stroke()}
- // 我方：疊加發光
- cx.globalCompositeOperation='lighter';
+ // 我方發光
+ cx.globalCompositeOperation=BLEND;
  drawGround(cx,gl,sc);drawPj(cx,gl);
  for(const m of G.Mn)gl(m.k==='mare'?soft('#7fd3ff'):m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:soft('#2ee28a'),m.x,m.y,(MNR[m.k]||5.5)*2.5,0.5);
- for(const sl of G.slots)if(sl.bm)for(const a of sl.bm[0]){const L=sl.bm[1],ux=Math.cos(a),uy=Math.sin(a);cx.strokeStyle='rgba(242,211,58,.35)';cx.lineWidth=16/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();cx.strokeStyle='#fff6c0';cx.lineWidth=3/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();gl(soft('#ffd60a'),ux*L,uy*L,18,0.8)}
- for(const o of G.Tt){if(o.tt){const c=ELC[SK[o.tt].tags[1]];gl(c,o.x,o.y,22,0.6);cx.globalCompositeOperation='source-over';cx.fillStyle='#14141c';cx.strokeStyle=c;cx.lineWidth=2/sc;cx.beginPath();cx.rect(o.x-7,o.y-7,14,14);cx.fill();cx.stroke();cx.globalCompositeOperation='lighter';continue}if(o.rf){const w=1+0.15*Math.sin(G.t*9);gl(soft('#bf5af2'),o.x,o.y,30*w,0.55);gl(soft('#ff2d55'),o.x,o.y,10,0.9);continue}gl(soft('#ff7a45'),o.x,o.y,20,0.6);gl('#fff2c0',o.x,o.y-8,6,1)}
- for(const sl of G.slots)if(sl.ob){const c=sl.oc?ELC[SK[sl.oc].tags[1]]:soft(G.burn?'#fff3b0':'#ff8a00'),big=(sl.oc==='voidmoon'?2.2:sl.oc==='bladestorm'?0.6:1)*(sl.oz||1);for(const[x,y]of sl.ob){gl(c,x,y,26*big,0.75);gl('#fff2c0',x,y,9*big,1)}}
+ for(const sl of G.slots)if(sl.bm)for(const a of sl.bm[0]){const L=sl.bm[1],ux=Math.cos(a),uy=Math.sin(a);cx.strokeStyle='rgba(242,211,58,.35)';cx.lineWidth=16/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();cx.strokeStyle=soft('#fff6c0');cx.lineWidth=3/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();gl(soft('#ffd60a'),ux*L,uy*L,18,0.8)}
+ for(const o of G.Tt){if(o.tt){const c=ELC[SK[o.tt].tags[1]];gl(c,o.x,o.y,22,0.6);cx.globalCompositeOperation='source-over';cx.fillStyle='#14141c';cx.strokeStyle=c;cx.lineWidth=2/sc;cx.beginPath();cx.rect(o.x-7,o.y-7,14,14);cx.fill();cx.stroke();cx.globalCompositeOperation=BLEND;continue}if(o.rf){const w=1+0.15*Math.sin(G.t*9);gl(soft('#bf5af2'),o.x,o.y,30*w,0.55);gl(soft('#ff2d55'),o.x,o.y,10,0.9);continue}gl(soft('#ff7a45'),o.x,o.y,20,0.6);gl(soft('#fff2c0'),o.x,o.y-8,6,1)}
+ for(const sl of G.slots)if(sl.ob){const c=sl.oc?ELC[SK[sl.oc].tags[1]]:soft(G.burn?'#fff3b0':'#ff8a00'),big=(sl.oc==='voidmoon'?2.2:sl.oc==='bladestorm'?0.6:1)*(sl.oz||1);for(const[x,y]of sl.ob){gl(c,x,y,26*big,0.75);gl(soft('#fff2c0'),x,y,9*big,1)}}
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
  drawHero(sc);
- cx.globalCompositeOperation='lighter';
+ cx.globalCompositeOperation=BLEND;
  // 精簡特效：只留最新的 12 個
  if(!opt('fx')&&G.Fx.length>12)G.Fx.splice(0,G.Fx.length-12);
  // 我方特效第一次畫時調柔，f.o 留原色判斷樣式；en 是敵人的
  for(const f of G.Fx){if(!f.o){f.o=f.c;if(!f.en)f.c=soft(f.c)}f.t+=rdt;const k=f.t/f.l,a=Math.max(0,1-k);cx.globalAlpha=a;cx.strokeStyle=f.c;
   if(drawFx(cx,f,Math.min(1,k),a,gl,sc))continue;
-  if(f.k==='line'){cx.lineWidth=7/sc;cx.globalAlpha=a*0.35;jag(f.pts,30);cx.stroke();cx.globalAlpha=a;cx.lineWidth=2/sc;cx.strokeStyle='#eaf6ff';jag(f.pts,22);cx.stroke();for(const[x,y]of f.pts)gl(f.c,x,y,16,a)}
+  if(f.k==='line'){cx.lineWidth=7/sc;cx.globalAlpha=a*0.35;jag(f.pts,30);cx.stroke();cx.globalAlpha=a;cx.lineWidth=2/sc;cx.strokeStyle=soft('#eaf6ff');jag(f.pts,22);cx.stroke();for(const[x,y]of f.pts)gl(f.c,x,y,16,a)}
   else if(f.k==='ray'){cx.globalAlpha=a*0.22;cx.fillStyle=f.c;cx.beginPath();cx.moveTo(f.x,f.y);cx.arc(f.x,f.y,f.r,f.a0-0.09,f.a0+0.03);cx.closePath();cx.fill()}
   else if(f.k==='portal'){cx.lineWidth=3/sc;cx.setLineDash([6,6]);cx.beginPath();cx.arc(f.x,f.y,f.r*(1-k*0.7),k*6,k*6+6.28);cx.stroke();cx.setLineDash([]);gl(f.c,f.x,f.y,f.r*(1-k*0.5),a*0.6)}
   else if(f.k==='pop'){gl(f.c,f.x,f.y,f.r*(0.6+k),a*0.8);cx.lineWidth=2/sc;cx.beginPath();cx.arc(f.x,f.y,f.r*(0.4+k*1.1),0,7);cx.stroke()}
  }
  cx.globalAlpha=1;G.Fx=G.Fx.filter(f=>f.t<f.l);
- for(const p of G.Pt){p.t+=rdt;p.x+=p.vx*rdt;p.y+=p.vy*rdt;p.vx*=0.94;p.vy*=0.94;gl(p.c,p.x,p.y,5,Math.max(0,1-p.t/p.l))}
+ for(const p of G.Pt){p.t+=rdt;p.x+=p.vx*rdt;p.y+=p.vy*rdt;p.vx*=0.94;p.vy*=0.94;gl(soft(p.c),p.x,p.y,5,Math.max(0,1-p.t/p.l))}
  drawBits(cx,rdt,gl,sc);
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;G.Pt=G.Pt.filter(p=>p.t<p.l);
  // 敵方的攻擊最後畫，特效再多也蓋不掉

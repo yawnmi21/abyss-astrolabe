@@ -61,20 +61,20 @@ describe('歸墟標記', () => {
   it('契約跟著標記走，不能繼續時才加減', () => {
     S.pact = [0, 6]; startRun(0); reach(MARK); const rw = G.rw; endRun(); S.pact = [0, 1, 2, 3]; startRun(0, 0, MARK); expect(G.pn).toBe(2); expect(G.rw).toBe(rw);
   });
-  it('標記換技能：一換一、扣星塵、等級與星數保留、進化消失、插不下的要先換掉', () => {
+  it('標記換技能：一換一、扣碎片、等級與星數保留、進化消失、插不下的要先換掉', () => {
     startRun(0); reach(MARK); endRun(); const K = S.mk.ash[MARK]; K.sl = [K.sl[0], { id: 'homing', lv: 12, evo: 1, sup: ['brutal', 'pierce'], cp: { brutal: 4 } }]; K.ban = ['whirl'];
-    const mk = () => K.sl.map(s => ({ id: s.id, sup: [...s.sup] })); let d = mk(); S.dust = 1e4; expect(swapDo(K, d, MARK)).toBe(false);
-    d[1].id = 'whirl'; expect(swapBad(K, d, 1)).toContain('pierce'); expect(swapDo(K, d, MARK)).toBe(false); expect(S.dust).toBe(1e4);
+    const mk = () => K.sl.map(s => ({ id: s.id, sup: [...s.sup] })); let d = mk(); S.shards = 1e4; expect(swapDo(K, d, MARK)).toBe(false);
+    d[1].id = 'whirl'; expect(swapBad(K, d, 1)).toContain('pierce'); expect(swapDo(K, d, MARK)).toBe(false); expect(S.shards).toBe(1e4);
     d[1].sup = d[1].sup.map((u, j) => { const o = swapOpts(d, 1, j); return o.includes(u) ? u : o.find(x => !d[1].sup.includes(x)); });
     const n = d[1].sup.filter((u, j) => u !== K.sl[1].sup[j]).length, c = MARK * (SW_M + SW_S * n); expect(swapCost(K, d, MARK)).toBe(c);
-    S.dust = c - 1; expect(swapDo(K, d, MARK)).toBe(false); S.dust = c; expect(swapDo(K, d, MARK)).toBe(true); expect(S.dust).toBe(0);
+    S.shards = c - 1; expect(swapDo(K, d, MARK)).toBe(false); S.shards = c; expect(swapDo(K, d, MARK)).toBe(true); expect(S.shards).toBe(0);
     expect([K.sl.length, K.sl[1].id, K.sl[1].lv, K.sl[1].evo, K.sl[1].sup.length, K.sl[1].cp[d[1].sup[0]], K.ban]).toEqual([2, 'whirl', 12, 0, 2, 4, []]);
     S.unl = ['fireball']; expect(swapOpts(mk(), 1, -1)).not.toContain('meteor'); startRun(0, 0, MARK); expect(G.slots[1].id).toBe('whirl');
   });
   it('換技能畫面：本命不能換、換了才算錢、按下寫回標記', () => {
-    startRun(0); reach(MARK); endRun(); const K = S.mk.ash[MARK]; K.sl = [K.sl[0], { id: 'homing', lv: 9, evo: 0, sup: [], cp: {} }]; S.dust = 1e4; S.sq = []; Element.prototype.scrollTo ||= () => {}; showOv('swap');
+    startRun(0); reach(MARK); endRun(); const K = S.mk.ash[MARK]; K.sl = [K.sl[0], { id: 'homing', lv: 9, evo: 0, sup: [], cp: {} }]; S.shards = 1e4; S.sq = []; Element.prototype.scrollTo ||= () => {}; showOv('swap');
     const q = x => document.querySelector('#ov ' + x); expect(q('[data-si="0"][data-sj="-1"]')).toBe(null); expect(q('#swok').disabled).toBe(true);
-    q('[data-si="1"][data-sj="-1"]').click(); q('[data-to="whirl"]').click(); expect(q('#swok').textContent).toContain(String(SW_M * MARK)); q('#swok').click(); expect(S.mk.ash[MARK].sl[1].id).toBe('whirl'); expect(S.dust).toBe(1e4 - SW_M * MARK);
+    q('[data-si="1"][data-sj="-1"]').click(); q('[data-to="whirl"]').click(); expect(q('#swok').textContent).toContain(String(SW_M * MARK)); q('#swok').click(); expect(S.mk.ash[MARK].sl[1].id).toBe('whirl'); expect(S.shards).toBe(1e4 - SW_M * MARK);
   });
   it('孔變少時多的輔助不帶；地圖不留標記；標記過得了存檔匯出匯入', () => {
     startRun(0); reach(MARK); S.mk.ash[MARK].sl[0].sup.push(...SUK.slice(0, 9)); startRun(0, 0, MARK); expect(G.slots[0].sup.length).toBeLessThanOrEqual(sockets(G.slots[0]));

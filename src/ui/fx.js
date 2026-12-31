@@ -9,9 +9,11 @@ import { SK } from '../skills.js';
 
 // ================= 戰鬥特效 =================
 // 只管畫面和聲音：讀 G，不改傷害、位置、冷卻。怪的受擊位移 kx、ky 只有畫的時候用
-// 我方技能的顏色降 25% 飽和度；敵人的攻擊預告不經過這裡
-const SOFT={},SAT=.75;
-export const soft=c=>SOFT[c]||(SOFT[c]=/^#[0-9a-f]{6}$/i.test(c)?(v=>{const y=v[0]*.3+v[1]*.59+v[2]*.11;return'#'+v.map(x=>Math.round(y+(x-y)*SAT).toString(16).padStart(2,'0')).join('')})([1,3,5].map(i=>parseInt(c.slice(i,i+2),16))):c);
+// 我方技能的顏色：飽和度與亮度都調低；敵人的攻擊預告不經過這裡
+const SOFT={},SAT=.7,LUM=.78;
+// 我方特效取較亮的一層，不相加：疊再多也不會變成一片白
+export const BLEND='lighten';
+export const soft=c=>SOFT[c]||(SOFT[c]=/^#[0-9a-f]{6}$/i.test(c)?(v=>{const y=v[0]*.3+v[1]*.59+v[2]*.11;return'#'+v.map(x=>Math.round((y+(x-y)*SAT)*LUM).toString(16).padStart(2,'0')).join('')})([1,3,5].map(i=>parseInt(c.slice(i,i+2),16))):c);
 export const ELC={fire:'#ff9f45',cold:'#8fe3ff',light:'#ffe066',chaos:'#c77dff',phys:'#f2f2f7'};for(const k in ELC)ELC[k]=soft(ELC[k]);
 export const elOf=sl=>sl.ef&&sl.ef.cvt||SK[sl.id].tags[1];
 const fr=v=>v-Math.floor(v);
@@ -74,7 +76,7 @@ function sprite(id,pal,px){const key=id+pal;let o=SPR[key];if(o)return o;o=SPR[k
 function tinted(o,c,a){if(!o.c||!c)return o.c;let t=o.v[c];if(!t){const[k,x]=mk(o.c.width,o.c.height);x.drawImage(o.c,0,0);x.globalCompositeOperation='source-atop';x.globalAlpha=a;x.fillStyle=c;x.fillRect(0,0,k.width,k.height);t=o.v[c]=k}return t}
 const bossId=e=>'boss'+(G.m||(e.act||6));
 export function enemyImg(e){const o=e.k===2?sprite(bossId(e),'',256):sprite(e.k===1?'m_elite':MID[e.ty]||'m_normal',palOf(e),128);
- return e.fl>0?tinted(o,'#ffffff',.45):e.frz>G.t?tinted(o,'#bfefff',.6):e.ig>0?tinted(o,'#ff7a30',.32):e.ch>0?tinted(o,'#5cc8ff',.38):o.c}
+ return e.fl>0?tinted(o,'#ffffff',.3):e.frz>G.t?tinted(o,'#bfefff',.6):e.ig>0?tinted(o,'#ff7a30',.32):e.ch>0?tinted(o,'#5cc8ff',.38):o.c}
 
 // 投射物：朝右畫好，頭在右邊
 const PJ={};
@@ -82,13 +84,13 @@ function pj(el){let c=PJ[el];if(c)return c;const[k,x]=mk(96,48),m=ELC[el];PJ[el]
  const g=x.createLinearGradient(4,0,72,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.7,m+'88');g.addColorStop(1,m);x.fillStyle=g;
  x.beginPath();x.moveTo(4,0);x.quadraticCurveTo(50,-(el==='phys'?3:el==='light'?3:9),74,-(el==='phys'||el==='light'?3:9));x.lineTo(74,el==='phys'||el==='light'?3:9);x.quadraticCurveTo(50,el==='phys'||el==='light'?3:9,4,0);x.fill();
  const h=x.createRadialGradient(72,0,0,72,0,22);h.addColorStop(0,m);h.addColorStop(1,'rgba(0,0,0,0)');x.globalAlpha=.55;x.fillStyle=h;x.fillRect(48,-24,48,48);x.globalAlpha=1;x.lineJoin='round';
- if(el==='fire'){x.fillStyle=soft('#ffd27a');x.beginPath();x.moveTo(42,0);x.quadraticCurveTo(64,-12,82,-6);x.quadraticCurveTo(90,0,82,6);x.quadraticCurveTo(64,12,42,0);x.fill();x.fillStyle='#fffbe6';x.beginPath();x.arc(78,0,5,0,7);x.fill()}
- else if(el==='cold'){x.fillStyle='#d9f6ff';x.strokeStyle='#5cc8ff';x.lineWidth=2;x.beginPath();x.moveTo(92,0);x.lineTo(74,-8);x.lineTo(46,-3);x.lineTo(40,0);x.lineTo(46,3);x.lineTo(74,8);x.closePath();x.fill();x.stroke();x.strokeStyle='#fff';x.beginPath();x.moveTo(88,0);x.lineTo(50,0);x.stroke()}
- else if(el==='light'){for(const[w,c]of[[7,'#ffe06666'],[2.5,'#fffdf0']]){x.lineWidth=w;x.strokeStyle=c;x.beginPath();x.moveTo(20,2);x.lineTo(36,-7);x.lineTo(44,5);x.lineTo(60,-6);x.lineTo(68,4);x.lineTo(90,0);x.stroke()}}
- else if(el==='chaos'){x.strokeStyle='#e2b8ff';x.lineWidth=2.5;for(const s of[-1,1]){x.beginPath();x.moveTo(24,s*2);x.bezierCurveTo(40,s*14,52,-s*8,68,s*7);x.stroke()}x.fillStyle='#5a1c8c';x.beginPath();x.arc(74,0,9,0,7);x.fill();x.strokeStyle='#f0d8ff';x.stroke()}
- else{x.fillStyle='#ffffff';x.beginPath();x.moveTo(92,0);x.lineTo(70,-8);x.lineTo(76,0);x.lineTo(70,8);x.closePath();x.fill();x.fillRect(38,-1.2,38,2.4)}
+ if(el==='fire'){x.fillStyle=soft('#ffd27a');x.beginPath();x.moveTo(42,0);x.quadraticCurveTo(64,-12,82,-6);x.quadraticCurveTo(90,0,82,6);x.quadraticCurveTo(64,12,42,0);x.fill();x.fillStyle=soft('#fffbe6');x.beginPath();x.arc(78,0,5,0,7);x.fill()}
+ else if(el==='cold'){x.fillStyle=soft('#d9f6ff');x.strokeStyle=soft('#5cc8ff');x.lineWidth=2;x.beginPath();x.moveTo(92,0);x.lineTo(74,-8);x.lineTo(46,-3);x.lineTo(40,0);x.lineTo(46,3);x.lineTo(74,8);x.closePath();x.fill();x.stroke();x.strokeStyle=soft('#ffffff');x.beginPath();x.moveTo(88,0);x.lineTo(50,0);x.stroke()}
+ else if(el==='light'){for(const[w,c]of[[7,'#ffe06666'],[2.5,soft('#fffdf0')]]){x.lineWidth=w;x.strokeStyle=c;x.beginPath();x.moveTo(20,2);x.lineTo(36,-7);x.lineTo(44,5);x.lineTo(60,-6);x.lineTo(68,4);x.lineTo(90,0);x.stroke()}}
+ else if(el==='chaos'){x.strokeStyle=soft('#e2b8ff');x.lineWidth=2.5;for(const s of[-1,1]){x.beginPath();x.moveTo(24,s*2);x.bezierCurveTo(40,s*14,52,-s*8,68,s*7);x.stroke()}x.fillStyle='#5a1c8c';x.beginPath();x.arc(74,0,9,0,7);x.fill();x.strokeStyle=soft('#f0d8ff');x.stroke()}
+ else{x.fillStyle=soft('#ffffff');x.beginPath();x.moveTo(92,0);x.lineTo(70,-8);x.lineTo(76,0);x.lineTo(70,8);x.closePath();x.fill();x.fillRect(38,-1.2,38,2.4)}
  return k}
-const BLD=(()=>{let c;return()=>{if(c)return c;const[k,x]=mk(64,64);c=k;x.translate(32,32);x.fillStyle='#e9eefb';x.strokeStyle='#fff';x.lineWidth=2;for(let i=0;i<3;i++){x.rotate(TAU/3);x.beginPath();x.moveTo(0,-4);x.quadraticCurveTo(16,-24,28,-6);x.quadraticCurveTo(14,-10,4,4);x.closePath();x.fill();x.stroke()}return c}})();
+const BLD=(()=>{let c;return()=>{if(c)return c;const[k,x]=mk(64,64);c=k;x.translate(32,32);x.fillStyle=soft('#e9eefb');x.strokeStyle=soft('#ffffff');x.lineWidth=2;for(let i=0;i<3;i++){x.rotate(TAU/3);x.beginPath();x.moveTo(0,-4);x.quadraticCurveTo(16,-24,28,-6);x.quadraticCurveTo(14,-10,4,4);x.closePath();x.fill();x.stroke()}return c}})();
 const PZ={fireball:1.55,spear:1.6,icelance:1.3,barrage:.7,shadowknife:1.05,venom:.85};
 export function drawPj(cx,gl){for(const p of G.Pj){const el=elOf(p.sl),z=(PZ[p.sl.id]||1)*(p.sl.evo?1.3:1)*(1+Math.min(1.6,(p.sl.ef.psz||0)/10)),v=Math.hypot(p.vx,p.vy);
  // 天狼箭一次很多支，疊在一起會變成一片白，光暈與箭身都減弱
@@ -99,13 +101,13 @@ export function drawPj(cx,gl){for(const p of G.Pj){const el=elOf(p.sl),z=(PZ[p.s
  cx.restore()}}
 
 // 從天上掉下來的火雨與隕石：頭落在目標點
-export function drawFall(cx,d){const z=clamp(d.r/34,.9,3.2),w=60*z,h=26*z;cx.save();cx.translate(d.x+d.t*120,d.y-d.t*420);cx.rotate(Math.atan2(420,-120));cx.globalCompositeOperation='lighter';cx.globalAlpha=1;cx.drawImage(pj(elOf(d.sl)),-w*.78,-h/2,w,h);cx.restore()}
+export function drawFall(cx,d){const z=clamp(d.r/34,.9,3.2),w=60*z,h=26*z;cx.save();cx.translate(d.x+d.t*120,d.y-d.t*420);cx.rotate(Math.atan2(420,-120));cx.globalCompositeOperation=BLEND;cx.globalAlpha=1;cx.drawImage(pj(elOf(d.sl)),-w*.78,-h/2,w,h);cx.restore()}
 
 // ---------- 命中火花、碎片、光點 ----------
 function spark(cx,f,gl,sc){const k=f.t/f.l,a=1-k,r=f.r,c=ELC[f.el];gl(c,f.x,f.y,r*(1.1-k*.4),a*.75);cx.globalAlpha=a;cx.strokeStyle=c;cx.lineWidth=(f.el==='phys'?2.6:2)*(a+.3)/sc;cx.beginPath();
- if(f.el==='phys'){for(const o of[-.5,0,.5]){const b=f.a+o,x=Math.cos(b),y=Math.sin(b);cx.moveTo(f.x+x*r*k*.6,f.y+y*r*k*.6);cx.lineTo(f.x+x*r*(.5+k*1.1),f.y+y*r*(.5+k*1.1))}cx.strokeStyle='#fff'}
- else if(f.el==='cold'){for(let i=0;i<6;i++){const b=f.a+i*TAU/6,x=Math.cos(b),y=Math.sin(b);cx.moveTo(f.x+x*r*.2,f.y+y*r*.2);cx.lineTo(f.x+x*r*(.4+k*.6),f.y+y*r*(.4+k*.6))}cx.strokeStyle='#d9f6ff'}
- else if(f.el==='light'){for(let i=0;i<3;i++){const b=f.a+i*2.1+k;let x=f.x,y=f.y;cx.moveTo(x,y);for(let j=1;j<4;j++){x+=Math.cos(b+(R()-.5)*1.8)*r*.42;y+=Math.sin(b+(R()-.5)*1.8)*r*.42;cx.lineTo(x,y)}}cx.strokeStyle='#fff6c0'}
+ if(f.el==='phys'){for(const o of[-.5,0,.5]){const b=f.a+o,x=Math.cos(b),y=Math.sin(b);cx.moveTo(f.x+x*r*k*.6,f.y+y*r*k*.6);cx.lineTo(f.x+x*r*(.5+k*1.1),f.y+y*r*(.5+k*1.1))}cx.strokeStyle=soft('#ffffff')}
+ else if(f.el==='cold'){for(let i=0;i<6;i++){const b=f.a+i*TAU/6,x=Math.cos(b),y=Math.sin(b);cx.moveTo(f.x+x*r*.2,f.y+y*r*.2);cx.lineTo(f.x+x*r*(.4+k*.6),f.y+y*r*(.4+k*.6))}cx.strokeStyle=soft('#d9f6ff')}
+ else if(f.el==='light'){for(let i=0;i<3;i++){const b=f.a+i*2.1+k;let x=f.x,y=f.y;cx.moveTo(x,y);for(let j=1;j<4;j++){x+=Math.cos(b+(R()-.5)*1.8)*r*.42;y+=Math.sin(b+(R()-.5)*1.8)*r*.42;cx.lineTo(x,y)}}cx.strokeStyle=soft('#fff6c0')}
  else if(f.el==='chaos'){cx.arc(f.x,f.y,r*(1-k*.8),f.a+k*4,f.a+k*4+4.2)}
  else for(let i=0;i<5;i++){const b=f.a+(i-2)*.6,s=r*(.4+k*(.9+i%2*.4));cx.moveTo(f.x+Math.cos(b)*s,f.y+Math.sin(b)*s-k*7);cx.lineTo(f.x+Math.cos(b)*s*1.18,f.y+Math.sin(b)*s*1.18-k*9)}
  cx.stroke()}
@@ -114,9 +116,9 @@ export function drawBits(cx,rdt,gl,sc){
  // 碎片：不發光的實心小三角，才看得出是「碎開」
  cx.globalCompositeOperation='source-over';
  for(const p of G.Sh){p.t+=rdt;const d=Math.exp(-4*rdt);p.x+=p.vx*rdt;p.y+=p.vy*rdt;p.vx*=d;p.vy*=d;p.a+=p.va*rdt;const a=1-p.t/p.l;if(a<=0)continue;const s=p.s*(.5+.5*a);cx.globalAlpha=Math.min(1,a*1.6);cx.fillStyle=p.c;cx.beginPath();for(let i=0;i<3;i++){const b=p.a+i*2.1,z=s*(i?1:1.6);i?cx.lineTo(p.x+Math.cos(b)*z,p.y+Math.sin(b)*z):cx.moveTo(p.x+Math.cos(b)*z,p.y+Math.sin(b)*z)}cx.fill()}
- G.Sh=G.Sh.filter(p=>p.t<p.l);cx.globalCompositeOperation='lighter';
+ G.Sh=G.Sh.filter(p=>p.t<p.l);cx.globalCompositeOperation=BLEND;
  // 光點：停一下再吸向英雄
- G.So=G.So.filter(p=>{p.t+=rdt;if(p.t>.2){const k=1-Math.exp(-rdt*(p.t-.1)*14);p.x-=p.x*k;p.y-=p.y*k}if(p.x*p.x+p.y*p.y<200||p.t>2.5){G.sip=1;return false}gl(p.c,p.x,p.y,6,.95);gl('#ffffff',p.x,p.y,2.4,1);return true});
+ G.So=G.So.filter(p=>{p.t+=rdt;if(p.t>.2){const k=1-Math.exp(-rdt*(p.t-.1)*14);p.x-=p.x*k;p.y-=p.y*k}if(p.x*p.x+p.y*p.y<200||p.t>2.5){G.sip=1;return false}gl(soft(p.c),p.x,p.y,6,.8);gl(soft('#ffffff'),p.x,p.y,2.4,1);return true});
  G.sip=Math.max(0,(G.sip||0)-rdt*5);if(G.sip)gl('#9fd8ff',0,0,34,G.sip*.35)}
 // 地面焦痕：畫在怪的腳下
 export function drawScars(cx,rdt){for(const s of G.Sc){s.t+=rdt;cx.globalAlpha=.42*clamp((s.l-s.t)/1.2,0,1);cx.fillStyle=s.c;cx.beginPath();cx.ellipse(s.x,s.y,s.r,s.r*.9,0,0,TAU);cx.fill()}G.Sc=G.Sc.filter(s=>s.t<s.l);cx.globalAlpha=1}
@@ -125,16 +127,16 @@ export function drawScars(cx,rdt){for(const s of G.Sc){s.t+=rdt;cx.globalAlpha=.
 // 刀光：一道往前掃、尾端收細的弧
 function blade(cx,f,k,sc){const full=f.a0==null,span=full?5.6:f.a1-f.a0,e=1-(1-k)**3;if(f.sd==null)f.sd=R()*6.28;
  const s0=full?f.sd:f.a0,head=s0+span*e*(full?1.25:1),len=Math.min(head-s0,span*(full?.85:1)*(1-k*.5)),tail=head-len,a=1-k*k,N=18,r=f.r;
- for(const[th,c,o]of[[.34,f.c,.28],[.2,f.c,.6],[.07,'#ffffff',.95]]){cx.globalAlpha=a*o;cx.fillStyle=c;cx.beginPath();cx.arc(f.x,f.y,r,tail,head);
+ for(const[th,c,o]of[[.34,f.c,.28],[.2,f.c,.6],[.07,soft('#ffffff'),.8]]){cx.globalAlpha=a*o;cx.fillStyle=c;cx.beginPath();cx.arc(f.x,f.y,r,tail,head);
   for(let i=N;i>=0;i--){const u=i/N,b=tail+len*u,q=r*(1-th*u*Math.sqrt(Math.max(0,1-u*u*.96))*1.9*(1-k*.4));cx.lineTo(f.x+Math.cos(b)*q,f.y+Math.sin(b)*q)}cx.closePath();cx.fill()}}
 const RSTY={'#9fe8ff':'ice','#e6fbff':'ice','#ffd60a':'bolt','#c9a26b':'crack','#bf5af2':'hex','#7ee081':'hex'},HOT=new Set(['#ff9f0a','#ff453a','#ff6b3d','#ff7a45']);
 // 圓圈類：爆炸（f.f）有閃光、火球、焦痕；其他依顏色加冰刺、電弧、裂痕、符圈
 function ring(cx,f,k,a,gl,sc){const st=RSTY[f.o||f.c],hot=HOT.has(f.o||f.c),r=f.r*(f.f?.55+.45*Math.sqrt(k):.3+.7*Math.sqrt(k));
  if(!f.on){f.on=1;if(f.sd==null)f.sd=R()*6.28;if(f.f&&f.r>30){if(hot&&G.Sc.length<26*fxq())G.Sc.push({x:f.x,y:f.y,r:f.r*.55,c:'#120503',t:0,l:3});sfx('boom')}}
- if(f.f){gl(f.c,f.x,f.y,r*1.35,a*.85);if(k<.3){const w=1-k/.3;gl('#ffffff',f.x,f.y,f.r*.75,w)}if(hot&&f.r>30)for(let i=0;i<5;i++){const b=f.sd+i*1.257;gl(soft('#ffb45a'),f.x+Math.cos(b)*r*.55,f.y+Math.sin(b)*r*.55,f.r*.3*a,a*.7)}}
+ if(f.f){gl(f.c,f.x,f.y,r*1.35,a*.85);if(k<.3){const w=1-k/.3;gl(soft('#ffffff'),f.x,f.y,f.r*.6,w*.6)}if(hot&&f.r>30)for(let i=0;i<5;i++){const b=f.sd+i*1.257;gl(soft('#ffb45a'),f.x+Math.cos(b)*r*.55,f.y+Math.sin(b)*r*.55,f.r*.3*a,a*.7)}}
  else gl(f.c,f.x,f.y,r*1.25,a*.3);
  cx.globalAlpha=a;cx.strokeStyle=f.c;cx.lineWidth=(f.f?7*a+1.5:6*a+1.5)/sc;cx.beginPath();cx.arc(f.x,f.y,r,0,TAU);cx.stroke();
- if(!f.f||st==='ice'){cx.lineWidth=2/sc;cx.strokeStyle='#fff';cx.globalAlpha=a*.8;cx.beginPath();const n=st==='crack'?11:16;
+ if(!f.f||st==='ice'){cx.lineWidth=2/sc;cx.strokeStyle=soft('#ffffff');cx.globalAlpha=a*.7;cx.beginPath();const n=st==='crack'?11:16;
   if(st==='ice')for(let i=0;i<n;i++){const b=f.sd+i*TAU/n,o=r*(i%2?1.02:1.14),i0=r*.86,w=.07;cx.moveTo(f.x+Math.cos(b-w)*i0,f.y+Math.sin(b-w)*i0);cx.lineTo(f.x+Math.cos(b)*o,f.y+Math.sin(b)*o);cx.lineTo(f.x+Math.cos(b+w)*i0,f.y+Math.sin(b+w)*i0)}
   else if(st==='bolt')for(let i=0;i<=28;i++){const b=i*TAU/28,o=r*(1+(R()-.5)*.13);i?cx.lineTo(f.x+Math.cos(b)*o,f.y+Math.sin(b)*o):cx.moveTo(f.x+Math.cos(b)*o,f.y+Math.sin(b)*o)}
   else if(st==='crack')for(let i=0;i<n;i++){const b=f.sd+i*TAU/n;cx.moveTo(f.x+Math.cos(b)*r*.25,f.y+Math.sin(b)*r*.25);cx.lineTo(f.x+Math.cos(b+.1)*r*.6,f.y+Math.sin(b+.1)*r*.6);cx.lineTo(f.x+Math.cos(b-.04)*r*.95,f.y+Math.sin(b-.04)*r*.95)}
@@ -147,7 +149,7 @@ export function drawFx(cx,f,k,a,gl,sc){
  if(f.k==='wave'){const r=f.r*(1-(1-k)**3);cx.strokeStyle=f.c;cx.globalAlpha=a*.35;cx.lineWidth=26*a+1;cx.beginPath();cx.arc(f.x,f.y,r,0,TAU);cx.stroke();cx.globalAlpha=a;cx.lineWidth=3/sc;cx.beginPath();cx.arc(f.x,f.y,r,0,TAU);cx.stroke();return true}
  // 升級：兩圈光加一道往上的光柱
  if(f.k==='lvl'){for(const d of[0,.18]){const u=clamp((k-d)/(1-d),0,1),r=f.r*(1-(1-u)**3);cx.globalAlpha=(1-u)*.9;cx.lineWidth=(10*(1-u)+1.5)/sc;cx.beginPath();cx.arc(f.x,f.y,r,0,TAU);cx.stroke()}cx.save();cx.translate(f.x,f.y);cx.scale(.2,1);gl(f.c,0,-50,95,a*.8);cx.restore();gl(f.c,f.x,f.y,60,a*.7);return true}
- if(f.k==='beam'){const[[x0,y0],[x1,y1]]=f.pts;for(const[w,c,o]of[[22*a,f.c,.3],[9*a,f.c,.7],[3,'#ffffff',1]]){cx.globalAlpha=a*o;cx.strokeStyle=c;cx.lineWidth=(w+1)/sc;cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke()}gl(f.c,x1,y1,20,a);return true}
+ if(f.k==='beam'){const[[x0,y0],[x1,y1]]=f.pts;for(const[w,c,o]of[[22*a,f.c,.3],[9*a,f.c,.7],[3,soft('#ffffff'),1]]){cx.globalAlpha=a*o;cx.strokeStyle=c;cx.lineWidth=(w+1)/sc;cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke()}gl(f.c,x1,y1,20,a);return true}
  if(f.k==='chn'){const[[x0,y0],[x1,y1]]=f.pts,L=Math.hypot(x1-x0,y1-y0)*(1-k*.6),b=Math.atan2(y1-y0,x1-x0),X=x0+Math.cos(b)*L,Y=y0+Math.sin(b)*L;cx.globalAlpha=Math.min(1,a*1.5);cx.strokeStyle=f.c;cx.lineWidth=4/sc;cx.setLineDash([7,4]);cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(X,Y);cx.stroke();cx.setLineDash([]);cx.lineWidth=3/sc;cx.beginPath();cx.arc(X,Y,8,b-2.2,b+1.2);cx.stroke();gl('#ffffff',X,Y,12,a*.7);return true}
  return false}
 // 地上的火舌與毒泡
@@ -174,7 +176,7 @@ export function drawLight(cx,gl){const n=G.slots.filter(s=>s.evo).length;cx.glob
 
 // ---------- 畫面層：亮場、連殺、字卡 ----------
 export function drawTop(cx,w,h,rdt){const g=G;
- if(g.lit>0){g.lit-=rdt*3.2;if(opt('fx')){cx.globalAlpha=clamp(g.lit,0,1)*.28;cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.globalAlpha=1}}
+ if(g.lit>0){g.lit-=rdt*3.2;if(opt('fx')){cx.globalAlpha=clamp(g.lit,0,1)*.14;cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.globalAlpha=1}}
  cx.textAlign='center';cx.lineJoin='round';
  // 連殺數：10 以上才出現，擊殺時跳一下
  g.cmP=Math.max(0,(g.cmP||0)-rdt*7);const left=2-(g.t-(g.cmT??-9));
