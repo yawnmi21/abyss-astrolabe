@@ -354,3 +354,7 @@ button.ire::after{content:'';position:absolute;inset:0}
 .stx dl{display:grid;grid-template-columns:1fr auto;gap:5px 14px;margin:0;padding:2px 14px 10px;font-size:13px;line-height:1.5}
 .stx dt{color:#e5e5ea}.stx dd{margin:0;text-align:right;color:#fff;font-variant-numeric:tabular-nums}.stx dd span{color:var(--rr);white-space:nowrap}
 .stx dl.cn{grid-template-columns:auto minmax(0,1fr)}
+.mki .btn{margin-left:auto;height:36px;padding:0 14px;font-size:13px;flex:none}
+.ov.swap{flex-direction:column;align-items:stretch;padding:0;background:radial-gradient(ellipse at 50% 0%,#141023,#000 65%);backdrop-filter:none}.ov.swap .scroll{flex:1;width:100%;height:auto;min-height:0;padding-bottom:12px}
+.swn{margin:4px 2px 12px}.swg{max-height:270px;overflow-y:auto;margin-top:10px;overscroll-behavior:contain}.swg .cd{font:inherit;color:inherit}.gb button.bad{border-color:#ff453a;color:#ff8a80}.li small.badt{color:#ff8a80;margin-top:6px}
+.rpl{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(44,44,52,.55)}.rpl>b{display:flex;align-items:center;gap:8px;font-size:14px}#skoffer .mvb small{display:block;margin-top:2px;font-size:12px;color:var(--t2);line-height:1.45}#skoffer .mvb .fxl{color:#e5e5ea;font-size:13px}#skoffer .mvb u{text-decoration:none;margin-right:10px}#skoffer .mvb u.on{color:#ffd60a}#skoffer p.sub{margin:-4px 0 10px;color:#e5e5ea}

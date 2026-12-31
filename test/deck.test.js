@@ -1,9 +1,10 @@
 // 星譜（技能牌組）、星譜等級、三選一、天賦路線加權
 import { describe, it, expect, beforeEach } from 'vitest';
-import { SK, SKK, SU, SUK, DECK_MAX, GEM_LV, SELL, SLOT_LV, deckLv, deckMul, supTags } from '../src/skills.js';
+import { SK, SKK, SU, SUK, DECK_MAX, GEM_LV, SELL, SLOT_LV, deckLv, deckMul, fits, supTags } from '../src/skills.js';
 import { deck, deckAdd, deckFull, deckPool, decks, isSig, unl } from '../src/save.js';
 import { advice } from '../src/ui/run.js';
-import { banSk, endRun, hooks, levelUp, makeCards, offerGem, pickMod, pickSk, rerollSk, sellSk, startRun, supSlot, tagW, takeCard, waiting } from '../src/game.js';
+import { banSk, endRun, flushOffers, hooks, levelUp, makeCards, offerGem, pickMod, pickSk, rerollSk, resoAfter, sellSk, sockets, startRun, supSlot, swTo, tagW, takeCard, waiting } from '../src/game.js';
+import { copies, resoN } from '../src/reso.js';
 hooks.showOv = () => {};
 const ALL = SKK.filter(k => !SK[k].ab);
 beforeEach(() => { S.hero = 'ash'; S.decks = {}; S.dk = {}; S.unl = [...ALL, ...SUK]; S.meta = {}; S.routes = {}; G = null; });
@@ -39,7 +40,7 @@ describe('星譜（技能牌組）', () => {
     expect(seen).toEqual([5, 10, 15, 20, 25, 30]); expect(G.slotN).toBe(6); expect(waiting()).toBe(false);
     delete hooks.drawSk;
   });
-  it('重抽 2 次免費，之後花星屑；封掉的不再出現', () => {
+  it('重抽 2 次免費，之後花星屑；排除的不再出現', () => {
     hooks.drawSk = () => {}; startRun(1, 0); offerGem('boss');
     rerollSk(); rerollSk(); expect(G.rr).toBe(2); rerollSk(); expect(G.rr).toBe(2);
     G.xs = 35; rerollSk(); expect(G.xs).toBe(25); rerollSk(); expect(G.xs).toBe(5);
@@ -56,6 +57,17 @@ describe('星譜（技能牌組）', () => {
     S.unl = S.unl.filter(k => k !== 'whirl'); let seen = 0; for (let i = 0; i < 2000; i++) if (makeCards('boss').some(c => c.id === 'whirl')) seen++;
     expect(seen).toBeGreaterThan(0); takeCard({ k: 'sk', id: 'whirl' }); expect(unl('whirl')).toBe(true); expect(ids()).toBe(b);
     delete hooks.drawSk; S.mc = {};
+  });
+  it('輔助孔全滿才給可替換的輔助：換掉指定那顆、從 1 星開始；自動選擇不替換', () => {
+    S.hero = 'lamp'; hooks.drawSk = () => {}; startRun(1, 0); G.slotN = 2; takeCard({ k: 'sk', id: 'rain' });
+    for (let i = 0; i < 50; i++) expect(makeCards('lv').some(c => c.rp)).toBe(false);
+    for (let n = 0; n < 40 && G.slots.some(s => s.sup.length < sockets(s)); n++) { const s = G.slots.find(s => s.sup.length < sockets(s)); s.sup.push(SUK.find(u => fits(u, s.id) && !['lone', 'steady'].includes(u) && !G.slots.some(x => x.sup.includes(u)))); }
+    let c; for (let i = 0; i < 50; i++) { const o = makeCards(i % 2 ? 'boss' : 'lv'), r = o.filter(x => x.rp); expect(r.length).toBe(1); expect(o.length).toBeLessThanOrEqual(4); c = r[0]; }
+    for (const x of ['ship', 'box']) expect(makeCards(x).some(k => k.rp)).toBe(false);
+    const l = swTo(c.id), t = l[l.length - 1], n = t[0].sup.length, at = t[0].sup.indexOf(t[1]); t[0].cp = { [t[1]]: 4 }; G.sko = { o: [c], src: 'lv' }; const want = resoAfter({ ...c, to: t }); pickSk(0, t);
+    expect(t[0].sup[at]).toBe(c.id); expect(t[0].sup.length).toBe(n); expect(copies(t[0], c.id)).toBe(1); expect(t[0].cp[t[1]]).toBeUndefined(); expect(resoN(G.slots)).toEqual(want);
+    const b = JSON.stringify(G.slots.map(s => s.sup)); G.sko = { o: makeCards('lv').filter(x => x.rp), src: 'lv' }; flushOffers(); expect(JSON.stringify(G.slots.map(s => s.sup))).toBe(b);
+    delete hooks.drawSk;
   });
   it('可以換成星屑；沒有寶石可選時也給星屑', () => {
     hooks.drawSk = () => {}; startRun(1, 0); offerGem('lv'); const n = G.slots.length; sellSk(); expect([G.xs, G.sko, G.slots.length, waiting()]).toEqual([SELL, null, n, false]);

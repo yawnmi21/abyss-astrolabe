@@ -29,7 +29,7 @@ export function movesOf(act,fin){
  const l=[o[0],o[1+G.L%2]];if(!G.m){const rest=OWN.slice(1).flat().filter(x=>!l.includes(x));for(let n=Math.min(3,Math.floor(G.L/10));n--;)l.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0])}
  return l}
 export const stagger=(e,s)=>{e.wkT=G.t+s;e.cs=0;e.dsh=null;e.shl=0;if(e.cur){e.cur=0;e.bt=gap(e)}G.Tl=G.Tl.filter(z=>z.e!==e)};
-const fx=(k,x,y,r,c,l)=>{if(!G.silent)G.Fx.push({k,x,y,r,c,t:0,l,f:1})};
+const fx=(k,x,y,r,c,l)=>{if(!G.silent)G.Fx.push({k,x,y,r,c,t:0,l,f:1,en:1})};
 const inZ=(z,x,y,p)=>{if(z.k==='o'){const d=Math.hypot(x-z.x,y-z.y);return d>z.r-p&&d<z.r2+p}if(z.k==='c')return(x-z.x)**2+(y-z.y)**2<(z.r+p)**2;const q=z.dx*z.dx+z.dy*z.dy,s=Math.max(0,Math.min(1,((x-z.x)*z.dx+(y-z.y)*z.dy)/q));return(x-z.x-z.dx*s)**2+(y-z.y-z.dy*s)**2<(z.r+p)**2};
 // 英雄要往哪閃：[x, y] 單位向量乘上急迫程度；不在範圍裡回傳 null
 export function dodge(z){
@@ -94,7 +94,7 @@ export function stepTl(dt){
   if((z.t-=dt)>0)continue;
   if(z.fake)continue;if(inZ(z,0,0,6)){v+=z.dmg;if(z.e.k===1)g.tlE+=z.dmg}if(z.lu)z.lu.hp=0;
   if(z.mud)g.Hz.push({x:z.x,y:z.y,r:z.r*0.8,t:4,dmg:0,mud:1});
-  if(z.k==='c'){fx('ring',z.x,z.y,z.r,z.bolt?'#ffd60a':'#ff2d55',0.35);if(z.bolt&&!g.silent)g.Fx.push({k:'line',pts:[[z.x+20,z.y-300],[z.x-10,z.y-120],[z.x,z.y]],c:'#ffd60a',t:0,l:0.25})}
+  if(z.k==='c'){fx('ring',z.x,z.y,z.r,z.bolt?'#ffd60a':'#ff2d55',0.35);if(z.bolt&&!g.silent)g.Fx.push({k:'line',pts:[[z.x+20,z.y-300],[z.x-10,z.y-120],[z.x,z.y]],c:'#ffd60a',t:0,l:0.25,en:1})}
   if(!g.silent)g.shake=Math.max(g.shake,6)}
  const won=g.Tl.filter(z=>z.won);g.Tl=g.Tl.filter(z=>z.t>0);for(const z of won)stagger(z.e,3);
  return v}

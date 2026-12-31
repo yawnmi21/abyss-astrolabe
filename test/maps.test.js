@@ -25,17 +25,19 @@ describe('地圖與光譜', () => {
     expect(spawn('fast').hp / n0).toBeCloseTo(Math.sqrt(MAPS[3].hk), 1);
     G = null;
   });
-  it('一格一格解鎖：地圖全帳號共用、光譜每位英雄各自爬', () => {
+  it('一格一格解鎖：地圖與光譜全帳號共用', () => {
     S.mc = {}; S.fc = {}; S.story = []; S.sq = []; G = null;
     const clear = (h, m, t) => { S.hero = h; startRun(m, t); G.silent = true; mapClear(); };
-    expect(cellOpen('ash', 1, 0)).toBe(true); expect(cellOpen('ash', 2, 0)).toBe(false); expect(cellOpen('ash', 1, 1)).toBe(false);
+    expect(cellOpen(1, 0)).toBe(true); expect(cellOpen(2, 0)).toBe(false); expect(cellOpen(1, 1)).toBe(false);
     clear('ash', 1, 0);
     expect(LAST.win.open).toEqual(['暮光帶', '透光帶 · Y 幽燼']); expect(S.sq).toEqual(['m1', 't1']);
-    expect(cellOpen('twin', 2, 0)).toBe(true); expect(cellOpen('twin', 1, 1)).toBe(false); // 地圖共用、光譜不共用
-    expect(cellOpen('ash', 2, 1)).toBe(false); clear('ash', 2, 0); expect(cellOpen('ash', 2, 1)).toBe(false);
-    clear('ash', 1, 1); expect(cellOpen('ash', 2, 1)).toBe(true); expect(cellOpen('ash', 1, 2)).toBe(true);
+    expect(cellOpen(2, 0)).toBe(true); expect(cellOpen(1, 1)).toBe(true); expect(mc('twin')[1]).toBe(-1);
+    expect(cellOpen(2, 1)).toBe(false); clear('ash', 2, 0); expect(cellOpen(2, 1)).toBe(false);
+    clear('ash', 1, 1); expect(cellOpen(2, 1)).toBe(true); expect(cellOpen(1, 2)).toBe(true);
     expect(LAST.win.got).toEqual([SU.split.nm]);
-    clear('twin', 3, 0); expect(mc('twin')[3]).toBe(0); expect(LAST.win.got).toEqual([SK.rain.nm]); G = null;
+    clear('twin', 3, 0); expect(mc('twin')[3]).toBe(0); expect(LAST.win.got).toEqual([SK.rain.nm]);
+    // 新英雄直接打通較高光譜：同一張圖以下都算通過，別張圖不算
+    clear('twin', 1, 2); expect(mc('twin').slice(1, 4)).toEqual([2, -1, 0]); expect(mc('ash')[1]).toBe(1); G = null;
   });
   it('沒有局外升級，三位英雄至少兩位能通關透光帶（約 5 分鐘）；中度升級能通關前三張地圖', () => {
     const rs = ['ash', 'twin', 'blood'].map(h => sim(h, 900, { map: 1 })), w = rs.filter(r => r.win);

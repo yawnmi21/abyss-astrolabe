@@ -317,7 +317,7 @@ export function spawn(kind,x,y){
  if(e.k===2){e.hp*=bossHp();e.dmg*=1.4}
  if(!e.k&&T>=6&&R()<0.15)addAf(e,AFX[[0,1,3][Math.floor(R()*3)]]);
  if(T>=9){e.shd=e.mshd=e.hp*0.35}
- e.mhp=e.hp;clampE(g,e,e.r);g.E.push(e);if(e.k&&!g.silent){g.Fx.push({k:'portal',x:e.x,y:e.y,r:e.k===2?90:45,c:e.k===2?'#ff2d55':'#d4a514',t:0,l:0.9,f:1});if(e.k===2)g.shake=Math.max(g.shake,10)}return e;
+ e.mhp=e.hp;clampE(g,e,e.r);g.E.push(e);if(e.k&&!g.silent){g.Fx.push({k:'portal',x:e.x,y:e.y,r:e.k===2?90:45,c:e.k===2?'#ff2d55':'#d4a514',t:0,l:0.9,f:1,en:1});if(e.k===2)g.shake=Math.max(g.shake,10)}return e;
 }
 function addAf(e,a,second){if(!second)e.af=a;if(a==='疾速')e.spd*=1.5;if(a==='護盾')e.dr=0.5;if(a==='再生')e.reg=0.03}
 export const GS=48;export const grid=new Map();
@@ -493,6 +493,9 @@ export const supTo=id=>{const s=G.slots.filter(s=>s.sup.includes(id)&&copies(s,i
 // 寶石盤：把輔助移到另一個插得下的主技能，星數跟著走
 export const moveTo=(from,id)=>G.slots.filter(s=>s!==from&&!s.sup.includes(id)&&s.sup.length<sockets(s)&&fits(id,s.id)&&!clash(id,s.sup));
 export function moveSup(from,id,to){if(!from.sup.includes(id)||!moveTo(from,id).includes(to))return false;from.sup=from.sup.filter(u=>u!==id);to.sup.push(id);const n=copies(from,id);if(from.cp)delete from.cp[id];(to.cp||(to.cp={}))[id]=n;recalc();return true}
+// 孔全滿時的替換：可以換掉哪些 [主技能, 原本的輔助]；換上的從 1 星開始
+export const swTo=id=>G.slots.flatMap(s=>s.sup.includes(id)||!fits(id,s.id)?[]:s.sup.filter(u=>!clash(id,s.sup.filter(x=>x!==u))).map(u=>[s,u]));
+const rpAt=c=>{const l=swTo(c.id);return c.to&&l.find(([s,u])=>s===c.to[0]&&u===c.to[1])||l[0]};
 const addCopy=(s,id)=>{(s.cp||(s.cp={}))[id]=Math.min(COPY,copies(s,id)+1)};
 // 主技能拿得了：有空槽，或已裝備還沒滿級。槽滿後不給新的主技能，不會換掉原本的
 const skOk=id=>{const s=G.slots.find(s=>s.id===id);return s?s.lv<40:G.slots.length<G.slotN};
@@ -512,11 +515,14 @@ export function makeCards(src){
  if(src==='boss'){const e=evoReady()[0],w=evoWant(freeHole).find(s=>!G.ban.has(EVO[s.id].su));if(e)out.push({k:'ev',id:e.id});else if(w)out.push({k:'su',id:EVO[w.id].su})}
  if(need)main();
  while(out.length<n){const x=R();if(!boss&&x<0.3&&up())continue;if(R()<(need?0.5:0.15)&&main())continue;if(sup()||main()||up())continue;break}
+ // 輔助孔全滿：多給一張可替換的輔助，最多 4 張
+ if((src==='lv'||src==='boss')&&!G.slots.some(freeHole)){const p=SUK.filter(id=>unl(id)&&ok(id)&&!has('su',id)&&!supTo(id)&&swTo(id).length);if(p.length){if(out.length>3)out.pop();out.push({k:'su',id:rollW(p,boss),rp:1})}}
  // 稀有的都拿完時，匣子改給首領的寶石
  return box&&!out.length?makeCards('boss'):out;
 }
 // 拿了這張卡之後的共鳴顆數（升星、升級、只解鎖不增加顆數）
-export const resoAfter=c=>{if(c.k==='up'||c.k==='ev'||c.k==='su'&&supTo(c.id)?.up||c.k==='sk'&&(G.slots.some(s=>s.id===c.id)||!skOk(c.id)))return resoN(G.slots);
+export const resoAfter=c=>{if(c.rp){const t=rpAt(c);return resoN(t?G.slots.map(s=>s===t[0]?{...s,sup:s.sup.map(u=>u===t[1]?c.id:u)}:s):G.slots)}
+ if(c.k==='up'||c.k==='ev'||c.k==='su'&&supTo(c.id)?.up||c.k==='sk'&&(G.slots.some(s=>s.id===c.id)||!skOk(c.id)))return resoN(G.slots);
  return resoN(G.slots,c.id)};
 const resoUp=c=>{const a=resoN(G.slots);return resoAfter(c).reduce((n,x,i)=>n+resoLv(x)-resoLv(a[i]),0)};
 // 自動選擇：偏好 → 補空槽 → 稀有度與天賦標籤；有生存代價的輔助要設成偏好才拿
@@ -530,7 +536,8 @@ export function takeCard(c){
  if(c.k!=='up'){G.gem++;if(S.hero==='lamp')G.xs+=P.lamp_xs}
  const sk=SK[c.id],have=G.slots.find(s=>s.id===c.id);
  if(c.k!=='up'&&!unl(c.id))unlock(c.id,(sk||SU[c.id]).nm);
- if(c.k==='su'){const t=supTo(c.id);if(t&&t.up){addCopy(t.s,c.id);tick(`${SU[c.id].nm} ${'★'.repeat(starOf(t.s,c.id))}`,'#ffd60a')}else if(t){t.s.sup.push(c.id);tick(`${SU[c.id].nm} → ${SK[t.s.id].nm}`,'#bf5af2')}}
+ if(c.rp){const t=rpAt(c);if(t){const[s,u]=t;s.sup[s.sup.indexOf(u)]=c.id;if(s.cp){delete s.cp[u];delete s.cp[c.id]}tick(`${SU[u].nm} → ${SU[c.id].nm}`,'#bf5af2')}}
+ else if(c.k==='su'){const t=supTo(c.id);if(t&&t.up){addCopy(t.s,c.id);tick(`${SU[c.id].nm} ${'★'.repeat(starOf(t.s,c.id))}`,'#ffd60a')}else if(t){t.s.sup.push(c.id);tick(`${SU[c.id].nm} → ${SK[t.s.id].nm}`,'#bf5af2')}}
  else if(have){const v=c.k==='up'?2:3;have.lv=Math.min(40,have.lv+v);tick(`${sk.nm} 等級 +${v}`,'#5ac8fa')}
  else if(G.slots.length<G.slotN){G.slots.push(newSlot(c.id));toast(sk.nm,'#ff9f0a')}
  if(c.k==='su'&&P.lamp_star&&R()*100<P.lamp_star){const s=G.slots.find(s=>s.sup.includes(c.id)&&copies(s,c.id)<COPY);if(s){const n=copies(s,c.id)<2?2:COPY;(s.cp||(s.cp={}))[c.id]=n;tick(`${SU[c.id].nm} ${'★'.repeat(starOf(s,c.id))}`,'#ffd60a')}}
@@ -539,7 +546,8 @@ export function takeCard(c){
 // 沒有寶石可選或不想選時，換成星屑
 const sell=()=>{G.xs+=SELL;tick(`星屑 +${SELL}`,'#ffd60a')};
 export function sellSk(){if(!G.sko)return;G.sko=null;sell();nextOffer()}
-const autoCard=src=>{const c=makeCards(src);if(c.length)takeCard(bestCard(c));else sell()};
+// 自動選擇不替換已插好的輔助
+const autoTake=l=>{const c=l.filter(x=>!x.rp);if(c.length)takeCard(bestCard(c));else sell()},autoCard=src=>autoTake(makeCards(src));
 export function offerGem(src){if(G.defer){G.oq.push(src);return}if(handsOff()){autoCard(src);return}G.oq.push(src);nextOffer()}
 // ---- 歸墟標記：每英雄每個標記存一份整局的狀態；時間、擊殺、獎勵不存，避免重複領 ----
 const KEEP=['lv','xp','slotN','gem','xs','rr','alt','kw','mg','lord','bst','emb','ekill','pn2','mods','mv','rw','shB','box'];
@@ -563,14 +571,14 @@ export function resumeRun(quit){const r=S.run;if(!r)return;S.hero=r.h;
  if(quit){G.quit=1;endRun();return}
  G.oq=r.oq;S.run=r;save();nextOffer();if(r.of){G.offer=r.of;if(handsOff())pickMod(false);else drawOffer()}}
 export function nextOffer(){while(!G.sko&&!G.enc&&G.oq.length){const src=G.oq.shift(),o=makeCards(src);if(o.length)G.sko={o,src};else sell()}if(hooks.drawSk)hooks.drawSk();drawOffer()}
-export function pickSk(i){const s=G.sko;if(!s||!s.o[i])return;G.sko=null;sfx('pick');takeCard(s.o[i]);nextOffer()}
-// 重抽：每局免費 2 次，之後花星屑；封掉：這局不再出現，換一張新的
+export function pickSk(i,to){const s=G.sko;if(!s||!s.o[i])return;G.sko=null;sfx('pick');takeCard(to?{...s.o[i],to}:s.o[i]);nextOffer()}
+// 重抽：每局免費 2 次，之後花星屑；排除：這局不再出現，換一張新的
 export const freeRR=()=>FREE_RR+P.free_rr;
 export const rrCost=()=>G.rr<freeRR()?0:RR_COST[Math.min(G.rr-freeRR(),RR_COST.length-1)];
 export function rerollSk(){const s=G.sko,c=rrCost();if(!s||G.p_norr||G.xs<c)return;G.xs-=c;G.rr++;s.o=makeCards(s.src);hooks.drawSk()}
 export function banSk(i){const s=G.sko,c=s&&s.o[i];if(!c||c.k==='up'||c.k==='ev'||G.xs<BAN)return;G.xs-=BAN;G.ban.add(c.id);const cur=new Set(s.o.map(o=>o.k+o.id)),n=makeCards(s.src).find(o=>!cur.has(o.k+o.id));if(n)s.o[i]=n;else s.o.splice(i,1);if(!s.o.length){G.sko=null;nextOffer()}else hooks.drawSk()}
 // 把等著選的寶石一次自動選完；開了自動選擇時連詞綴一起
-export function flushOffers(){if(!G||G.dead)return;if(G.sko){const c=G.sko.o;G.sko=null;takeCard(bestCard(c))}while(G.oq.length)autoCard(G.oq.shift());if(G.offer&&handsOff())pickMod(false);else drawOffer();if(hooks.drawSk)hooks.drawSk()}
+export function flushOffers(){if(!G||G.dead)return;if(G.sko){const c=G.sko.o;G.sko=null;autoTake(c)}while(G.oq.length)autoCard(G.oq.shift());if(G.offer&&handsOff())pickMod(false);else drawOffer();if(hooks.drawSk)hooks.drawSk()}
 
 // 推薦路線：從起點貪婪挑分數最低（最划算）的節點，回傳依序要點的節點
 // 節點價值：對這位英雄有用的數值越多越好（本命技能的標籤、通用傷害、防禦）；點完一座星座也加分
@@ -847,7 +855,7 @@ export function step(dt){if(G.mkW){G.mkW=0;saveMark()}if(G.rnW){G.rnW=0;saveRun(
   if(P.ks_thorn&&d<=stop+2){dotHit(e,g.mhp*0.4*dt*(1+P.dmg/100),'_th');e.fl=.05;if(e.hp<=0){kill(e,null);continue}}
   if(e.ty==='rng'&&d<230&&(e.fcd-=dt)<=0){e.fcd=2.5;const bs=g.T>=7?240:170;g.Bo.push({x:e.x,y:e.y,vx:-e.x/d*bs,vy:-e.y/d*bs,dmg:e.dmg*0.84})}
   // 自爆怪貼身後點燃 0.5 秒引信，原地爆炸；英雄走開就能躲掉
-  if(e.fz!=null){if((e.fz-=dt)<=0){if(d<e.r+44){const v=e.dmg*3;dmgIn+=v;hb('bomb',v)}e.hp=0;g.shake=Math.max(g.shake,8);g.Fx.push({k:'ring',x:e.x,y:e.y,r:44,c:'#ff9f0a',t:0,l:0.3,f:1});burst(e.x,e.y,'#ff9f0a',8)}continue}
+  if(e.fz!=null){if((e.fz-=dt)<=0){if(d<e.r+44){const v=e.dmg*3;dmgIn+=v;hb('bomb',v)}e.hp=0;g.shake=Math.max(g.shake,8);g.Fx.push({k:'ring',x:e.x,y:e.y,r:44,c:'#ff9f0a',t:0,l:0.3,f:1,en:1});burst(e.x,e.y,'#ff9f0a',8)}continue}
   if(d>stop){const v=e.spd*es*(e.ch>0?0.7:1)*(P.mu_weak&&e.cuT>g.t?0.6:1)*(P.ps_slow&&e.psT>g.t?1-Math.min(0.4,P.ps_slow*e.psN/100):1)*(e.ty==='rng'&&d<230?0.6:1)*dt;const mv=Math.min(v,d-stop);e.x-=e.x/d*mv;e.y-=e.y/d*mv}
   else if(e.ty==='bomb')e.fz=0.5;
   else{const v=e.dmg*dt*(e.cuT>g.t?0.8:1);dmgIn+=v;hb(e.k===2?'boss':'contact',v)}
@@ -982,7 +990,7 @@ export const regenEff=()=>3*(1-Math.exp(-P.regen/3));
 export const CAUSE={contact:'被怪物包圍',ranged:'被遠程怪擊倒',bomb:'被自爆怪炸死',boss:'被首領擊倒',elite:'被精英擊倒',fire:'被火池燒死'};
 // 最終首領：血量掉到 2/3、1/3 時換招（彈幕環 → 彈幕加召喚 → 旋轉彈幕）
 function finBoss(e,dt){const g=G,ph=e.hp>e.mhp*0.66?0:e.hp>e.mhp*0.33?1:2;
- if(ph!==e.ph){if(e.ph!=null){toast('首領變換型態','#ff453a',1);stagger(e,2);g.shake=Math.max(g.shake,12);g.Fx.push({k:'portal',x:e.x,y:e.y,r:120,c:'#ff2d55',t:0,l:1,f:1})}e.ph=ph}
+ if(ph!==e.ph){if(e.ph!=null){toast('首領變換型態','#ff453a',1);stagger(e,2);g.shake=Math.max(g.shake,12);g.Fx.push({k:'portal',x:e.x,y:e.y,r:120,c:'#ff2d55',t:0,l:1,f:1,en:1})}e.ph=ph}
  // 出招時彈幕先停，不讓兩邊疊在一起
  if(e.cur||(e.fa=(e.fa||1)-dt)>0)return;
  const shot=(a,s)=>g.Bo.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,dmg:e.dmg*0.42});
@@ -993,9 +1001,9 @@ function finBoss(e,dt){const g=G,ph=e.hp>e.mhp*0.66?0:e.hp>e.mhp*0.33?1:2;
 // 打完地圖最後一層的首領：記錄通關、領首通獎勵（這張地圖到目前光譜為止沒領過的都補領），然後結算
 export function mapClear(){
  const g=G,h=S.hero,c=mc(h),m=g.m,t=g.T;
- const was=[[m+1,t],[m,t+1]].filter(([a,b])=>a<=MAPN&&b<=TMAX&&!cellOpen(h,a,b)),nh=mapDone(m)?[]:Object.keys(HE).filter(k=>HE[k].un&&HE[k].un[0]===m&&!hown(k));c[m]=Math.max(c[m],t);
+ const was=[[m+1,t],[m,t+1]].filter(([a,b])=>a<=MAPN&&b<=TMAX&&!cellOpen(a,b)),nh=mapDone(m)?[]:Object.keys(HE).filter(k=>HE[k].un&&HE[k].un[0]===m&&!hown(k));c[m]=Math.max(c[m],t);
  const got=[];for(let k=0;k<=t;k++){const r=claim(m,k);if(r)got.push(r)}
- const open=was.filter(([a,b])=>cellOpen(h,a,b)).map(([a,b])=>b===t?MAPS[a].nm:`${MAPS[a].nm} · ${tierName(b)}`);
+ const open=was.filter(([a,b])=>cellOpen(a,b)).map(([a,b])=>b===t?MAPS[a].nm:`${MAPS[a].nm} · ${tierName(b)}`);
  if(t===0)storyAdd('m'+m);if(m===MAPN&&t===0)storyAdd('ab');if(m===1&&t<TMAX)storyAdd('t'+(t+1));if(m===MAPN&&t===TMAX)storyAdd('end');
  g.shards+=Math.round(30*m*(1+0.2*t));g.gmat+=Math.round(2*m*(1+0.3*t));g.win={got,open,nh};
  tick('通關','#ffd60a');endRun();

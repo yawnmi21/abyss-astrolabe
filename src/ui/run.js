@@ -1,21 +1,22 @@
 'use strict';
 import '../state.js';
-import { ENC, LAMP, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, embCap, flushOffers, freeRR, hooks, lampN, leaveEnc, mareCap, mareN, markCap, marks, openBox, onlyUnl, phLen, pickSk, rerollSk, resoAfter, resumeRun, rrCost, setArena, sockets, starable, startRun, supTo, supTxt, sellSk, toast, tr, vowN, xpNeed, zone } from '../game.js';
+import { ENC, LAMP, LAYER, PRICE, TD, TH, autoOK, banSk, bleed, buyGem, embCap, flushOffers, freeRR, hooks, lampN, leaveEnc, mareCap, mareN, markCap, marks, openBox, onlyUnl, phLen, pickSk, rerollSk, resoAfter, resumeRun, rrCost, setArena, sockets, starable, startRun, supTo, supTxt, swTo, sellSk, toast, tr, vowN, xpNeed, zone } from '../game.js';
 import { deckAdd, deckSlot, fav, hlv, opt, save, spdList, unl } from '../save.js';
 import { BAN, HE, PACT, PACT_MAX, SELL, SK, SU, SUK } from '../skills.js';
 import { abMax } from '../tree.js';
-import { MAPN, MAPS, MARK, TIERS, TMAX, abMarks, abPick, abyssOpen, cellOpen, cellReward, claimed, mapOpen, mc, rewardText, tierName } from '../maps.js';
+import { MAPN, MAPS, MARK, TIERS, TMAX, abMarks, abPick, abyssOpen, cellOpen, cellReward, claimed, mapOpen, mc, mcAll, rewardText, tierName } from '../maps.js';
 import { STORY, storySeen } from '../story.js';
 import { RESO, copies, resoLv, resoN, starOf } from '../reso.js';
 import { drawDrag } from './drag.js';
-import { $, artImg, artURL, fmt, ico, mmss } from '../util.js';
+import { $, artImg, artURL, ask, fmt, ico, mmss } from '../util.js';
 import { TAGN, flv, fx, num, plus } from '../text.js';
+import { bindSwap, swapHtml } from './swap.js';
 import { nextSteps } from '../next.js';
 import { stage, stageN, FEATS, claimFeats, seen } from '../feats.js';
 import { BMV, MVN, OWN } from '../boss.js';
 import { reportHtml } from './skill.js';
 import { EVO, evoWant, skn } from '../evo.js';
-import { ELC, afterBoss, drawBg, drawBits, drawFall, drawFx, drawGround, drawLight, drawPj, drawScars, drawTop, enemyImg, tune } from './fx.js';
+import { ELC, soft, afterBoss, drawBg, drawBits, drawFall, drawFx, drawGround, drawLight, drawPj, drawScars, drawTop, enemyImg, tune } from './fx.js';
 const MNR={golem:11,fireelem:8,wolves:6.5,wisp:4,spi:3.5};
 
 // ================= 戰鬥畫面 =================
@@ -93,14 +94,14 @@ export function drawRun(rdt){
  cx.restore();
  cx.globalCompositeOperation='lighter';
  for(const z of G.Hz)gl(z.mud?'#3f7fa8':'#ff4a14',z.x,z.y,z.r*1.35,0.5*Math.min(1,z.t)*(0.85+0.15*Math.sin(t*9+z.x)));
- for(const gq of G.Gr)gl(gq.c?'#ff6e28':gq.bh?'#bf5af2':'#8c5adc',gq.x,gq.y,gq.r*1.25,0.35+0.08*Math.sin(t*5+gq.x));
+ for(const gq of G.Gr)gl(soft(gq.c?'#ff6e28':gq.bh?'#bf5af2':'#8c5adc'),gq.x,gq.y,gq.r*1.25,0.35+0.08*Math.sin(t*5+gq.x));
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
- for(const gq of G.Gr)if(gq.bh){cx.fillStyle='#000';cx.beginPath();cx.arc(gq.x,gq.y,gq.r*0.22,0,7);cx.fill();cx.strokeStyle='#bf5af2';cx.lineWidth=2/sc;for(let j=0;j<3;j++){const an=t*4+j*2.09;cx.beginPath();cx.arc(gq.x,gq.y,gq.r*(0.4+0.2*j),an,an+1.6);cx.stroke()}}
- for(const d of G.Del){const k=Math.max(0,1-d.t/0.8);if(d.sp){cx.fillStyle=d.c;cx.globalAlpha=0.25+0.5*k;cx.beginPath();cx.moveTo(d.x-d.r*0.5,d.y+d.r*0.4);cx.lineTo(d.x,d.y-d.r*(0.3+0.9*k));cx.lineTo(d.x+d.r*0.5,d.y+d.r*0.4);cx.fill();continue}cx.strokeStyle=d.c;cx.lineWidth=2/sc;cx.globalAlpha=0.5+0.5*k;cx.beginPath();cx.arc(d.x,d.y,d.r,0,7);cx.stroke();cx.fillStyle=d.c;cx.globalAlpha=0.12+0.2*k;cx.beginPath();cx.arc(d.x,d.y,d.r*k,0,7);cx.fill();
+ for(const gq of G.Gr)if(gq.bh){cx.fillStyle='#000';cx.beginPath();cx.arc(gq.x,gq.y,gq.r*0.22,0,7);cx.fill();cx.strokeStyle=soft('#bf5af2');cx.lineWidth=2/sc;for(let j=0;j<3;j++){const an=t*4+j*2.09;cx.beginPath();cx.arc(gq.x,gq.y,gq.r*(0.4+0.2*j),an,an+1.6);cx.stroke()}}
+ for(const d of G.Del){const k=Math.max(0,1-d.t/0.8);const dc=soft(d.c);if(d.sp){cx.fillStyle=dc;cx.globalAlpha=0.25+0.5*k;cx.beginPath();cx.moveTo(d.x-d.r*0.5,d.y+d.r*0.4);cx.lineTo(d.x,d.y-d.r*(0.3+0.9*k));cx.lineTo(d.x+d.r*0.5,d.y+d.r*0.4);cx.fill();continue}cx.strokeStyle=dc;cx.lineWidth=2/sc;cx.globalAlpha=0.5+0.5*k;cx.beginPath();cx.arc(d.x,d.y,d.r,0,7);cx.stroke();cx.fillStyle=dc;cx.globalAlpha=0.12+0.2*k;cx.beginPath();cx.arc(d.x,d.y,d.r*k,0,7);cx.fill();
   if(!d.nf&&!d.pz&&d.sl.id!=='quake')drawFall(cx,d)}cx.globalAlpha=1;
  cx.strokeStyle='rgba(255,120,40,.55)';cx.lineWidth=1.5/sc;for(const z of G.Hz){cx.strokeStyle=z.mud?'rgba(120,190,230,.6)':'rgba(255,120,40,.55)';cx.globalAlpha=Math.min(1,z.t);cx.beginPath();cx.arc(z.x,z.y,z.r,0,7);cx.stroke()}cx.globalAlpha=1;
  // 光環：英雄身邊一圈淡淡的光
- const AC={fireaura:'255,122,69',frostaura:'159,232,255',stormaura:'255,214,10'};
+ const AC={fireaura:'232,133,93',frostaura:'172,227,244',stormaura:'242,211,58'};
  for(const sl of G.slots)if(sl.ar&&AC[sl.id]){const p=0.5+0.5*Math.sin(G.t*3);cx.fillStyle=`rgba(${AC[sl.id]},${0.05+0.03*p})`;cx.strokeStyle=`rgba(${AC[sl.id]},${0.25+0.15*p})`;cx.lineWidth=2/sc;cx.beginPath();cx.arc(0,0,sl.ar,0,7);cx.fill();cx.stroke()}
  drawScars(cx,rdt);drawLight(cx,gl);
  for(const e of G.E){const d=Math.exp(-13*rdt);if(e.kx||e.ky){e.kx*=d;e.ky*=d}if(e.sq)e.sq=Math.max(0,e.sq-rdt*8);drawEnemy(e,sc)}
@@ -113,20 +114,21 @@ export function drawRun(rdt){
   if(e.slp>G.t){cx.fillStyle='rgba(127,211,255,.28)';cx.beginPath();cx.arc(e.x,e.y,e.r+3,0,7);cx.fill();cx.fillStyle='#d8f1ff';cx.font='700 11px sans-serif';cx.fillText('z',e.x+e.r*0.6,e.y-e.r-3-3*Math.sin(G.t*3))}
   // 中毒：層數越多綠圈越粗
   if(e.psT>G.t){cx.strokeStyle='rgba(126,224,129,.7)';cx.lineWidth=(1+e.psN*0.35)/sc;cx.beginPath();cx.arc(e.x,e.y,e.r+4,0,7);cx.stroke()}}
- cx.strokeStyle='#fff';cx.lineWidth=1.2/sc;for(const m of G.Mn){if(m.k==='mare'){drawMare(m,sc);continue}cx.fillStyle=m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:'#6cf2a0';cx.beginPath();cx.arc(m.x,m.y,MNR[m.k]||5.5,0,7);cx.fill();cx.stroke()}
+ cx.strokeStyle='#fff';cx.lineWidth=1.2/sc;for(const m of G.Mn){if(m.k==='mare'){drawMare(m,sc);continue}cx.fillStyle=m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:soft('#6cf2a0');cx.beginPath();cx.arc(m.x,m.y,MNR[m.k]||5.5,0,7);cx.fill();cx.stroke()}
  // 我方：疊加發光
  cx.globalCompositeOperation='lighter';
  drawGround(cx,gl,sc);drawPj(cx,gl);
- for(const m of G.Mn)gl(m.k==='mare'?'#7fd3ff':m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:'#2ee28a',m.x,m.y,(MNR[m.k]||5.5)*2.5,0.5);
- for(const sl of G.slots)if(sl.bm)for(const a of sl.bm[0]){const L=sl.bm[1],ux=Math.cos(a),uy=Math.sin(a);cx.strokeStyle='rgba(255,214,10,.35)';cx.lineWidth=16/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();cx.strokeStyle='#fff6c0';cx.lineWidth=3/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();gl('#ffd60a',ux*L,uy*L,18,0.8)}
- for(const o of G.Tt){if(o.tt){const c=ELC[SK[o.tt].tags[1]];gl(c,o.x,o.y,22,0.6);cx.globalCompositeOperation='source-over';cx.fillStyle='#14141c';cx.strokeStyle=c;cx.lineWidth=2/sc;cx.beginPath();cx.rect(o.x-7,o.y-7,14,14);cx.fill();cx.stroke();cx.globalCompositeOperation='lighter';continue}if(o.rf){const w=1+0.15*Math.sin(G.t*9);gl('#bf5af2',o.x,o.y,30*w,0.55);gl('#ff2d55',o.x,o.y,10,0.9);continue}gl('#ff7a45',o.x,o.y,20,0.6);gl('#fff2c0',o.x,o.y-8,6,1)}
- for(const sl of G.slots)if(sl.ob){const c=sl.oc?ELC[SK[sl.oc].tags[1]]:G.burn?'#fff3b0':'#ff8a00',big=(sl.oc==='voidmoon'?2.2:sl.oc==='bladestorm'?0.6:1)*(sl.oz||1);for(const[x,y]of sl.ob){gl(c,x,y,26*big,0.75);gl('#fff2c0',x,y,9*big,1)}}
+ for(const m of G.Mn)gl(m.k==='mare'?soft('#7fd3ff'):m.k&&m.k!=='skel'?ELC[SK[m.sl.id].tags[1]]:soft('#2ee28a'),m.x,m.y,(MNR[m.k]||5.5)*2.5,0.5);
+ for(const sl of G.slots)if(sl.bm)for(const a of sl.bm[0]){const L=sl.bm[1],ux=Math.cos(a),uy=Math.sin(a);cx.strokeStyle='rgba(242,211,58,.35)';cx.lineWidth=16/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();cx.strokeStyle='#fff6c0';cx.lineWidth=3/sc;cx.beginPath();cx.moveTo(0,0);cx.lineTo(ux*L,uy*L);cx.stroke();gl(soft('#ffd60a'),ux*L,uy*L,18,0.8)}
+ for(const o of G.Tt){if(o.tt){const c=ELC[SK[o.tt].tags[1]];gl(c,o.x,o.y,22,0.6);cx.globalCompositeOperation='source-over';cx.fillStyle='#14141c';cx.strokeStyle=c;cx.lineWidth=2/sc;cx.beginPath();cx.rect(o.x-7,o.y-7,14,14);cx.fill();cx.stroke();cx.globalCompositeOperation='lighter';continue}if(o.rf){const w=1+0.15*Math.sin(G.t*9);gl(soft('#bf5af2'),o.x,o.y,30*w,0.55);gl(soft('#ff2d55'),o.x,o.y,10,0.9);continue}gl(soft('#ff7a45'),o.x,o.y,20,0.6);gl('#fff2c0',o.x,o.y-8,6,1)}
+ for(const sl of G.slots)if(sl.ob){const c=sl.oc?ELC[SK[sl.oc].tags[1]]:soft(G.burn?'#fff3b0':'#ff8a00'),big=(sl.oc==='voidmoon'?2.2:sl.oc==='bladestorm'?0.6:1)*(sl.oz||1);for(const[x,y]of sl.ob){gl(c,x,y,26*big,0.75);gl('#fff2c0',x,y,9*big,1)}}
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
  drawHero(sc);
  cx.globalCompositeOperation='lighter';
  // 精簡特效：只留最新的 12 個
  if(!opt('fx')&&G.Fx.length>12)G.Fx.splice(0,G.Fx.length-12);
- for(const f of G.Fx){f.t+=rdt;const k=f.t/f.l,a=Math.max(0,1-k);cx.globalAlpha=a;cx.strokeStyle=f.c;
+ // 我方特效第一次畫時調柔，f.o 留原色判斷樣式；en 是敵人的
+ for(const f of G.Fx){if(!f.o){f.o=f.c;if(!f.en)f.c=soft(f.c)}f.t+=rdt;const k=f.t/f.l,a=Math.max(0,1-k);cx.globalAlpha=a;cx.strokeStyle=f.c;
   if(drawFx(cx,f,Math.min(1,k),a,gl,sc))continue;
   if(f.k==='line'){cx.lineWidth=7/sc;cx.globalAlpha=a*0.35;jag(f.pts,30);cx.stroke();cx.globalAlpha=a;cx.lineWidth=2/sc;cx.strokeStyle='#eaf6ff';jag(f.pts,22);cx.stroke();for(const[x,y]of f.pts)gl(f.c,x,y,16,a)}
   else if(f.k==='ray'){cx.globalAlpha=a*0.22;cx.fillStyle=f.c;cx.beginPath();cx.moveTo(f.x,f.y);cx.arc(f.x,f.y,f.r,f.a0-0.09,f.a0+0.03);cx.closePath();cx.fill()}
@@ -189,10 +191,10 @@ hooks.aspect=()=>cv.clientWidth&&cv.clientHeight?cv.clientWidth/cv.clientHeight:
 
 // ================= 開局：結算 → 劇情 → 選關（滑動地圖卡 + 光譜星列），星圖總覽 =================
 let ovMode='';
-const firstOpenT=(H,m,t)=>{if(cellOpen(H,m,t))return t;for(let k=TMAX;k>=0;k--)if(cellOpen(H,m,k))return k;return 0};
+const firstOpenT=(m,t)=>{if(cellOpen(m,t))return t;for(let k=TMAX;k>=0;k--)if(cellOpen(m,k))return k;return 0};
 // 卡片 1～5 是地圖，第 6 張（AB）是歸墟之下
-const AB=6,open=m=>m===AB?abyssOpen():mapOpen(m),can=(H,m,t)=>m===AB?abyssOpen():cellOpen(H,m,t);
-function pick(){const H=S.hero,p=S.pick[H]||{m:1,t:0};let m=p.m;if(m===AB&&abyssOpen())return{m,t:0};if(m>MAPN)m=MAPN;while(m>1&&!mapOpen(m))m--;return{m,t:firstOpenT(H,m,p.t)}}
+const AB=6,open=m=>m===AB?abyssOpen():mapOpen(m),can=(m,t)=>m===AB?abyssOpen():cellOpen(m,t);
+function pick(){const H=S.hero,p=S.pick[H]||{m:1,t:0};let m=p.m;if(m===AB&&abyssOpen())return{m,t:0};if(m>MAPN)m=MAPN;while(m>1&&!mapOpen(m))m--;return{m,t:firstOpenT(m,p.t)}}
 const go=s=>s.m===AB?startRun(0,0,abPick(S.hero)):startRun(s.m,s.t);
 let sel={m:1,t:0};
 const tierLine=t=>t?`生命 ×${(TH**t).toFixed(1)} · 傷害 ×${(TD**t).toFixed(1)} · 獎勵 +${20*t}%`:'基本難度';
@@ -212,9 +214,9 @@ function dexHtml(){
 
 const foe=k=>`<div class="foe"><img alt="" src="${artURL('enemies','boss'+k)}"></div>`;
 // 還缺哪一格沒通關
-function need(H,m,t){const c=mc(H),o=[];
+function need(m,t){const o=[];
  if(t===0){if(!mapOpen(m))o.push(MAPS[m-1].nm)}
- else{if(c[m]<t-1)o.push(`${MAPS[m].nm} · ${tierName(t-1)}`);if(m>1&&c[m-1]<t)o.push(`${MAPS[m-1].nm} · ${tierName(t)}`)}
+ else{if(mcAll(m)<t-1)o.push(`${MAPS[m].nm} · ${tierName(t-1)}`);if(m>1&&mcAll(m-1)<t)o.push(`${MAPS[m-1].nm} · ${tierName(t)}`)}
  return o.join('、')}
 // 倒下時：針對傷最多的來源，列出已解鎖、這局沒帶的輔助
 const FIX={contact:['frz','chill','sdr'],ranged:['sdr','leech'],bomb:['sdr','leech'],boss:['boss','sdr'],elite:['boss','sdr'],fire:['sdr','sreg']};
@@ -238,15 +240,15 @@ function storyHtml(id){const[t,x]=STORY[id];return`<div class="card sty"><div cl
 function gridHtml(){
  const H=S.hero,c=mc(H);let n=0;for(let m=1;m<=MAPN;m++)for(let t=0;t<=TMAX;t++)if(claimed(m,t))n++;
  let h=`<div class="box pad"><h3>首通獎勵 ${n}/${MAPN*(TMAX+1)}</h3><div class="gd"><span></span>${MAPS.slice(1).map(mp=>`<span class="gm">${mp.nm}</span>`).join('')}`;
- TIERS.forEach((T,t)=>{h+=`<span class="gt" style="color:${T.c}">${T.nm}</span>`;for(let m=1;m<=MAPN;m++){const r=cellReward(m,t),op=cellOpen(H,m,t),cl=c[m]>=t;
-  h+=`<button class="gc ${cl?'ok':op?'op':'lk'} ${sel.m===m&&sel.t===t?'cur':''} ${r.sk?'sk':r.su?'su':''}" data-g="${m},${t}" ${op?'':'disabled'}>${claimed(m,t)?'✓':rewardText(r)}</button>`}});
+ TIERS.forEach((T,t)=>{h+=`<span class="gt" style="color:${T.c}">${T.nm}</span>`;for(let m=1;m<=MAPN;m++){const r=cellReward(m,t),op=cellOpen(m,t),cl=c[m]>=t;
+  h+=`<button class="gc ${cl?'ok':op?'op':'lk'} ${sel.m===m&&sel.t===t?'cur':''} ${r.sk?'sk':r.su?'su':''}" data-g="${m},${t}" ${op?'':'disabled'}>${cl?'✓':claimed(m,t)?'—':rewardText(r)}</button>`}});
  return h+`</div><div class="sub" style="margin-top:10px;text-align:center">綠：已通關・亮框：可挑戰</div></div>`}
 // 歸墟之下：下一個里程碑＋深淵契約
 const MS=[[20,'歸墟基石'],[25,'英雄覺醒'],[30,'歸墟限定技能'],[40,'歸墟之眼']];
 function abInfo(H){const cur=abPick(H),K=cur&&S.mk[H][cur],b=abMax(),bh=(S.abyss||{})[H]||0,pc=K?K.pact:S.pact||[],pr=(S.abP||{})[H]||{};
  const nx=MS.find(([L,n],i)=>(i===1?bh:b)<L);
  return`<div><b style="color:#bf5af2">歸墟之下</b> · ${nx?`第 ${nx[0]} 層：${nx[1]}`:(n=>`第 ${n} 層：星塵 ${stage(FEATS.find(f=>f[0]==='ab'),n/10-2)[1]}`)(Math.floor(Math.max(b,40)/10)*10+10)}</div>
- ${K?`<div class="mki"><b>Lv ${K.g.lv}</b>${K.sl.filter(s=>SK[s.id]).map(s=>ico('skills',s.id,28)).join('')}</div>`:''}
+ ${K?`<div class="mki"><b>Lv ${K.g.lv}</b>${K.sl.filter(s=>SK[s.id]).map(s=>ico('skills',s.id,28)).join('')}<button class="btn s" id="swp">換技能</button></div>`:''}
  <div class="pn">契約 ${pc.length}/${PACT_MAX}${pc.length?` · 獎勵 +${pc.length*25}% · 紀錄 ${pr[pc.length]?`第 ${pr[pc.length]} 層`:'—'}`:' · 每條獎勵 +25%'}</div>
  <div class="pcs">${PACT.map((c,i)=>{const on=pc.includes(i);if(K&&!on)return'';return`<button class="pc${on?' on':''}" data-pc="${i}" ${K||!on&&pc.length>=PACT_MAX?'disabled':''}>${c[0]}</button>`}).join('')}</div>`}
 function abCard(){const op=abyssOpen(),b=(S.abyss||{})[S.hero]||0;
@@ -274,16 +276,16 @@ function renderSel(){
   // 出發點：沿用光譜那一排按鈕，最後一顆是下一個標記
   st.innerHTML=op?[0,...ms].map(k=>`<button class="sr ${k===cur?'on':''} cl" data-ab="${k}" style="--tc:#bf5af2"><i>${k||1}</i><span>${k?'標記':'從頭'}</span></button>`).join('')+`<button class="sr lk" style="--tc:#bf5af2" disabled><i>${nx}</i><span>下個標記</span></button>`:'';
   st.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{(S.abS||(S.abS={}))[H]=+b.dataset.ab;save();renderSel()});
-  $('tinf').onclick=ev=>{const b=ev.target.closest('[data-pc]');if(!b||abPick(H))return;const i=+b.dataset.pc,pc=S.pact||(S.pact=[]);const j=pc.indexOf(i);if(j>=0)pc.splice(j,1);else if(pc.length<PACT_MAX)pc.push(i);save();renderSel()};
+  $('tinf').onclick=ev=>{if(ev.target.closest('#swp')){showOv('swap');return}const b=ev.target.closest('[data-pc]');if(!b||abPick(H))return;const i=+b.dataset.pc,pc=S.pact||(S.pact=[]);const j=pc.indexOf(i);if(j>=0)pc.splice(j,1);else if(pc.length<PACT_MAX)pc.push(i);save();renderSel()};
   $('tinf').innerHTML=op?abInfo(H):`<div style="color:#ff9f0a">先通關 ${MAPS[MAPN].nm}</div>`;
   const g=$('go');g.disabled=!op;g.textContent=op?`${cur?`從第 ${cur+1} 層繼續`:'從第 1 層開始'}`:'未開放';return}
- const c=mc(H),op=cellOpen(H,m,t);
- const st=$('stars');st.innerHTML=TIERS.map((T,k)=>{const o=cellOpen(H,m,k);return`<button class="sr ${k===t?'on':''} ${c[m]>=k?'cl':''} ${o?'':'lk'}" data-t="${k}" style="--tc:${T.c}"><i>${o?T.k||'○':'🔒'}${c[m]>=k?CLR:''}</i><span>${T.nm}</span></button>`}).join('');
+ const c=mc(H),op=cellOpen(m,t);
+ const st=$('stars');st.innerHTML=TIERS.map((T,k)=>{const o=cellOpen(m,k);return`<button class="sr ${k===t?'on':''} ${c[m]>=k?'cl':''} ${o?'':'lk'}" data-t="${k}" style="--tc:${T.c}"><i>${o?T.k||'○':'🔒'}${c[m]>=k?CLR:''}</i><span>${T.nm}</span></button>`}).join('');
  const on=st.querySelector('.on');if(on)st.scrollTo({left:on.offsetLeft-st.offsetLeft-(st.clientWidth-on.offsetWidth)/2,behavior:'smooth'});
- st.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{sel.t=+b.dataset.t;if(cellOpen(H,sel.m,sel.t))S.pick[H]={...sel},save();renderSel()});
+ st.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{sel.t=+b.dataset.t;if(cellOpen(sel.m,sel.t))S.pick[H]={...sel},save();renderSel()});
  const T=TIERS[t],pens=TIERS.slice(1,t+1).map((P,k)=>`<span style="color:${P.c}" class="${k+1===t?'nw':''}">${P.p}</span>`).join('');
  const rws=[];if(op)for(let k=0;k<=t;k++)if(!claimed(m,k))rws.push(rewardText(cellReward(m,k)));
- $('tinf').innerHTML=`<div>${t?`<b style="color:${T.c}">${tierName(t)}</b> · `:''}${tierLine(t)}</div>${pens?`<div class="pn">${pens}</div>`:''}${op?(rws.length?`<div class="rwl">★ 首通 ${rws.join('、')}</div>`:''):`<div style="color:#ff9f0a">先通關 ${need(H,m,t)}</div>`}`;
+ $('tinf').innerHTML=`<div>${t?`<b style="color:${T.c}">${tierName(t)}</b> · `:''}${tierLine(t)}</div>${pens?`<div class="pn">${pens}</div>`:''}${op?(rws.length?`<div class="rwl">★ 首通 ${rws.join('、')}</div>`:''):`<div style="color:#ff9f0a">先通關 ${need(m,t)}</div>`}`;
  const g=$('go');g.disabled=!op;g.textContent=op?'開始':'未開放';
 }
 function bindStage(){
@@ -291,13 +293,13 @@ function bindStage(){
  const center=(k,sm)=>{const e=cs[k-1];car.scrollTo({left:e.offsetLeft-(car.clientWidth-e.offsetWidth)/2,behavior:sm?'smooth':'auto'})};
  center(sel.m,false);renderSel();
  let tm=0;car.onscroll=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!car.clientWidth)return;const mid=car.scrollLeft+car.clientWidth/2;let b=1,bd=1e9;cs.forEach((e,i)=>{const d=Math.abs(e.offsetLeft+e.offsetWidth/2-mid);if(d<bd){bd=d;b=i+1}});
-  if(b!==sel.m){sel={m:b,t:b===AB?0:firstOpenT(S.hero,b,sel.t)};if(open(b))S.pick[S.hero]={...sel},save();renderSel()}},90)};
+  if(b!==sel.m){sel={m:b,t:b===AB?0:firstOpenT(b,sel.t)};if(open(b))S.pick[S.hero]={...sel},save();renderSel()}},90)};
  cs.forEach((e,i)=>e.onclick=()=>{if(i+1!==sel.m)center(i+1,true)});
  document.querySelectorAll('.cdots i').forEach(e=>e.onclick=()=>center(+e.dataset.d,true));
  document.querySelectorAll('.nxt').forEach(b=>b.onclick=()=>hooks.go(b.dataset.go));
  bindSeg();
  if($('rc')){$('go').hidden=true;$('rc').onclick=()=>resumeRun();$('rq').onclick=()=>ask('結算上一局？獎勵保留','結算',()=>resumeRun(1))}
- $('go').onclick=()=>{if(!can(S.hero,sel.m,sel.t))return;go(sel)};
+ $('go').onclick=()=>{if(!can(sel.m,sel.t))return;go(sel)};
 }
 export function showOv(mode){
  const o=$('ov');o.style.display='flex';$('v-run').classList.add('ovon');
@@ -308,6 +310,7 @@ export function showOv(mode){
  if(mode==='story'){const id=S.sq[0];o.innerHTML=storyHtml(id);$('snext').onclick=()=>{storySeen(id);save();showOv()};return}
  if(mode==='grid'){o.innerHTML=`<div class="stg">${segH(1)}${gridHtml()}</div>`;bindSeg();
   o.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const[m,t]=b.dataset.g.split(',').map(Number);S.pick[S.hero]={m,t};save();showOv('stage')});return}
+ if(mode==='swap'){o.innerHTML=swapHtml();bindSwap(()=>showOv('stage'));return}
  if(mode==='dex'){claimFeats();save();o.innerHTML=`<div class="stg">${segH(2)}${dexHtml()}</div>`;bindSeg();return}
  o.innerHTML=stageHtml();bindStage();
 }
@@ -318,7 +321,7 @@ $('b-auto').onclick=()=>{S.autoP=!S.autoP;save();if(S.autoP)flushOffers()};
 S.spd=Math.max(1,...spdList().filter(x=>x<=S.spd));hooks.spd=syncBtns;syncBtns();
 
 // 從別頁回到選關畫面時重畫，做完的提示才會消失；戰鬥中、結算與星誌不動
-hooks.restage=()=>{if(ovMode==='stage'&&$('v-run').classList.contains('ovon'))showOv('stage')};
+hooks.restage=()=>{if((ovMode==='stage'||ovMode==='swap')&&$('v-run').classList.contains('ovon'))showOv('stage')};
 hooks.showOv=()=>{if(!afterBoss(showOv))showOv()};
 // 選寶石：每張卡寫清楚效果與會放到哪裡
 // 這張卡會改變的共鳴：會升階的亮色，其他灰色
@@ -329,18 +332,28 @@ const lvUp=(id,v)=>{const l=G.slots.find(s=>s.id===id).lv,n=Math.min(40,l+v);ret
 const cardRow=(c,i,buy)=>{if(c.k==='ev'){const e=EVO[c.id];return`<div class="skw"><button class="sk ev" data-i="${i}">${ico('skills',c.id,44)}<span class="sx"><b>${e.nm}<i>進化</i></b><small>${fx(e.d)}</small><em>${SK[c.id].nm} 進化・等級與輔助保留</em></span></button></div>`}
  const isM=c.k!=='su',s=isM?SK[c.id]:SU[c.id],own=G.slots.some(x=>x.id===c.id),nw=!unl(c.id);
  const ut=!isM&&supTo(c.id),us=ut&&ut.up?starOf({cp:{[c.id]:copies(ut.s,c.id)+1}},c.id):1;
- const to=c.k==='up'?lvUp(c.id,2):!isM?(t=>t.up?`${skn(t.s)} · ${starTo(t.s,c.id)}`:`插進 ${skn(t.s)}${EVO[t.s.id]&&!t.s.evo&&EVO[t.s.id].su===c.id&&evoWant(()=>1).includes(t.s)?` <u class="on">進化所需</u>`:''}`)(supTo(c.id)):own?`已裝備 · ${lvUp(c.id,3)}`:onlyUnl(c)?'只解鎖・技能槽已滿':'放進空槽';
+ const to=c.rp?'孔已滿 · 選一顆替換':c.k==='up'?lvUp(c.id,2):!isM?(t=>t.up?`${skn(t.s)} · ${starTo(t.s,c.id)}`:`插進 ${skn(t.s)}${EVO[t.s.id]&&!t.s.evo&&EVO[t.s.id].su===c.id&&evoWant(()=>1).includes(t.s)?` <u class="on">進化所需</u>`:''}`)(supTo(c.id)):own?`已裝備 · ${lvUp(c.id,3)}`:onlyUnl(c)?'只解鎖・技能槽已滿':'放進空槽';
  const kd=c.k==='up'?'淬鍊':isM?'主技能':'輔助';
- return`<div class="skw"><button class="sk r${s.r}${nw?' nw':''}" data-i="${i}">${ico(isM?'skills':'supports',c.id,44)}<span class="sx"><b>${fav(c.id)?'★ ':''}${s.nm}<i>${nw?'新 · ':''}${kd}</i></b>${c.k==='up'?'':`<small>${fx(isM?s.d:supTxt(c.id,us))}</small>`}<em>${to}</em>${(r=>r?`<em class="rh2">${r}</em>`:'')(resoHint(c))}</span></button>${buy?`<button class="bx by" data-i="${i}" ${G.xs<PRICE[s.r]?'disabled':''}>買<br>${PRICE[s.r]}</button>`:c.k==='up'?'':`<button class="bx" data-b="${i}" aria-label="封掉 ${s.nm}" ${G.xs<BAN?'disabled':''}>封掉<br>${BAN}</button>`}</div>`};
+ return`<div class="skw"><button class="sk r${s.r}${nw?' nw':''}" data-i="${i}">${ico(isM?'skills':'supports',c.id,44)}<span class="sx"><b>${fav(c.id)?'★ ':''}${s.nm}<i>${nw?'新 · ':''}${kd}</i></b>${c.k==='up'?'':`<small>${fx(isM?s.d:supTxt(c.id,us))}</small>`}<em>${to}</em>${(r=>r?`<em class="rh2">${r}</em>`:'')(c.rp?'':resoHint(c))}</span></button>${buy?`<button class="bx by" data-i="${i}" ${G.xs<PRICE[s.r]?'disabled':''}>買<br>${PRICE[s.r]}</button>`:c.k==='up'?'':`<button class="bx" data-b="${i}" aria-label="排除 ${s.nm}" ${G.xs<BAN?'disabled':''}>排除<br>${BAN}</button>`}</div>`};
 // 奇遇：沉船商人、無名祭壇、封燈之匣
 const drawEnc=el=>{const e=G.enc,[nm,d]=ENC[e.k];el.style.display='block';
  const rows=e.k==='ship'?e.o.map((c,i)=>cardRow(c,i,1)):e.k==='altar'?starable().map(([s,u],j)=>`<div class="skw"><button class="sk r${SU[u].r}" data-i="${j}">${ico('supports',u,44)}<span class="sx"><b>${SU[u].nm}<i>${SK[s.id].nm}</i></b><small>${fx(supTxt(u,starOf(s,u)+1))}</small><em>升為 ${starOf(s,u)+1} 星</em></span></button></div>`):[];
  el.innerHTML=`<div class="oh"><b>${nm}</b><span class="ty">${e.k==='ship'?`星屑 ${G.xs}`:'奇遇'}</span></div>${flv(nm)}<p class="sub">${fx(d)}</p><div class="sc">${rows.join('')}</div><div class="of"><button class="btn s" id="enx">離開</button>${e.k==='box'?'<button class="btn s p" id="eno">打開</button>':''}</div>`;
  $('enx').onclick=leaveEnc;if($('eno'))$('eno').onclick=openBox;
  el.querySelectorAll('.sk,.by').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(e.k==='altar')bleed(i);else if(!buyGem(i))toast('星屑不夠','#ff9f0a',1)})};
+// 替換輔助：先選要換掉哪一顆，再按替換
+let RP=null;
+const drawRp=(el,s)=>{const c=s.o[RP.i],l=swTo(c.id),x=RP.t,on=(a,u)=>x&&x[0]===a&&x[1]===u,st=(a,u)=>'★'.repeat(starOf(a,u)),h=x&&resoHint({...c,to:x});
+ el.innerHTML=`<div class="oh"><b>換上 ${SU[c.id].nm}</b><span class="ty">從 1 星開始</span></div><p class="sub">${fx(supTxt(c.id,1))}</p>
+ <div class="sc">${G.slots.filter(a=>l.some(t=>t[0]===a)).map(a=>`<div class="rpl"><b>${ico('skills',a.id,28)}${skn(a)}</b><div class="gb">${l.map(([b,u],i)=>b!==a?'':`<button data-r="${i}" class="${on(b,u)?'on':''}" aria-pressed="${!!on(b,u)}">${SU[u].nm} <b>${st(b,u)}</b></button>`).join('')}</div></div>`).join('')}</div>
+ ${x?`<div class="mvb"><small>換掉 ${SU[x[1]].nm}</small><small class="fxl">${fx(supTxt(x[1],starOf(x[0],x[1])))}</small>${h?`<small class="rh2">${h}</small>`:''}</div>`:''}
+ <div class="of"><button class="btn s" id="rpx">返回</button><button class="btn s p" id="rpo" ${x?'':'disabled'}>替換</button></div>`;
+ el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const y=el.scrollTop;RP.t=l[+b.dataset.r];drawRp(el,s);el.scrollTop=y});
+ $('rpx').onclick=()=>{RP=null;hooks.drawSk()};$('rpo').onclick=()=>{const{i,t}=RP;RP=null;pickSk(i,t)}};
 hooks.drawSk=()=>{const el=$('skoffer'),s=G&&G.sko;if(s&&!G.dead&&afterBoss(hooks.drawSk))return;if(G&&G.enc&&!G.dead&&!s)return drawEnc(el);if(!s||G.dead){el.style.display='none';return}
- const c=rrCost(),left=G.oq.length;el.style.display='block';
+ el.style.display='block';if(RP&&RP.o===s.o)return drawRp(el,s);RP=null;
+ const c=rrCost(),left=G.oq.length;
  el.innerHTML=`<div class="oh"><b>${s.src==='boss'?'首領的寶石':`Lv ${G.lv} 選寶石`}${left?`<small>還有 ${left} 次</small>`:''}</b><span class="ty">星屑 ${G.xs}</span></div><div class="sc">${s.o.map((c,i)=>cardRow(c,i)).join('')}</div><div class="of"><button class="btn s" id="skb">寶石盤</button>${left>2?'<button class="btn s" id="ska">其餘自動</button>':''}<button class="btn s" id="sks">換星屑 +${SELL}</button>${G.p_norr?'':`<button class="btn s" id="skr" ${G.xs<c?'disabled':''}>重抽 ${c?`−${c}`:`免費 ${freeRR()-G.rr}`}</button>`}</div>`;
- el.querySelectorAll('.sk').forEach(b=>b.onclick=()=>pickSk(+b.dataset.i));el.querySelectorAll('.bx').forEach(b=>b.onclick=()=>banSk(+b.dataset.b));
+ el.querySelectorAll('.sk').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(s.o[i].rp){RP={o:s.o,i,t:null};hooks.drawSk()}else pickSk(i)});el.querySelectorAll('.bx').forEach(b=>b.onclick=()=>banSk(+b.dataset.b));
  if($('ska'))$('ska').onclick=flushOffers;
  $('sks').onclick=sellSk;if($('skr'))$('skr').onclick=rerollSk;$('skb').onclick=()=>$('b-pz').click()};

@@ -34,7 +34,7 @@ it.skipIf(!process.env.TUNE_RUN)('campaign', () => {
       log.push(`${run}:M${m}${r.win ? 'W' : 'x' + (r.layer - [0, 1, 3, 5, 7, 9][m] + 1) + (process.env.WHY ? r.cause + Math.round(r.t) + 's' : '')}`);
       buy();
       if (r.win) { out.push(`${h} M${m} 第 ${tries} 次通關（第 ${run} 局）meta=${JSON.stringify(S.meta)} 英雄Lv${hlv(h)} 天賦${talPts(h)} 印記${impCap(h)}`); m++; tries = 0; }
-      while (m <= MAPN && !cellOpen(h, m, 0)) m++;
+      while (m <= MAPN && !cellOpen(m, 0)) m++;
     }
     out.push(`${h} ${log.join(' ')}`);
     fs.writeFileSync(process.env.TUNE_OUT, out.join('\n'));

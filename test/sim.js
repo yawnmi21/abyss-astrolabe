@@ -10,7 +10,8 @@ hooks.showOv = () => {};
 // 手動玩家：補滿技能槽、專心湊共鳴與升星，沒好牌就用免費重抽。mod：換層選 0 守燈、1 逐暗、2 聽潮
 export const player = (mod, style = 'reso') => () => {
   const val = c => {
-    if (style === 'casual') return 7 + Math.random();
+    if (style === 'casual') return c.rp ? -1 : 7 + Math.random();
+    if (c.rp) return -1; // 模擬玩家不替換
     if (c.k === 'ev') return 99; if (c.k === 'up') return 3; if (c.k === 'su' && evoWant(x => x.sup.length < sockets(x)).some(x => EVO[x.id].su === c.id)) return 12;
     if (c.k === 'sk' && !G.slots.some(s => s.id === c.id)) { if (G.slots.length >= G.slotN) return 0; } else if (c.k === 'sk') return 4;
     const a = resoN(G.slots), b = resoAfter(c), s = SK[c.id] || SU[c.id];
